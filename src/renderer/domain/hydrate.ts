@@ -1,6 +1,7 @@
 import { createInitialPlayState } from '@shared/initial'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
+import { settleDeathSaves } from './deathSaves'
 import { isChoosable } from './prepared'
 import { clamp, clampUsed } from './slots'
 import { settleTimers } from './timers'
@@ -50,7 +51,8 @@ export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
   }
 
   // Timers for a spell that is gone, a second one for the same spell, or a concentration spell no longer concentrated on, are dropped.
-  const state = settleTimers({ ...saved, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals }, catalog)
+  // Death saves only exist at 0 hit points: a sheet with hit points and marks (hand-edited, or a re-seed that raised the hit points) loses them.
+  const state = settleTimers(settleDeathSaves({ ...saved, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals }), catalog)
   return { state, repaired: !sameJson(state, saved) }
 }
 

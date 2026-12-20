@@ -1,10 +1,11 @@
-import { DEFAULT_INSPIRATION_DIE, type ConditionId } from '@shared/constants'
+import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, type ConditionId } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { PaladexStore } from './playStore'
 
 // Stable empty fallbacks: a selector must never return a fresh `{}` per call (zustand 5 would loop).
 const NO_COUNTS: Readonly<Record<string, number>> = Object.freeze({})
 const NO_CONDITIONS: readonly ConditionId[] = Object.freeze([])
+const NO_SAVES: PlayState['deathSaves'] = Object.freeze(emptyDeathSaves())
 const NOT_HELD: PlayState['inspiration'] = Object.freeze({ held: false, die: DEFAULT_INSPIRATION_DIE })
 
 export const selectSlotsUsed = (s: PaladexStore): Readonly<Record<string, number>> => s.play?.slotsUsed ?? NO_COUNTS
@@ -15,3 +16,7 @@ export const selectInitiative = (s: PaladexStore): number | null => s.play?.init
 export const selectInspiration = (s: PaladexStore): PlayState['inspiration'] => s.play?.inspiration ?? NOT_HELD
 /** The same array until conditions themselves change. */
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS
+/** The same object until the tallies themselves change. */
+export const selectDeathSaves = (s: PaladexStore): PlayState['deathSaves'] => s.play?.deathSaves ?? NO_SAVES
+/** Hit points, or null before the sheet loads; a number so the selector is cheap to compare. */
+export const selectHp = (s: PaladexStore): number | null => s.play?.vitals.hp ?? null

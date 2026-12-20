@@ -11,7 +11,7 @@ import { DieFace } from '../Die'
 import { Medallion } from '../Medallion'
 import { PAINTING_FILES } from '../paintings'
 import { CastPanel } from './CompanionCasts'
-import { ConditionsPanel, FocusPanel, HealthPanel } from './CompanionHealth'
+import { CompanionDeathSaves, ConditionsPanel, FocusPanel, HealthPanel } from './CompanionHealth'
 import { ResourcesStrip } from './CompanionResources'
 import { SlotsPanel } from './CompanionSlots'
 import { TurnStrip } from './CompanionTurn'
@@ -113,6 +113,7 @@ export function Companion(): React.JSX.Element {
       <main className="cp-main">
         <div className="cp-col cp-col--vitals">
           <HealthPanel health={view.health} />
+          <CompanionDeathSaves death={view.death} />
           <FocusPanel concentration={view.concentration} effects={view.effects} />
           <ConditionsPanel conditions={view.conditions} />
           <TurnStrip turn={view.turn} />

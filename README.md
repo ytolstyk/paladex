@@ -78,6 +78,11 @@ The top of the left rail holds two things you carry from the table into your own
   banner and, under the chips, with what they do one click open. "All conditions" lists every rule. A condition that makes you Incapacitated (Incapacitated, Paralyzed, Petrified, Stunned, Unconscious)
   ends your concentration, as the rules say, and says so. Nothing else is enforced, a rest does not clear them, and every change is logged and undoable.
 
+- **Death saves.** At 0 hit points a panel opens at the top of the rail with three success pips and three failure pips. You roll at the table and tap the result in (a tap marks up to that pip; tapping the last
+  marked one takes it back). A natural 1 is two failures; a natural 20 has its own button, which brings you back with 1 hit point. Some of it happens on its own, as the rules say: damage at 0 hit points marks a
+  failure (the toast reminds you a critical hit is two), damage past 0 that is at least your maximum hit points kills outright, and healing or a long rest clears the marks. Three successes read Stable, three
+  failures Dead. Every mark is logged and undoable, and the companion screen shows the tally.
+
 ## Recently cast, history and spell timers
 
 - **Recently cast.** Above the filters, a row of the last six different spells and features you used. Press one to open its
@@ -162,7 +167,7 @@ It shows only what the table needs, big enough to read from across the room, and
 - **Spell slots** as gems per level, and **Ready to cast**: your prepared spells by level with their casting time, concentration
   and whether a free cast or item charge pays for them. One that cannot be cast right now is dimmed and struck through, but stays
   put, so the list does not move as slots are spent.
-- **Concentration** with the turns left, other running spell timers, **conditions**, **This turn** (what is used: always a word as
+- **Death saves** while at 0 hit points, **Concentration** with the turns left, other running spell timers, **conditions**, **This turn** (what is used: always a word as
   well as a color), the **resources** (Channel Divinity, Lay On Hands and so on) and the **latest** thing that happened.
 
 It follows the sheet as you play (each save is pushed to it, so there is no delay and no polling), follows the theme and turn length

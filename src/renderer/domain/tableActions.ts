@@ -1,14 +1,24 @@
-import { CONDITIONS, INITIATIVE_MAX, INITIATIVE_MIN, INSPIRATION_DICE, type ConditionId, type InspirationDie } from '@shared/constants'
+import {
+  CONDITIONS,
+  DEATH_SAVE_LIMIT,
+  INITIATIVE_MAX,
+  INITIATIVE_MIN,
+  INSPIRATION_DICE,
+  type ConditionId,
+  type DeathSaveKind,
+  type InspirationDie
+} from '@shared/constants'
 import type { LogEntry, PlayState } from '@shared/schema'
 import { appendCoalescedLog, appendLog, type ActionResult } from './actions'
 import type { Catalog } from './catalog'
 import { CONDITION_INFO } from './conditions'
+import { afterMark, deathStatus, endingToast, tallyOf, withTally } from './deathSaves'
 import { formatLog } from './log'
 import { settleTimers } from './timers'
 import { undoKey } from './undo'
 
 /**
- * What a player carries from the table into their own turn: initiative, Bardic Inspiration and conditions. Same contract as `actions.ts`
+ * What a player carries from the table into their own turn: initiative, Bardic Inspiration, conditions and death saves (the rolls marked by hand; hit points and rests move them too, in `actions.ts`). Same contract as `actions.ts`
  * (pure, null when there is nothing to do). Manual edits that come in runs (the dial, the die size) coalesce in the log as
  * well as in undo, and a rest ends held inspiration (see `takeRest`).
  */
@@ -69,5 +79,28 @@ export function setCondition(state: PlayState, catalog: Catalog, id: ConditionId
     undo: { kind: 'edit', key: undoKey.condition(id) },
     entry,
     ...(endedSpellId ? { toast: `${info.name}: concentration on ${catalog.nameOf(endedSpellId)} ends` } : {})
+  }
+}
+
+/**
+ * Mark one more (positive `delta`) or one fewer (negative) death save of one kind, when the character is at 0 hit points, held to 0 through
+ * `DEATH_SAVE_LIMIT`. The player rolls at the table and marks the result; a natural 1 is two marks and a natural 20 is healing 1
+ * (`adjustHp`), so neither needs a rule here. Null when that changes nothing, or above 0 hit points (where there is nothing to mark). Nothing
+ * else is blocked: a tally past its end can still be corrected, and the table's ruling wins. Three successes end the failures (`afterMark`). A
+ * toast only when the mark ends it (stable, or dead).
+ */
+export function setDeathSave(state: PlayState, save: DeathSaveKind, delta: number, now: number): ActionResult | null {
+  if (state.vitals.hp > 0 || !Number.isInteger(delta)) return null
+  const before = tallyOf(state.deathSaves, save)
+  const count = Math.min(DEATH_SAVE_LIMIT, Math.max(0, before + delta))
+  if (count === before) return null
+  const deathSaves = afterMark(withTally(state.deathSaves, save, count))
+  const entry: LogEntry = { t: now, kind: 'death-save', save, on: count > before, amount: count }
+  const ending = endingToast(deathStatus(0, state.deathSaves), deathStatus(0, deathSaves))
+  return {
+    state: appendLog({ ...state, deathSaves }, entry),
+    undo: { kind: 'edit', key: undoKey.deathSave(save) },
+    entry,
+    ...(ending ? { toast: ending } : {})
   }
 }

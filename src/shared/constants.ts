@@ -77,8 +77,25 @@ export const LOG_KINDS = [
   'inspiration-die',
   'turn-step',
   'timer-end',
-  'condition'
+  'condition',
+  'death-save'
 ] as const
+
+/** The two tallies of a death saving throw (2024 rules: on a character's turn at 0 hit points, 10 or more is a success, less is a failure). */
+export const DEATH_SAVE_KINDS = ['success', 'failure'] as const
+export type DeathSaveKind = (typeof DEATH_SAVE_KINDS)[number]
+/** Three of either ends it: three successes make the character stable, three failures kill them. */
+export const DEATH_SAVE_LIMIT = 3
+
+/** How many of each are marked. Only meaningful at 0 hit points: any hit point above that clears both. */
+export interface DeathSaves {
+  successes: number
+  failures: number
+}
+
+export function emptyDeathSaves(): DeathSaves {
+  return { successes: 0, failures: 0 }
+}
 
 /**
  * The 2024 conditions a player marks by hand, in the order they are listed. Exhaustion is not here: it is a level, not a switch, and

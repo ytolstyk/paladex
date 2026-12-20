@@ -154,6 +154,23 @@ schema, vitest for tests. See README.md for scripts and layout.
   like dropping to 0 hit points (log, toast and `settleTimers`). Taking it off does not give concentration back. Nothing is blocked, and prone, frightened and the rest change no numbers. Casting while Incapacitated is deliberately not warned about or refused (the table's ruling wins); the rule only acts when the condition is set. A rest never clears one.
 - `ConditionsPanel` (rail, after the turn panel) toggles and reads; the vitals banner shows the active ones as one row of badges (whole badges drop off when it is narrow; the panel lists all).
 
+## Death saves
+
+- `PlayState.deathSaves` is `{ successes, failures }` (0 to 3 each, `.default()`, a damaged number reads as 0). Rules are `domain/deathSaves.ts` (pure): `deathStatus(hp, saves)` is
+  `up` (hit points above 0, nothing to track) / `dying` / `stable` (3 successes) / `dead` (3 failures, which wins a tie). Status is derived, never stored.
+- Three things move the tally without the player: `adjustHp` (via `damageOutcome`) marks one failure for damage at 0 hit points (a critical hit is two: the toast says to mark the second by hand),
+  kills outright when the damage left past 0 is at least the maximum ("Instant Death"; temporary hit points are subtracted first), and a stable character who is hit starts again from one failure (both tallies reset when a character becomes stable: `afterMark` clears the failures on the third success).
+  `settleDeathSaves` is the one owner of "marks exist only at 0 hit points" (like `settleTimers`): `adjustHp`, `takeRest` (a long rest heals; a short rest does not, so it leaves the tally) and `reconcile` all end with it, so a new writer of hit points must too. Damage to a dead character is a no-op, so it records no step.
+  Healing a dead character (3 failures) clears the tally and revives them, on purpose (Revivify and the like). The automatic marks are in the toast but not in `play.log` (only the `hp` line is), a known gap.
+- The player marks rolls by hand: `DeathSavesPanel` (rail, first, drawn only at 0 hit points) and `markDeathSave(save, pip)`; a pip past the count marks up to it, a marked pip takes the last one back
+  (`countAfterPip`). One writer, `setDeathSave` in `domain/tableActions.ts`, `Call` kind `deathSave` (`{ save, delta }`, clamped to the tally, like `hp` and `counter`, so removing an earlier step in the history leaves later marks counting from what is then marked; `callFor.deathSave` builds it from the pip; remove-only in the history list).
+  Undo is an `edit` per row (`undoKey.deathSave`). A toast only when a mark ends it (stable or dead). There is no roll button on purpose (the player rolls at the table); a natural 20 is the "back up with 1 hit point"
+  button, which is just `adjustHp(1)`, and a natural 1 is two pips.
+- A `death-save` log entry (`save`, `on`, `amount` = the count after) is a strict enum like `turn-step`, so a save holding one is unreadable to a build from before it (rollback only).
+- The companion shows `CompanionView.death` (null above 0 hit points) in `DeathSavesPanel` (`companion/CompanionHealth.tsx`), read only. Marks are drawn (`SaveMark`) as a tick or a cross, so colour is not the only cue.
+  Do not reuse the class names `.pip` / `.cp-pip` (the spell-slot and resource pips): these are `.save-pip` / `.cp-save-pip`.
+- Not modelled: Unconscious is not set automatically (conditions are by hand), and nothing blocks casting or healing in any state; the table's ruling wins.
+
 ## Recently cast, history and duration timers
 
 - "Recently cast" and the History list (`RecentCasts`, `domain/recent.ts`) are read from `play.log` (cast and feature entries), so they follow Undo and add

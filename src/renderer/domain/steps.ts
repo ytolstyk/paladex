@@ -1,10 +1,11 @@
 import type { PlayState } from '@shared/schema'
 import type { Payment } from '@shared/types'
-import type { ConditionId, TurnStep } from '@shared/constants'
+import type { ConditionId, DeathSaveKind, TurnStep } from '@shared/constants'
 import * as actions from './actions'
 import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
 import * as table from './tableActions'
+import { countAfterPip, tallyOf } from './deathSaves'
 import { TURN_STEP_FLAG } from './turn'
 
 export type { Call, DropReason, Step } from './calls'
@@ -32,6 +33,7 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   inspirationHeld: (state, _catalog, call, t) => table.setInspirationHeld(state, call.held, t),
   inspirationDie: (state, _catalog, call, t) => table.setInspirationDie(state, call.die, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
+  deathSave: (state, _catalog, call, t) => table.setDeathSave(state, call.save, call.delta, t),
   dropConcentration: (state, catalog, call, t) => (state.concentration === call.spellId ? actions.dropConcentration(state, catalog, t) : null)
 }
 
@@ -60,6 +62,7 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   inspirationHeld: 'no-longer-needed',
   inspirationDie: 'no-longer-needed',
   condition: 'no-longer-needed',
+  deathSave: 'no-longer-needed',
   dropConcentration: 'no-longer-needed'
 }
 
@@ -74,6 +77,8 @@ export const callFor = {
   prepared: (play: PlayState, spellId: string): Call => ({ type: 'prepared', spellId, on: !play.prepared.includes(spellId) }),
   favorite: (play: PlayState, spellId: string): Call => ({ type: 'favorite', spellId, on: !play.favorites.includes(spellId) }),
   condition: (play: PlayState, id: ConditionId): Call => ({ type: 'condition', id, on: !play.conditions.includes(id) }),
+  /** A tap on pip `pip` (1 to 3) of one row: marks up to it, or takes the last marked one back. */
+  deathSave: (play: PlayState, save: DeathSaveKind, pip: number): Call => ({ type: 'deathSave', save, delta: countAfterPip(play.deathSaves, save, pip) - tallyOf(play.deathSaves, save) }),
   dropConcentration: (play: PlayState): Call | null => (play.concentration ? { type: 'dropConcentration', spellId: play.concentration } : null),
   /**
    * A cast runs with the payment the card showed (strict, so a refused cast looks like one). Only a payment the player picked is

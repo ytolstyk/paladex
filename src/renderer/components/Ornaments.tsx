@@ -1,3 +1,5 @@
+import type { DeathSaveKind } from '@shared/constants'
+
 /**
  * Small heraldic graphics, drawn inline so they work offline under the strict CSP and take their colour from the
  * current theme (`currentColor`). All are decorative: hidden from assistive technology.
@@ -59,6 +61,26 @@ export function ConditionIcon({ className }: IconProps): React.JSX.Element {
       <circle cx="12" cy="12" r="8.5" />
       <path d="M12 7.5v5.5" strokeWidth={1.6} />
       <circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** The tick or the cross inside a marked death save pip: drawn, not typed, so no font fallback can turn it into something else. */
+export function SaveMark({ kind }: { kind: DeathSaveKind }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={kind === 'success' ? 'M4.5 12.5l5 5L19.5 6.5' : 'M6 6l12 12M18 6L6 18'} />
+    </svg>
+  )
+}
+
+export function SkullIcon({ className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...ICON_SVG} className={className}>
+      <path d="M12 3.5c-4.1 0-7 2.7-7 6.4 0 2.3 1.1 3.9 2.7 4.9V18h8.6v-3.2c1.6-1 2.7-2.6 2.7-4.9 0-3.7-2.9-6.4-7-6.4z" />
+      <circle cx="9.3" cy="10.4" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="14.7" cy="10.4" r="1.3" fill="currentColor" stroke="none" />
+      <path d="M10.2 18v2.5M13.8 18v2.5" strokeWidth={1.4} />
     </svg>
   )
 }

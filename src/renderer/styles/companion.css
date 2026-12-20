@@ -400,6 +400,57 @@ html[data-ambient='off'] .cp-bar__fill {
 }
 
 /* ───────── Conditions ───────── */
+/* ───────── Death saves (only at 0 hit points) ───────── */
+.cp-death {
+  border-color: var(--gules-lit);
+  background:
+    linear-gradient(color-mix(in srgb, var(--gules) 12%, transparent), transparent),
+    var(--grain),
+    var(--vellum-deep);
+}
+.cp-death .cp-status {
+  --hp: var(--gules);
+  --hp-lit: var(--gules-lit);
+}
+.cp-death[data-status='stable'] .cp-status {
+  --hp: var(--vert);
+  --hp-lit: var(--vert-lit);
+}
+.cp-death[data-status='dead'] .cp-status {
+  background: var(--gules);
+  color: var(--on-gules);
+}
+.cp-death__row {
+  --pip: var(--vert);
+  --pip-lit: var(--vert-lit);
+  --on-pip: var(--on-vert);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.cp-death__row[data-kind='failure'] {
+  --pip: var(--gules);
+  --pip-lit: var(--gules-lit);
+  --on-pip: var(--on-gules);
+}
+.cp-death__row .cp-label {
+  min-width: 9rem;
+}
+.cp-save-pip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border: 0.2rem solid var(--pip-lit);
+  border-radius: 50%;
+  color: var(--on-pip);
+}
+.cp-save-pip[data-marked] {
+  background: var(--pip);
+}
+
 .cp-conditions {
   border-color: var(--third);
   background:

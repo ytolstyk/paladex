@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyTurn } from './constants'
+import { emptyDeathSaves, emptyTurn } from './constants'
 import { parsePlayState } from './schema'
 
 /** A save from before the turn tracked the action, movement and reaction: the `turn` object has only the first three fields. */
@@ -45,5 +45,27 @@ describe('play state schema', () => {
 
   it('reads a timer-end log entry', () => {
     expect(parsePlayState({ ...oldSave, log: [{ t: 1, kind: 'timer-end', spellId: 'spell:bless' }] }).ok).toBe(true)
+  })
+
+  it('loads a save that predates death saves with none marked', () => {
+    const parsed = parsePlayState(oldSave)
+    expect(parsed.ok && parsed.state.deathSaves).toEqual(emptyDeathSaves())
+  })
+
+  it('keeps death saves through a round trip, and reads a damaged tally as none without losing the save', () => {
+    const kept = parsePlayState({ ...oldSave, deathSaves: { successes: 2, failures: 1 } })
+    expect(kept.ok && kept.state.deathSaves).toEqual({ successes: 2, failures: 1 })
+    const damaged = parsePlayState({ ...oldSave, deathSaves: { successes: 7, failures: 'x' } })
+    expect(damaged.ok && damaged.state.deathSaves).toEqual(emptyDeathSaves())
+    for (const junk of [null, 'x', 5, []]) {
+      const parsed = parsePlayState({ ...oldSave, deathSaves: junk })
+      expect(parsed.ok && parsed.state.deathSaves, String(junk)).toEqual(emptyDeathSaves())
+    }
+  })
+
+  it('reads a death-save log entry, and refuses a tally it does not know', () => {
+    const entry = { t: 1, kind: 'death-save', save: 'failure', on: true, amount: 2 }
+    expect(parsePlayState({ ...oldSave, log: [entry] }).ok).toBe(true)
+    expect(parsePlayState({ ...oldSave, log: [{ ...entry, save: 'draw' }] }).ok).toBe(false)
   })
 })

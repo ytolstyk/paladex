@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_TURN_SECONDS, type ConditionId, type InspirationDie, type TurnStep } from '@shared/constants'
+import { DEFAULT_TURN_SECONDS, type ConditionId, type DeathSaveKind, type InspirationDie, type TurnStep } from '@shared/constants'
 import type { StatePort } from '@shared/ipc'
 import type { PlayState } from '@shared/schema'
 import type { Payment } from '@shared/types'
@@ -73,6 +73,8 @@ export interface PaladexStore {
   setInspirationDie(die: InspirationDie): void
   /** Put a condition on the character, or take it off. Anything that makes them Incapacitated also ends concentration. */
   toggleCondition(id: ConditionId): void
+  /** Tap pip `pip` (1 to 3) of the successes or failures row: marks up to it, or takes the last marked one back. Only at 0 hit points. */
+  markDeathSave(save: DeathSaveKind, pip: number): void
   dropConcentration(): void
   /** Undo the newest step, or take back the last history correction while that is still possible. */
   undoLast(): void
@@ -242,6 +244,11 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       toggleCondition(id) {
         const play = current()
         if (play) dispatch(callFor.condition(play, id))
+      },
+
+      markDeathSave(save, pip) {
+        const play = current()
+        if (play) dispatch(callFor.deathSave(play, save, pip))
       },
 
       dropConcentration() {

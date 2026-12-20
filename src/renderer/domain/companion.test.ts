@@ -83,6 +83,20 @@ describe('buildCompanionView', () => {
     expect(byKey['slot']).toMatchObject({ used: true, state: 'Spent' })
   })
 
+  describe('death saves', () => {
+    it('are left out above 0 hit points, so a quiet table has no empty tally', () => {
+      expect(view(freshState(catalog, 0)).death).toBeNull()
+    })
+
+    it('show the tally and its status at 0 hit points', () => {
+      const down = freshState(catalog, 0)
+      const at = (successes: number, failures: number) => view({ ...down, vitals: { ...down.vitals, hp: 0 }, deathSaves: { successes, failures } }).death
+      expect(at(1, 2)).toEqual({ status: 'dying', successes: 1, failures: 2 })
+      expect(at(3, 0)?.status).toBe('stable')
+      expect(at(0, 3)?.status).toBe('dead')
+    })
+  })
+
   describe('what can be cast', () => {
     it('groups by level, cantrips first, and leaves out spells that are neither prepared nor item-powered', () => {
       const state = freshState(catalog, 0)

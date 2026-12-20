@@ -1,8 +1,10 @@
-import { emptyTurn, LOG_CAP, type TurnStep } from '@shared/constants'
+import { emptyDeathSaves, emptyTurn, LOG_CAP, type TurnStep } from '@shared/constants'
 import type { LogEntry, PlayState } from '@shared/schema'
 import type { Payment, Spell } from '@shared/types'
 import type { Catalog } from './catalog'
 import { availableCosts, featureSpendCap, samePayment } from './cost'
+import { damageOutcome, isClearSaves, settleDeathSaves } from './deathSaves'
+import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
 import { usedAfterRest, type RestKind } from './rests'
 import { isChoosable } from './prepared'
@@ -238,56 +240,90 @@ export function adjustCounter(state: PlayState, catalog: Catalog, counterId: str
   }
 }
 
-/**
- * Damage (negative `delta`) or healing (positive). Temporary hit points soak damage first. Taking damage while
- * concentrating reports the Constitution save DC; dropping to 0 hit points ends concentration.
- * Logged `amount`: healing is what was actually restored (capped at the maximum); damage is the amount taken as
- * entered, since the save DC and "took N damage" are about the blow, not the hit points that were left to lose.
- * Returns null when nothing changes (full health, or damage at 0 hit points with no temporary hit points).
- */
-export function adjustHp(state: PlayState, catalog: Catalog, delta: number, now: number): ActionResult | null {
-  const { hp, hpMax, tempHp } = state.vitals
-  if (!Number.isSafeInteger(delta) || delta === 0) return null
+/** What one hit point change did, before it is written to the sheet. */
+interface HpChange {
+  vitals: PlayState['vitals']
+  concentration: string | null
+  deathSaves: PlayState['deathSaves']
+  /** Sentences for the toast, in order. */
+  notes: string[]
+  /** The log amount: healing is what was restored, damage is the blow as entered. */
+  logged: number
+}
 
-  let vitals = state.vitals
-  let concentration = state.concentration
-  let toast: string | undefined
-  let logged = delta
-
-  if (delta > 0) {
-    const healed = Math.min(hpMax, hp + delta)
-    if (healed === hp) return null
-    vitals = { ...vitals, hp: healed }
-    logged = healed - hp
-  } else {
-    const damage = -delta
-    const absorbed = Math.min(tempHp, damage)
-    const hpAfter = Math.max(0, hp - (damage - absorbed))
-    if (hpAfter === hp && absorbed === 0) return null
-    vitals = { ...vitals, hp: hpAfter, tempHp: tempHp - absorbed }
-    if (state.concentration) {
-      const name = catalog.nameOf(state.concentration)
-      if (hpAfter === 0) {
-        concentration = null
-        toast = `Down to 0 hit points: concentration on ${name} ends`
-      } else {
-        const con = signed(abilityMod(catalog.character.abilities.con))
-        toast = `Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`
-      }
-    }
-  }
-
-  const entry: LogEntry = { t: now, kind: 'hp', amount: logged }
+/** Healing, capped at the maximum. Any hit point above 0 clears the death saves. Null at full health. */
+function healHp(state: PlayState, heal: number): HpChange | null {
+  const { hp, hpMax } = state.vitals
+  const healed = Math.min(hpMax, hp + heal)
+  if (healed === hp) return null
+  const clearing = !isClearSaves(state.deathSaves)
   return {
-    state: appendLog(settleTimers({ ...state, vitals, concentration }, catalog), entry),
-    undo: { kind: 'edit', key: undoKey.hp },
-    entry,
-    ...(toast ? { toast } : {})
+    vitals: { ...state.vitals, hp: healed },
+    concentration: state.concentration,
+    deathSaves: state.deathSaves, // `settleDeathSaves` clears it, now there are hit points
+    notes: clearing ? ['Back above 0 hit points: death saves cleared'] : [],
+    logged: healed - hp
   }
 }
 
 /**
- * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, concentration and the turn.
+ * Damage: temporary hit points soak it first, concentration is tested (or ends at 0) and the death saves move (`damageOutcome`). Null when
+ * nothing changes: none of it reached a hit point or a temporary one, and the tally has nothing to take (a dead character).
+ */
+function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange | null {
+  const { hp, hpMax, tempHp } = state.vitals
+  const absorbed = Math.min(tempHp, damage)
+  const damageToHp = damage - absorbed
+  const hpAfter = Math.max(0, hp - damageToHp)
+  const outcome = damageOutcome(hp, hpMax, damageToHp, state.deathSaves)
+  if (hpAfter === hp && absorbed === 0 && sameValue(outcome.saves, state.deathSaves)) return null
+
+  const notes: string[] = []
+  const endsConcentration = state.concentration !== null && hpAfter === 0
+  if (state.concentration) {
+    const name = catalog.nameOf(state.concentration)
+    if (endsConcentration) {
+      notes.push(`Down to 0 hit points: concentration on ${name} ends`)
+    } else {
+      const con = signed(abilityMod(catalog.character.abilities.con))
+      notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`)
+    }
+  }
+  if (outcome.kind === 'down') notes.push(endsConcentration ? 'Death saves begin' : 'Down to 0 hit points: death saves begin')
+  if (outcome.note) notes.push(outcome.note)
+
+  return {
+    vitals: { ...state.vitals, hp: hpAfter, tempHp: tempHp - absorbed },
+    concentration: endsConcentration ? null : state.concentration,
+    deathSaves: outcome.saves,
+    notes,
+    logged: -damage
+  }
+}
+
+/**
+ * Damage (negative `delta`) or healing (positive). Taking damage while concentrating reports the Constitution save DC; dropping to
+ * 0 hit points ends concentration and starts death saves. Death saves move by themselves where the rules leave no choice (damage at 0 is a
+ * failure, massive damage is death) and clear when hit points come back; marking the rolls is the player's (`setDeathSave`).
+ * Logged `amount`: healing is what was actually restored (capped at the maximum); damage is the amount taken as entered, since the save
+ * DC and "took N damage" are about the blow, not the hit points that were left to lose. Null when nothing changes.
+ */
+export function adjustHp(state: PlayState, catalog: Catalog, delta: number, now: number): ActionResult | null {
+  if (!Number.isSafeInteger(delta) || delta === 0) return null
+  const change = delta > 0 ? healHp(state, delta) : damageHp(state, catalog, -delta)
+  if (!change) return null
+  const { vitals, concentration, deathSaves, notes, logged } = change
+  const entry: LogEntry = { t: now, kind: 'hp', amount: logged }
+  return {
+    state: appendLog(settleTimers(settleDeathSaves({ ...state, vitals, concentration, deathSaves }), catalog), entry),
+    undo: { kind: 'edit', key: undoKey.hp },
+    entry,
+    ...(notes.length > 0 ? { toast: notes.join('. ') } : {})
+  }
+}
+
+/**
+ * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points (and with them death saves), concentration and the turn.
  * Either rest is at least an hour, which is as long as Bardic Inspiration lasts, so a held die is gone after one.
  */
 export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number): ActionResult {
@@ -306,7 +342,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
         }
       : base
   // The rest also lets time pass for the spell timers: a timer it runs out is over, and one on a spell whose concentration the rest ended goes with it.
-  const { state: next, ended } = elapse(rested, catalog, REST_SECONDS[rest])
+  const { state: next, ended } = elapse(settleDeathSaves(rested), catalog, REST_SECONDS[rest])
   const notes = [restToast, state.inspiration.held ? 'Bardic Inspiration has run out' : '', endedText(ended.map((id) => catalog.nameOf(id)))]
   return {
     state: appendEnded(appendLog(next, entry), ended, now),

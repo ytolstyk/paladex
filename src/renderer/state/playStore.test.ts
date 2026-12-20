@@ -283,3 +283,33 @@ describe('conditions', () => {
     expect(store.getState().play?.conditions).toEqual([])
   })
 })
+
+describe('death saves', () => {
+  it('taps a pip in, takes it back with the same pip, and undoes a run of taps on one row as one step', async () => {
+    const { store } = await readyStore({ status: 'empty' })
+    store.getState().adjustHp(-52)
+    expect(store.getState().play?.vitals.hp).toBe(0)
+    const depth = store.getState().undo.length
+
+    store.getState().markDeathSave('success', 2)
+    expect(store.getState().play?.deathSaves).toEqual({ successes: 2, failures: 0 })
+    store.getState().markDeathSave('success', 2)
+    expect(store.getState().play?.deathSaves.successes).toBe(1)
+    expect(store.getState().undo).toHaveLength(depth + 1)
+
+    store.getState().undoLast()
+    expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
+  })
+
+  it('ignores a tap while there are hit points, and clears the tally when healing comes', async () => {
+    const { store } = await readyStore({ status: 'empty' })
+    store.getState().markDeathSave('failure', 1)
+    expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
+
+    store.getState().adjustHp(-52)
+    store.getState().adjustHp(-3) // damage at 0: a failure, by itself
+    expect(store.getState().play?.deathSaves.failures).toBe(1)
+    store.getState().adjustHp(5)
+    expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
+  })
+})

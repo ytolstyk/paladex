@@ -57,6 +57,18 @@ describe('reconcile', () => {
   })
 })
 
+describe('death saves', () => {
+  it('are cleared on a sheet that has hit points, and kept at 0', () => {
+    const marked = { ...healthy.deathSaves, successes: 1, failures: 2 }
+    const up = reconcile({ ...healthy, deathSaves: marked }, catalog)
+    expect(up.repaired).toBe(true)
+    expect(up.state.deathSaves).toEqual({ successes: 0, failures: 0 })
+    const down = reconcile({ ...healthy, vitals: { ...healthy.vitals, hp: 0 }, deathSaves: marked }, catalog)
+    expect(down.repaired).toBe(false)
+    expect(down.state.deathSaves).toEqual(marked)
+  })
+})
+
 describe('maximum hit points and armor class follow the seed', () => {
   it('a stale saved maximum is replaced and reported as a repair', () => {
     const stale = { ...healthy, vitals: { ...healthy.vitals, hpMax: 40, ac: 14, hp: 40 } }

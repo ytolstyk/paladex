@@ -39,6 +39,11 @@ describe('replaying the whole history with no change', () => {
     { type: 'condition', id: 'prone', on: true },
     { type: 'condition', id: 'stunned', on: true },
     { type: 'condition', id: 'prone', on: false },
+    { type: 'hp', delta: -60 },
+    { type: 'deathSave', save: 'success', delta: 1 },
+    { type: 'deathSave', save: 'failure', delta: 2 },
+    { type: 'hp', delta: -4 },
+    { type: 'hp', delta: 7 },
     { type: 'rest', kind: 'short' },
     { type: 'rest', kind: 'long' }
   ]
@@ -291,7 +296,8 @@ describe('what the code must keep in step with', () => {
       setInitiative: 'initiative',
       setInspirationHeld: 'inspirationHeld',
       setInspirationDie: 'inspirationDie',
-      setCondition: 'condition'
+      setCondition: 'condition',
+      setDeathSave: 'deathSave'
     } as const satisfies Record<string, Call['type']>
     const helpers = ['appendLog', 'appendCoalescedLog']
     const exported = [...Object.keys(actions), ...Object.keys(table)].filter((k) => typeof (({ ...actions, ...table }) as Record<string, unknown>)[k] === 'function')
@@ -299,7 +305,7 @@ describe('what the code must keep in step with', () => {
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, condition: true, dropConcentration: true
+      counter: true, hp: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, condition: true, deathSave: true, dropConcentration: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())
   })

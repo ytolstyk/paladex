@@ -1,3 +1,4 @@
+import { DEATH_SAVE_LIMIT } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import { CONDITION_INFO } from './conditions'
 import { TURN_STEP_LABEL } from './labels'
@@ -31,6 +32,14 @@ function conditionText(entry: LogEntry, nameOf: (id: string) => string): string 
   const info = CONDITION_INFO[entry.condition]
   const broken = entry.endedSpellId ? `; concentration on ${nameOf(entry.endedSpellId)} ends` : ''
   return `${entry.on === false ? info.ended : info.began}${broken}`
+}
+
+/** "Death save success: 2 of 3", or "Death save success taken back: 1 of 3". Hand-edited entries may lack the tally. */
+function deathSaveText(entry: LogEntry): string {
+  if (!entry.save) return 'A death save changed'
+  const known = entry.amount !== undefined && entry.amount >= 0 && entry.amount <= DEATH_SAVE_LIMIT
+  const tally = known ? `: ${entry.amount} of ${DEATH_SAVE_LIMIT}` : ''
+  return `Death save ${entry.save}${entry.on === false ? ' taken back' : ''}${tally}`
 }
 
 /**
@@ -80,6 +89,8 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return `${name} has ended`
     case 'condition':
       return conditionText(entry, nameOf)
+    case 'death-save':
+      return deathSaveText(entry)
     case 'prepare':
       return `Prepared ${name}`
     case 'unprepare':

@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import {
   CONDITIONS,
+  DEATH_SAVE_KINDS,
+  DEATH_SAVE_LIMIT,
   DEFAULT_INSPIRATION_DIE,
+  emptyDeathSaves,
   emptyTurn,
   INITIATIVE_MAX,
   INITIATIVE_MIN,
@@ -36,7 +39,9 @@ const LogEntrySchema = z.object({
   step: z.enum(TURN_STEPS).optional(),
   /** Also whether a `condition` entry's condition now applies (true) or ended (false). */
   on: z.boolean().optional(),
-  condition: z.enum(CONDITIONS).optional()
+  condition: z.enum(CONDITIONS).optional(),
+  /** Which tally a `death-save` entry changed; `amount` is how many are marked after it and `on` whether one was added (true) or taken back (false). */
+  save: z.enum(DEATH_SAVE_KINDS).optional()
 })
 
 /**
@@ -47,6 +52,9 @@ const ConditionsSchema = z
   .array(z.unknown())
   .default([])
   .transform((entries) => CONDITIONS.filter((id) => entries.includes(id)))
+
+/** A damaged tally falls back to none, so one bad number cannot make the whole save unreadable. */
+const DeathTallySchema = z.number().int().min(0).max(DEATH_SAVE_LIMIT).catch(0).default(0)
 
 const TimerSchema = z
   .object({
@@ -106,6 +114,12 @@ export const PlayStateSchema = z.object({
     .default(() => ({ held: false, die: DEFAULT_INSPIRATION_DIE })),
   /** Conditions on the character right now (2024 names, see `CONDITIONS`). Rests leave them alone: ending one is the table's call. */
   conditions: ConditionsSchema,
+  /** Death saving throws marked so far. Both are 0 above 0 hit points; `reconcile` clears them on a sheet that says otherwise. */
+  deathSaves: z
+    .object({ successes: DeathTallySchema, failures: DeathTallySchema })
+    // Not an object at all (null, text): the same as none, never a reason to refuse the save.
+    .catch(() => emptyDeathSaves())
+    .default(() => emptyDeathSaves()),
   /**
    * Running duration timers, ticked by "New turn". Read entry by entry: one damaged timer is dropped, it does not make the whole
    * save unreadable. A timer for an unknown spell, or a second one for the same spell, is dropped by `reconcile`.

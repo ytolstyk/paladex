@@ -2365,6 +2365,74 @@ button.vital:hover .vital__value {
   color: var(--gules-lit);
 }
 
+/* ───────── Death saving throws (the rail) ───────── */
+/* Drawn only at 0 hit points, so it comes first: the one thing at the table that cannot wait. */
+.rail > .deathsaves {
+  order: -2;
+  border-color: var(--gules-lit);
+}
+.deathsaves__status {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gules-lit);
+  background: color-mix(in srgb, var(--gules) 22%, transparent);
+  color: var(--gules-lit);
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deathsaves[data-status='stable'] .deathsaves__status {
+  border-color: var(--vert-lit);
+  background: color-mix(in srgb, var(--vert) 22%, transparent);
+  color: var(--vert-lit);
+}
+.deathsaves[data-status='dead'] .deathsaves__status {
+  background: var(--gules);
+  color: var(--on-gules);
+}
+.deathsaves__row {
+  --pip: var(--vert);
+  --pip-lit: var(--vert-lit);
+  --on-pip: var(--on-vert);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.deathsaves__row[data-kind='failure'] {
+  --pip: var(--gules);
+  --pip-lit: var(--gules-lit);
+  --on-pip: var(--on-gules);
+}
+.deathsaves__label {
+  min-width: 5.5em;
+}
+.save-pip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--pip-lit);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-pip);
+  cursor: pointer;
+}
+.save-pip[aria-pressed='true'] {
+  background: var(--pip);
+}
+.deathsaves__hint,
+.deathsaves__rules {
+  margin: var(--space-3) 0 0;
+  font-size: var(--step--1);
+}
+.deathsaves__rise {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
 /* ───────── Conditions (the rail) ───────── */
 /* A condition is state, not structure, so a pressed chip takes the third accent (the same as the banner's badges) */
 .conditions__chips .chip[aria-pressed='true'] {

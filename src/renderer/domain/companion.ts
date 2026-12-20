@@ -4,6 +4,7 @@ import type { CastTime, CounterKind, Payment } from '@shared/types'
 import type { Catalog } from './catalog'
 import { CONDITION_INFO } from './conditions'
 import { availableCosts, usesLeft } from './cost'
+import { deathStatus, type DeathStatus } from './deathSaves'
 import { characterTitle } from './derived'
 import { timerView } from './duration'
 import { SLOT_TURN_TILE, TURN_STEP_LABEL } from './labels'
@@ -74,6 +75,8 @@ export interface CompanionView {
   initiative: number | null
   inspiration: { held: boolean; die: InspirationDie }
   health: { hp: number; hpMax: number; tempHp: number; percent: number; state: HealthState }
+  /** Death saving throws: only while at 0 hit points, null otherwise (a quiet table has no empty tally to read). */
+  death: { status: Exclude<DeathStatus, 'up'>; successes: number; failures: number } | null
   /** The spell being concentrated on, with its timer when it has one. */
   concentration: { id: string; name: string; timer: Pick<TimerRow, 'text' | 'soon'> | null } | null
   /** Running timers other than the concentration spell's own. */
@@ -141,6 +144,11 @@ function latestEvent(play: PlayState, catalog: Catalog): CompanionView['latest']
   return null
 }
 
+function deathView({ vitals, deathSaves }: PlayState): CompanionView['death'] {
+  const status = deathStatus(vitals.hp, deathSaves)
+  return status === 'up' ? null : { status, successes: deathSaves.successes, failures: deathSaves.failures }
+}
+
 export function buildCompanionView(play: PlayState, catalog: Catalog, turnSeconds: number): CompanionView {
   const { character } = catalog
   const { vitals } = play
@@ -165,6 +173,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
       percent: hpPercent(vitals.hp, vitals.hpMax),
       state: healthState(vitals.hp, vitals.hpMax)
     },
+    death: deathView(play),
     concentration: play.concentration
       ? {
           id: play.concentration,

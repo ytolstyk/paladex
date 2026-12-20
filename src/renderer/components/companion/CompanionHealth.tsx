@@ -1,6 +1,8 @@
+import { DEATH_SAVE_LIMIT } from '@shared/constants'
+import { DEATH_STATUS_LABEL, tallyOf } from '@/domain/deathSaves'
 import { HEALTH_LABEL } from '@/domain/vitals'
 import type { CompanionView } from '@/domain/companion'
-import { RuneRing } from '../Ornaments'
+import { RuneRing, SaveMark } from '../Ornaments'
 
 /** Hit points: the biggest thing on the screen, in a colour that says how bad it is before the number is read. */
 export function HealthPanel({ health }: Pick<CompanionView, 'health'>): React.JSX.Element {
@@ -75,6 +77,37 @@ export function ConditionsPanel({ conditions }: Pick<CompanionView, 'conditions'
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+const DEATH_ROWS = [
+  { kind: 'success', label: 'Successes' },
+  { kind: 'failure', label: 'Failures' }
+] as const
+
+/** Only drawn at 0 hit points. Marks carry a tick or a cross as well as a colour, so the two rows read without telling green from red. */
+export function CompanionDeathSaves({ death }: Pick<CompanionView, 'death'>): React.JSX.Element | null {
+  if (!death) return null
+  return (
+    <section className="panel cp-death" data-status={death.status} aria-label={`Death saves: ${DEATH_STATUS_LABEL[death.status]}`}>
+      <div className="cp-head-row">
+        <h2 className="cp-title">Death saves</h2>
+        <span className="cp-status">{DEATH_STATUS_LABEL[death.status]}</span>
+      </div>
+      {DEATH_ROWS.map(({ kind, label }) => {
+        const count = tallyOf(death, kind)
+        return (
+          <div key={kind} className="cp-death__row" data-kind={kind} role="img" aria-label={`${label}: ${count} of ${DEATH_SAVE_LIMIT}`}>
+            <span className="cp-label">{label}</span>
+            {Array.from({ length: DEATH_SAVE_LIMIT }, (_, i) => (
+              <span key={i} className="cp-save-pip" data-marked={i < count || undefined}>
+                {i < count && <SaveMark kind={kind} />}
+              </span>
+            ))}
+          </div>
+        )
+      })}
     </section>
   )
 }

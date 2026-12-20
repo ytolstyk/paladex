@@ -3,7 +3,7 @@ import type { Catalog } from './catalog'
 import type { Call, CallOf, Step } from './calls'
 
 /**
- * Which steps can have their value corrected, and how. Everything else (rests, new turn, toggles, turn steps, dropping concentration,
+ * Which steps can have their value corrected, and how. Everything else (rests, new turn, toggles, turn steps, death saves, dropping concentration,
  * ending a timer) can only be removed. One step at a time: a run of taps is several steps, so there is never a sum to guess at.
  */
 export type StepEditor =
@@ -90,6 +90,7 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   rest: null,
   inspirationHeld: null,
   condition: null,
+  deathSave: null,
   dropConcentration: null
 }
 

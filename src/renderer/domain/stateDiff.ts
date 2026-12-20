@@ -79,6 +79,13 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     keys: ['conditions'],
     describe: (from, to) => describeSetChange('Conditions', from.conditions, to.conditions, conditionName)
   },
+  {
+    keys: ['deathSaves'],
+    describe: (from, to) => [
+      ...(from.deathSaves.successes === to.deathSaves.successes ? [] : [`Death save successes: ${from.deathSaves.successes} → ${to.deathSaves.successes}`]),
+      ...(from.deathSaves.failures === to.deathSaves.failures ? [] : [`Death save failures: ${from.deathSaves.failures} → ${to.deathSaves.failures}`])
+    ]
+  },
   { keys: ['turn'], describe: (from, to) => (sameValue(from.turn, to.turn) ? [] : ['This turn: the marked steps change']) }
 ]
 

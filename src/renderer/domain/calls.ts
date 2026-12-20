@@ -1,4 +1,4 @@
-import type { ConditionId, InspirationDie, TurnStep } from '@shared/constants'
+import type { ConditionId, DeathSaveKind, InspirationDie, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import type { Payment } from '@shared/types'
 import type { RestKind } from './rests'
@@ -31,6 +31,8 @@ export type Call =
   | { type: 'inspirationHeld'; held: boolean }
   | { type: 'inspirationDie'; die: InspirationDie }
   | { type: 'condition'; id: ConditionId; on: boolean }
+  /** A change to one tally, like `hp` and `counter` (clamped to the tally), so removing an earlier step in a replay leaves the later ones counting from what is then marked. */
+  | { type: 'deathSave'; save: DeathSaveKind; delta: number }
   /** The spell whose concentration was dropped: a replay where that is no longer the concentration does nothing, never ends another. */
   | { type: 'dropConcentration'; spellId: string }
 
