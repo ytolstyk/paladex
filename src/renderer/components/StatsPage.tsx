@@ -3,6 +3,7 @@ import type { SkillProficiency } from '@shared/types'
 import { signed } from '@/domain/derived'
 import { buildStats, PASSIVE_BASE } from '@/domain/stats'
 import { catalog } from '@/state/session'
+import { PaintingStrip } from './PaintingStrip'
 
 const PROFICIENCY_WORD: Record<SkillProficiency | 'none', string> = { none: 'not proficient', proficient: 'proficient', expertise: 'expertise' }
 
@@ -24,6 +25,7 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
 
   return (
     <div className="spell-grid stats">
+      <PaintingStrip />
       <p className="attack-strip muted">
         Base numbers from the sheet: add an aura, Bless or any other bonus yourself. A lit diamond means proficiency ({bonus}); a ringed one,
         expertise ({signed(character.proficiencyBonus * 2)}).

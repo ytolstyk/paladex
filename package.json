@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.test.json",
     "seed": "tsx scripts/import-ddb.ts",
     "install-app": "tsx scripts/install-app.ts",
-    "icon": "tsx scripts/make-icon.ts"
+    "icon": "tsx scripts/make-icon.ts",
+    "portraits": "tsx scripts/make-portraits.ts"
   },
   "build": {
     "appId": "local.paladex",

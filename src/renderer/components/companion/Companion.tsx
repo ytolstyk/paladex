@@ -1,11 +1,15 @@
 import { useEffect, useMemo } from 'react'
 import emblem from '@/assets/emblem.svg'
 import { buildCompanionView, type CompanionView } from '@/domain/companion'
+import { paintingOf } from '@/domain/portraits'
 import { followViewPrefs } from '@/state/companionStore'
 import { catalog, connectCompanion, useCompanion } from '@/state/session'
+import { usePortraitStore } from '@/state/portraitStore'
 import { useTimerPrefs } from '@/state/timerPrefsStore'
 import { Backdrop } from '../Backdrop'
 import { DieFace } from '../Die'
+import { Medallion } from '../Medallion'
+import { PAINTING_FILES } from '../paintings'
 import { CastPanel } from './CompanionCasts'
 import { ConditionsPanel, FocusPanel, HealthPanel } from './CompanionHealth'
 import { ResourcesStrip } from './CompanionResources'
@@ -21,11 +25,28 @@ function Stat({ value, label }: { value: string | number; label: string }): Reac
   )
 }
 
+/** The chosen painting behind the header's empty middle; the stylesheet fades it out before the name and the figures. */
+function HeaderBand(): React.JSX.Element | null {
+  const painting = usePortraitStore((s) => s.painting)
+  if (!PAINTING_FILES) return null
+  return (
+    <img className="cp-header__band" src={PAINTING_FILES[painting].full} style={{ objectPosition: `center ${paintingOf(painting).focusY}%` }} alt="" draggable={false} />
+  )
+}
+
 function Header({ view }: { view: CompanionView }): React.JSX.Element {
   const { inspiration, initiative } = view
   return (
-    <header className="cp-header">
-      <img className="cp-header__emblem" src={emblem} alt="" draggable={false} />
+    <header className="cp-header" data-painted={PAINTING_FILES ? true : undefined}>
+      <HeaderBand />
+      <Medallion
+        className="cp-header__portrait"
+        initiative={initiative}
+        down={view.health.state === 'down'}
+        emblemClass="cp-header__emblem"
+        emblemAlt=""
+        label={view.name}
+      />
       <div className="cp-header__id">
         <h1 className="cp-header__name">{view.name}</h1>
         <p className="cp-header__title">{view.title}</p>

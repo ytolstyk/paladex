@@ -3,8 +3,10 @@ import type { PaladexApi } from '@shared/ipc'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from '@/domain/catalog'
 import { reconcile } from '@/domain/hydrate'
+import { parsePortraitPrefs } from '@/domain/portraits'
 import { parseTheme } from '@/domain/themes'
 import { parseTimerPrefs } from '@/domain/timerPrefs'
+import { PORTRAIT_STORAGE_KEY, usePortraitStore } from './portraitStore'
 import { THEME_STORAGE_KEY, useThemeStore } from './themeStore'
 import { TIMER_PREFS_STORAGE_KEY, useTimerPrefs } from './timerPrefsStore'
 
@@ -62,18 +64,21 @@ export function createCompanionStore(port: CompanionPort, catalog: Catalog) {
 }
 
 /**
- * The theme and the turn length are view preferences kept in localStorage, which both windows share, but each window reads them once at
+ * The theme, the turn length and the portrait are view preferences kept in localStorage, which both windows share, but each window reads them once at
  * start. A change made in the sheet reaches the companion as a `storage` event: follow it, so picking a theme in Settings recolours the
  * second screen too. Returns the function that stops listening.
  */
 export function followViewPrefs(): () => void {
   const onStorage = (event: StorageEvent): void => {
-    // A null key means the whole store was cleared: read both again.
+    // A null key means the whole store was cleared: read them all again.
     if (event.key === null || event.key === THEME_STORAGE_KEY) {
       useThemeStore.setState({ theme: parseTheme(event.key === null ? null : event.newValue) })
     }
     if (event.key === null || event.key === TIMER_PREFS_STORAGE_KEY) {
       useTimerPrefs.setState(parseTimerPrefs(event.key === null ? null : event.newValue))
+    }
+    if (event.key === null || event.key === PORTRAIT_STORAGE_KEY) {
+      usePortraitStore.setState(parsePortraitPrefs(event.key === null ? null : event.newValue))
     }
   }
   window.addEventListener('storage', onStorage)

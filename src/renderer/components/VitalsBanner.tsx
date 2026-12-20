@@ -1,15 +1,18 @@
-import emblem from '@/assets/emblem.svg'
 import { CONDITION_INFO } from '@/domain/conditions'
 import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/derived'
-import { selectConditions } from '@/state/selectors'
+import { healthState } from '@/domain/vitals'
+import { selectConditions, selectInitiative } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { HpControl } from './HpControl'
+import { Medallion } from './Medallion'
+import { openShownPainting } from './PortraitViewer'
 
 export function VitalsBanner(): React.JSX.Element {
   const vitals = usePlayStore((s) => s.play?.vitals)
   const isDev = usePlayStore((s) => s.isDev)
   const conditions = usePlayStore(selectConditions)
+  const initiative = usePlayStore(selectInitiative)
   const view = useUiStore((s) => s.view)
   const toggleSettings = useUiStore((s) => s.toggleSettings)
   const { character } = catalog
@@ -17,7 +20,15 @@ export function VitalsBanner(): React.JSX.Element {
 
   return (
     <header className="banner">
-      <img className="banner__emblem" src={emblem} alt="Paladex" draggable={false} />
+      <Medallion
+        className="banner__portrait"
+        initiative={initiative}
+        down={healthState(vitals.hp, vitals.hpMax) === 'down'}
+        emblemClass="banner__emblem"
+        emblemAlt="Paladex"
+        label={`${character.name}: view portrait`}
+        onOpen={openShownPainting}
+      />
       <div className="banner__id">
         <h1 className="banner__name">
           {character.name}

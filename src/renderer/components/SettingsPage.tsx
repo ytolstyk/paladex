@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useUiStore } from '@/state/uiStore'
 import { EffectSettings } from './EffectSettings'
 import { Flourish } from './Ornaments'
+import { PortraitSettings } from './PortraitSettings'
 import { ThemePicker } from './ThemePicker'
 import { TimerSettings } from './TimerSettings'
 
@@ -28,6 +29,7 @@ export function SettingsPage(): React.JSX.Element {
         </button>
       </header>
       <Flourish />
+      <PortraitSettings />
       <ThemePicker />
       <Flourish />
       <EffectSettings />

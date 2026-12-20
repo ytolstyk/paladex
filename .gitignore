@@ -7,3 +7,5 @@ data/raw/
 .DS_Store
 .env*
 .vitest/
+# The character paintings stay on this machine (the repository is public). `npm run portraits` rebuilds them.
+src/renderer/assets/portraits/

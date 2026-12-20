@@ -45,6 +45,17 @@ part of the saved character.
   left them on the next launch. The search text does not: a forgotten word would greet you with an empty list. Clear filters
   clears what is remembered too. They live in the renderer's `localStorage` (key `paladex.view`), like the theme.
 
+## Portrait
+
+The character's face sits in a ring at the top left (and on the second screen). Press it, or the painting across the top of
+**Stats & saves**, to see the painting whole; the arrow keys step through the gallery and Esc closes it. While initiative
+is set he wears his helm (clear the dial to take it off), and at 0 hit points he fades to grey. **Settings > Portrait**
+chooses which painting to use and turns the helm off; only the default painting has a helmed twin.
+
+The paintings are **not in the repository**: it is public, so `src/renderer/assets/portraits/` is git-ignored. Without them
+the app shows the shield emblem and leaves the rest out. To build them, put the source pictures in `~/Pictures/DnD` and run
+`npm run portraits` (or `npm run portraits -- <folder>`).
+
 ## Stats
 
 The **Stats & saves** tab shows each ability's score and modifier with its saving throw, the passive Perception, Insight

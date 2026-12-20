@@ -270,6 +270,21 @@ footer stay. The gear button in `VitalsBanner` and Cmd/Ctrl+, (in `hooks/useShor
   can change the state the companion shows. Pre-write `<userdata>/state/play-state.json` to start from a given sheet. Wait 2 s in the script for a storage-event change.
 - Not done on purpose: nothing on it is interactive, and exact HP is always shown.
 
+## Portrait
+
+- The paintings are **git-ignored** (`assets/portraits/`, the repo is public): never force-add them, and move the folder aside and
+  rebuild before retaking `docs/screenshot.png`, which is tracked. Everything must work with the folder
+  absent: `components/paintings.ts` `PAINTING_FILES` is null unless the whole set is there, and every user of it draws nothing
+  (the medallion falls back to the shield). `portraits.test.ts` accepts an empty folder or the complete set.
+- `npm run portraits` (`scripts/make-portraits.ts` + `render-portraits.cjs`, run under Electron) builds them from `~/Pictures/DnD`.
+  A new painting is an entry in `domain/portraits.ts` `PAINTINGS` (`focusY` keeps the face in the wide crops) and a face crop in the
+  script; look at every `-face.jpg` afterwards. `domain/portraits.ts` is loaded by that script, so it has no imports.
+- The choice (`state/portraitStore.ts`, `paladex.portrait`) is a view preference; the companion follows it through `followViewPrefs`.
+  `shownFace` is the one helm rule: the default painting's face swaps to `HELM_PAINTING`'s while initiative is set. Large paintings never swap.
+- `PortraitViewer` is a native modal `<dialog>`; `uiStore.viewer` holds what it shows. Close it through its `close` (which clears the
+  store itself): the dialog's `close` event waits for a painted frame, so in a covered window it arrives late. Shortcuts are off while it is open.
+- A painting behind the sheet was tried and dropped: the cards are opaque, so only a smudge showed through.
+
 ## Window state, layout and motion
 
 - Window geometry is a view preference: `src/main/windowState.ts` (electron-free, tested) persists it to

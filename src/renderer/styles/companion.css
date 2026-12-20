@@ -20,7 +20,8 @@ html[data-view='companion'] {
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 1.2rem;
   height: 100vh;
-  padding: 1.3rem 3rem 1.5rem; /* the worn edges some backdrops draw sit in the outer rem or so */
+  --cp-pad-top: 1.3rem;
+  padding: var(--cp-pad-top) 3rem 1.5rem; /* the worn edges some backdrops draw sit in the outer rem or so */
   overflow: hidden;
   background:
     radial-gradient(70rem 36rem at 70% -10%, var(--glow), transparent 60%),
@@ -99,6 +100,32 @@ html[data-view='companion'] {
   padding-bottom: 0.9rem;
   border-bottom: 1px solid var(--gold-dim);
   box-shadow: 0 0.2rem 0 var(--oak-shadow), 0 0.3rem 0 var(--rule);
+}
+.cp-header__portrait {
+  height: 5.2rem;
+  border-width: 0.15rem;
+}
+/* With a painting the header is taller, so the face and the wings have room */
+.cp-header[data-painted] {
+  position: relative;
+  isolation: isolate;
+  min-height: 6.6rem;
+}
+/* Behind the empty middle of the header only: faded out before the name on the left and the figures on the right, so text
+   always has the plain page colour behind it. It reaches up through the window's top padding. */
+.cp-header__band {
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--cp-pad-top));
+  left: 0;
+  width: 100%;
+  height: calc(100% + var(--cp-pad-top));
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent 32%, black 44%, black 64%, transparent 76%);
+}
+/* Black and white for legibility: no artwork behind anything */
+[data-theme='contrast'] .cp-header__band {
+  display: none;
 }
 .cp-header__emblem {
   height: 4rem;

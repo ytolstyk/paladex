@@ -7,6 +7,7 @@ import type { SortKey } from '@/domain/order'
 import type { RestKind } from '@/domain/rests'
 import { NO_TRAIT_FILTERS, type TraitFilters } from '@/domain/traits'
 import { DEFAULT_VIEW_PREFS, parseViewPrefs, serializeViewPrefs, type ViewPrefs } from '@/domain/viewPrefs'
+import type { PaintingId } from '@/domain/portraits'
 
 /** localStorage key for the remembered filters and sort. A view preference like the theme: never in the play state. */
 export const VIEW_STORAGE_KEY = 'paladex.view'
@@ -52,6 +53,10 @@ interface UiStore {
   roll: { id: number; roll: DiceRoll } | null
   showRoll(roll: DiceRoll): void
   closeRoll(): void
+  /** The painting open at full size, if any. In-session view state. */
+  viewer: PaintingId | null
+  openViewer(painting: PaintingId): void
+  closeViewer(): void
   /** The spell, feature or weapon shown in the detail drawer, by id (`spell:...` / `feature:...` / `weapon:...`). */
   detailId: string | null
   openDetail(id: string): void
@@ -113,6 +118,9 @@ export const useUiStore = create<UiStore>((set) => ({
   roll: null,
   showRoll: (roll) => set({ roll: { id: ++rollSeq, roll } }),
   closeRoll: () => set({ roll: null }),
+  viewer: null,
+  openViewer: (viewer) => set({ viewer }),
+  closeViewer: () => set({ viewer: null }),
   detailId: null,
   openDetail: (id) => set({ detailId: id }),
   closeDetail: () => set({ detailId: null }),
