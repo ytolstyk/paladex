@@ -76,6 +76,10 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     ]
   },
   {
+    keys: ['heroicInspiration'],
+    describe: (from, to) => (from.heroicInspiration === to.heroicInspiration ? [] : [`Heroic Inspiration: ${heldText(from.heroicInspiration)} → ${heldText(to.heroicInspiration)}`])
+  },
+  {
     keys: ['conditions'],
     describe: (from, to) => describeSetChange('Conditions', from.conditions, to.conditions, conditionName)
   },

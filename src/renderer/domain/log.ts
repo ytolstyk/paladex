@@ -83,6 +83,10 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return `Used Bardic Inspiration (${dieName(entry)})`
     case 'inspiration-die':
       return `Bardic Inspiration die set to ${dieName(entry)}`
+    case 'heroic-gain':
+      return 'Gained Heroic Inspiration'
+    case 'heroic-use':
+      return 'Spent Heroic Inspiration'
     case 'turn-step':
       return turnStepText(entry)
     case 'timer-end':

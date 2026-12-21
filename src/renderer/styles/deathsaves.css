@@ -1,0 +1,206 @@
+/*
+ * Death saving throws, in both windows: the sheet's rail panel (`.deathsaves`) and the companion's (`.cp-death`, which adds its own layout and sizes in
+ * companion.css). Imported after app.css and BEFORE companion.css, because the companion's `--seal-size` and its stamp must win a tie on specificity.
+ */
+/* ───────── Death saving throws (the rail) ───────── */
+/*
+ * An old broadside: ledger lines with dotted leaders, a seal of wax for every roll, the status stamped in ink. Drawn only at 0 hit points, so it
+ * comes first: the one thing at the table that cannot wait. The companion's version (`.cp-death`) shares the seal rules below.
+ */
+.rail > .deathsaves {
+  order: -2;
+  border-color: var(--gules-lit);
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--gules) 16%, transparent), transparent 70%),
+    var(--grain),
+    var(--vellum-deep);
+}
+.rail .deathsaves .panel__title {
+  justify-content: center;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+  color: var(--bone);
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.rail .deathsaves .panel__title svg {
+  color: var(--gules-lit);
+}
+/* The Latin motto between two engraved rules, like the line under an old title */
+.deathsaves__motto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 2px 0 var(--space-3);
+  color: var(--gold-bright);
+  font-size: var(--step--1);
+  font-style: italic;
+  letter-spacing: 0.22em;
+  text-transform: lowercase;
+  font-variant: small-caps;
+}
+.deathsaves__motto::before,
+.deathsaves__motto::after {
+  content: '';
+  flex: 1;
+  height: 5px;
+  border-top: 1px solid var(--gold-dim);
+  border-bottom: 1px solid var(--gold-dim);
+}
+/* The status, pressed on in ink: a little crooked, a double rule round it, like a clerk's stamp. The word is spaced from the right edge by its own tracking. */
+.deathsaves__status {
+  width: fit-content;
+  margin: 10px auto 0;
+  padding: 0 var(--space-4);
+  border: 3px double var(--gules-lit);
+  background: none;
+  color: var(--gules-lit);
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  rotate: -3deg;
+  opacity: 0.92;
+}
+.deathsaves[data-status='stable'] .deathsaves__status {
+  border-color: var(--vert-lit);
+  color: var(--vert-lit);
+}
+.deathsaves[data-status='dead'] .deathsaves__status {
+  border-style: solid;
+  background: var(--gules);
+  color: var(--on-gules);
+}
+/* One palette for the rows of both windows: a success is green wax, a failure red, and the deep tone cut into the wax follows whichever it is */
+.deathsaves__row,
+.cp-death__row {
+  --seal: var(--vert);
+  --seal-lit: var(--vert-lit);
+  --on-seal: var(--on-vert);
+  --seal-deep: color-mix(in srgb, var(--seal) 40%, black);
+}
+.deathsaves__row[data-kind='failure'],
+.cp-death__row[data-kind='failure'] {
+  --seal: var(--gules);
+  --seal-lit: var(--gules-lit);
+  --on-seal: var(--on-gules);
+}
+.deathsaves__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.deathsaves__label {
+  font-style: italic;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--bone);
+  font-size: var(--step-0);
+}
+/* The dotted line of a ledger, from the name to the figures */
+.deathsaves__leader,
+.cp-death__leader {
+  flex: 1;
+  min-width: 8px;
+  align-self: flex-end;
+  margin-bottom: 0.35em;
+  border-bottom: 2px dotted var(--gold-dim);
+}
+/*
+ * A seal. Empty: a dished socket with a dashed engraved ring and the numeral of the roll. Marked: a disc of wax with a rolled rim, the laurel or the
+ * skull pressed into it (components/Ornaments.tsx `SaveMark`). The edge is a little uneven on purpose.
+ */
+.save-pip,
+.cp-save-pip {
+  --seal-size: 42px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--seal-size);
+  height: var(--seal-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--shadow) 35%, transparent), transparent 75%);
+  box-shadow:
+    inset 0 2px 5px var(--shadow-md),
+    0 1px 0 var(--rule-faint);
+  color: var(--bone-dim);
+  font-family: var(--font-display);
+  font-size: calc(var(--seal-size) * 0.36);
+  font-weight: 700;
+}
+.save-pip {
+  cursor: pointer;
+}
+.save-pip::before,
+.cp-save-pip::before {
+  content: attr(data-numeral);
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--gold-dim);
+  border-radius: 50%;
+  letter-spacing: 0.04em;
+}
+.save-pip:hover:not([aria-pressed='true'])::before {
+  border-color: var(--seal-lit);
+  color: var(--seal-lit);
+}
+.save-pip[aria-pressed='true'],
+.cp-save-pip[data-marked] {
+  background:
+    radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--seal-lit) 70%, var(--bone)) 0, var(--seal-lit) 14%, var(--seal) 52%, var(--seal-deep) 100%);
+  box-shadow:
+    0 2px 3px var(--shadow-md),
+    inset 0 0 0 3px var(--seal),
+    inset 0 0 0 4px var(--seal-deep),
+    inset 0 -3px 5px var(--shadow-md);
+  color: var(--on-seal);
+  animation: stamp-down 0.3s var(--ease-out);
+}
+.save-pip[aria-pressed='true']::before,
+.cp-save-pip[data-marked]::before {
+  content: none;
+}
+.save-mark {
+  filter: drop-shadow(0 1px 0 var(--specular-soft)) drop-shadow(0 -1px 0 var(--shadow-md));
+}
+.save-mark__hole {
+  fill: var(--seal-deep);
+  stroke: var(--seal-deep);
+}
+.save-mark__gem {
+  fill: var(--seal-deep);
+}
+.deathsaves__hint,
+.deathsaves__rules {
+  margin: var(--space-3) 0 0;
+  color: var(--bone-dim);
+  font-size: var(--step--1);
+  font-style: italic;
+}
+.deathsaves__hint {
+  padding-top: var(--space-3);
+  border-top: 3px double var(--gold-dim);
+  color: var(--bone);
+}
+.deathsaves__rise {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+@keyframes stamp-down {
+  from {
+    opacity: 0;
+    scale: 1.45;
+  }
+}

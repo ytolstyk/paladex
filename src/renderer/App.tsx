@@ -26,6 +26,7 @@ import { TurnPanel } from './components/TurnPanel'
 import { UndoHistory } from './components/UndoHistory'
 import { UnreadableState } from './components/UnreadableState'
 import { VitalsBanner } from './components/VitalsBanner'
+import { SheetWounds } from './components/Wounds'
 import { useShortcuts } from './hooks/useShortcuts'
 import { usePlayStore } from './state/session'
 import { useUiStore } from './state/uiStore'
@@ -96,6 +97,7 @@ export function App(): React.JSX.Element {
       {/* Beside the stage on the sheet; kept mounted (hidden) on the settings page so its focus and state survive the round trip. */}
       {chartOpen && <TurnChart hidden={view !== 'sheet'} />}
       <Footer />
+      <SheetWounds />
       {historyOpen && view === 'sheet' && <UndoHistory />}
       <DetailDrawer />
       <Toast />

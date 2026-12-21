@@ -112,6 +112,11 @@ export const PlayStateSchema = z.object({
       die: InspirationDieSchema.catch(DEFAULT_INSPIRATION_DIE).default(DEFAULT_INSPIRATION_DIE)
     })
     .default(() => ({ held: false, die: DEFAULT_INSPIRATION_DIE })),
+  /**
+   * Heroic Inspiration (2024 rules): held or not, never more than one. Unlike Bardic Inspiration it does not run out, so a rest leaves it alone;
+   * it is spent to reroll any die just rolled. Anything that is not true reads as not held.
+   */
+  heroicInspiration: z.boolean().catch(false).default(false),
   /** Conditions on the character right now (2024 names, see `CONDITIONS`). Rests leave them alone: ending one is the table's call. */
   conditions: ConditionsSchema,
   /** Death saving throws marked so far. Both are 0 above 0 hit points; `reconcile` clears them on a sheet that says otherwise. */

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import emblem from '@/assets/emblem.svg'
 import { buildCompanionView, type CompanionView } from '@/domain/companion'
 import { paintingOf } from '@/domain/portraits'
+import { woundCount } from '@/domain/wounds'
 import { followViewPrefs } from '@/state/companionStore'
 import { catalog, connectCompanion, useCompanion } from '@/state/session'
 import { usePortraitStore } from '@/state/portraitStore'
@@ -9,6 +10,8 @@ import { useTimerPrefs } from '@/state/timerPrefsStore'
 import { Backdrop } from '../Backdrop'
 import { DieFace } from '../Die'
 import { Medallion } from '../Medallion'
+import { HeroicIcon } from '../Ornaments'
+import { Wounds } from '../Wounds'
 import { PAINTING_FILES } from '../paintings'
 import { CastPanel } from './CompanionCasts'
 import { CompanionDeathSaves, ConditionsPanel, FocusPanel, HealthPanel } from './CompanionHealth'
@@ -56,6 +59,12 @@ function Header({ view }: { view: CompanionView }): React.JSX.Element {
           <div className="cp-stat cp-stat--inspired">
             <DieFace size={inspiration.die} held className="cp-die" />
             <span className="cp-stat__label">Inspired</span>
+          </div>
+        )}
+        {view.heroic && (
+          <div className="cp-stat cp-stat--heroic">
+            <HeroicIcon className="cp-heroic" held />
+            <span className="cp-stat__label">Heroic</span>
           </div>
         )}
         {initiative !== null && <Stat value={initiative} label="Initiative" />}
@@ -125,6 +134,7 @@ export function Companion(): React.JSX.Element {
       </main>
       <ResourcesStrip resources={view.resources} />
       <LatestLine latest={view.latest} />
+      <Wounds count={woundCount(view.health.hp, view.health.hpMax)} />
     </div>
   )
 }

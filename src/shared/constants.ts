@@ -75,6 +75,8 @@ export const LOG_KINDS = [
   'inspiration-gain',
   'inspiration-use',
   'inspiration-die',
+  'heroic-gain',
+  'heroic-use',
   'turn-step',
   'timer-end',
   'condition',

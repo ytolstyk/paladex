@@ -1,5 +1,5 @@
 import { DEATH_SAVE_LIMIT } from '@shared/constants'
-import { DEATH_STATUS_LABEL, tallyOf } from '@/domain/deathSaves'
+import { DEATH_STATUS_LABEL, PIP_NUMERALS, tallyOf } from '@/domain/deathSaves'
 import { HEALTH_LABEL } from '@/domain/vitals'
 import type { CompanionView } from '@/domain/companion'
 import { RuneRing, SaveMark } from '../Ornaments'
@@ -86,7 +86,7 @@ const DEATH_ROWS = [
   { kind: 'failure', label: 'Failures' }
 ] as const
 
-/** Only drawn at 0 hit points. Marks carry a tick or a cross as well as a colour, so the two rows read without telling green from red. */
+/** Only drawn at 0 hit points. Seals carry a laurel or a skull as well as a colour, so the two rows read without telling green from red. */
 export function CompanionDeathSaves({ death }: Pick<CompanionView, 'death'>): React.JSX.Element | null {
   if (!death) return null
   return (
@@ -100,8 +100,9 @@ export function CompanionDeathSaves({ death }: Pick<CompanionView, 'death'>): Re
         return (
           <div key={kind} className="cp-death__row" data-kind={kind} role="img" aria-label={`${label}: ${count} of ${DEATH_SAVE_LIMIT}`}>
             <span className="cp-label">{label}</span>
+            <span className="cp-death__leader" aria-hidden="true" />
             {Array.from({ length: DEATH_SAVE_LIMIT }, (_, i) => (
-              <span key={i} className="cp-save-pip" data-marked={i < count || undefined}>
+              <span key={i} className="cp-save-pip" data-numeral={PIP_NUMERALS[i]} data-marked={i < count || undefined}>
                 {i < count && <SaveMark kind={kind} />}
               </span>
             ))}

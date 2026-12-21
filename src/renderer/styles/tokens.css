@@ -113,6 +113,11 @@
   --tint-dim: color-mix(in srgb, var(--shadow) 20%, transparent);
   --notice-bg: color-mix(in srgb, var(--gules) 15%, transparent);
 
+  /* Wounds (styles/wounds.css): the blood, the sheen on a wet patch of it, and the pale lip of a scratch */
+  --blood: color-mix(in srgb, var(--gules) 88%, black);
+  --blood-wet: var(--gules-lit);
+  --wound-edge: color-mix(in srgb, var(--bone) 55%, transparent);
+
   /* The faceted gem: four facets of the accent, light to deep */
   --gem-a: color-mix(in srgb, var(--gold-bright) 80%, white);
   --gem-b: color-mix(in srgb, var(--gold) 78%, black);

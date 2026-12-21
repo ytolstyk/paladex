@@ -24,6 +24,13 @@ function play(...calls: Call[]): PlayState {
 const cast = (spellId: string, payment?: Payment): Call => ({ type: 'cast', spellId, payment }) as Call
 
 describe('buildCompanionView', () => {
+  it('shows Heroic Inspiration when it is held', () => {
+    const fresh = view(freshState(catalog, 0))
+    expect(fresh.heroic).toBe(false)
+    const hurt = play({ type: 'heroicInspiration', held: true }, { type: 'hp', delta: -26 })
+    expect(view(hurt).heroic).toBe(true)
+  })
+
   it('describes a fully rested character', () => {
     const v = view(freshState(catalog, 0))
     expect(v.health).toMatchObject({ hp: 52, hpMax: 52, tempHp: 0, percent: 100, state: 'healthy' })

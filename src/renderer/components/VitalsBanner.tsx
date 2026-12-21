@@ -4,6 +4,7 @@ import { healthState } from '@/domain/vitals'
 import { selectConditions, selectInitiative } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
+import { HeroicInspiration } from './HeroicInspiration'
 import { HpControl } from './HpControl'
 import { Medallion } from './Medallion'
 import { openShownPainting } from './PortraitViewer'
@@ -48,6 +49,7 @@ export function VitalsBanner(): React.JSX.Element {
         </div>
       </div>
 
+      <HeroicInspiration />
       <HpControl />
 
       <div className="vital">

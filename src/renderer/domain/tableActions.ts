@@ -18,9 +18,9 @@ import { settleTimers } from './timers'
 import { undoKey } from './undo'
 
 /**
- * What a player carries from the table into their own turn: initiative, Bardic Inspiration, conditions and death saves (the rolls marked by hand; hit points and rests move them too, in `actions.ts`). Same contract as `actions.ts`
+ * What a player carries from the table into their own turn: initiative, Bardic and Heroic Inspiration, conditions and death saves (the rolls marked by hand; hit points and rests move them too, in `actions.ts`). Same contract as `actions.ts`
  * (pure, null when there is nothing to do). Manual edits that come in runs (the dial, the die size) coalesce in the log as
- * well as in undo, and a rest ends held inspiration (see `takeRest`).
+ * well as in undo. A rest ends a held Bardic Inspiration (see `takeRest`); Heroic Inspiration is held until it is spent.
  */
 
 /**
@@ -47,6 +47,21 @@ export function setInspirationHeld(state: PlayState, held: boolean, now: number)
     undo: { kind: 'toggle' },
     entry,
     toast: formatLog(entry)
+  }
+}
+
+/**
+ * Gain Heroic Inspiration (`held` true) or spend it on a reroll. There is only ever one, so gaining it while it is held does nothing. A rest does not
+ * take it away. Spending has its own toast, since it is easy to do by mistake and the rule is easy to forget.
+ */
+export function setHeroicInspiration(state: PlayState, held: boolean, now: number): ActionResult | null {
+  if (state.heroicInspiration === held) return null
+  const entry: LogEntry = { t: now, kind: held ? 'heroic-gain' : 'heroic-use' }
+  return {
+    state: appendLog({ ...state, heroicInspiration: held }, entry),
+    undo: { kind: 'toggle' },
+    entry,
+    toast: held ? formatLog(entry) : `${formatLog(entry)}: reroll a die you just rolled and keep the new roll`
   }
 }
 

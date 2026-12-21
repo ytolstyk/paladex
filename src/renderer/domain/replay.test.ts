@@ -32,6 +32,7 @@ describe('replaying the whole history with no change', () => {
     { type: 'initiative', value: 14 },
     { type: 'inspirationDie', die: 10 },
     { type: 'inspirationHeld', held: true },
+    { type: 'heroicInspiration', held: true },
     { type: 'newTurn', turnSeconds: 6 },
     { type: 'dropConcentration', spellId: bless.id },
     { type: 'cast', spellId: bless.id },
@@ -296,6 +297,7 @@ describe('what the code must keep in step with', () => {
       setInitiative: 'initiative',
       setInspirationHeld: 'inspirationHeld',
       setInspirationDie: 'inspirationDie',
+      setHeroicInspiration: 'heroicInspiration',
       setCondition: 'condition',
       setDeathSave: 'deathSave'
     } as const satisfies Record<string, Call['type']>
@@ -305,7 +307,7 @@ describe('what the code must keep in step with', () => {
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, condition: true, deathSave: true, dropConcentration: true
+      counter: true, hp: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, dropConcentration: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())
   })

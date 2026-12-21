@@ -74,6 +74,8 @@ export interface CompanionView {
   ac: number
   initiative: number | null
   inspiration: { held: boolean; die: InspirationDie }
+  /** Heroic Inspiration is held. */
+  heroic: boolean
   health: { hp: number; hpMax: number; tempHp: number; percent: number; state: HealthState }
   /** Death saving throws: only while at 0 hit points, null otherwise (a quiet table has no empty tally to read). */
   death: { status: Exclude<DeathStatus, 'up'>; successes: number; failures: number } | null
@@ -166,6 +168,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
     ac: vitals.ac,
     initiative: play.initiative,
     inspiration: play.inspiration,
+    heroic: play.heroicInspiration,
     health: {
       hp: vitals.hp,
       hpMax: vitals.hpMax,

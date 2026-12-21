@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_INSPIRATION_DIE, INSPIRATION_DICE } from '@shared/constants'
 import { PlayStateSchema, parsePlayState } from '@shared/schema'
 import { takeRest } from './actions'
-import { setInitiative, setInspirationDie, setInspirationHeld } from './tableActions'
+import { setHeroicInspiration, setInitiative, setInspirationDie, setInspirationHeld } from './tableActions'
 import { formatLog } from './log'
 import { freshState, testCatalog } from './testing'
 
@@ -95,6 +95,60 @@ describe('Bardic Inspiration', () => {
   it('a rest leaves initiative alone', () => {
     const set = setInitiative(state0, 18, 1)!.state
     expect(takeRest(set, catalog, 'long', 2).state.initiative).toBe(18)
+  })
+})
+
+describe('Heroic Inspiration', () => {
+  it('starts not held, and is gained and spent as one undoable step each, with a toast', () => {
+    expect(state0.heroicInspiration).toBe(false)
+    const gained = setHeroicInspiration(state0, true, 1)!
+    expect(gained.state.heroicInspiration).toBe(true)
+    expect(gained.undo).toEqual({ kind: 'toggle' })
+    expect(gained.toast).toBe('Gained Heroic Inspiration')
+    const spent = setHeroicInspiration(gained.state, false, 2)!
+    expect(spent.state.heroicInspiration).toBe(false)
+    expect(spent.toast).toContain('Spent Heroic Inspiration')
+    expect(spent.toast).toContain('reroll')
+    expect(spent.state.log.map((e) => e.kind).slice(-2)).toEqual(['heroic-gain', 'heroic-use'])
+  })
+
+  it('there is only ever one: gaining it while held, or spending it when none is held, does nothing', () => {
+    expect(setHeroicInspiration(state0, false, 1)).toBeNull()
+    const held = setHeroicInspiration(state0, true, 1)!.state
+    expect(setHeroicInspiration(held, true, 2)).toBeNull()
+  })
+
+  it('is its own thing: it leaves Bardic Inspiration alone, and the other way round', () => {
+    const both = setInspirationHeld(setHeroicInspiration(state0, true, 1)!.state, true, 2)!.state
+    expect(both.heroicInspiration).toBe(true)
+    expect(setInspirationHeld(both, false, 3)!.state.heroicInspiration).toBe(true)
+    expect(setHeroicInspiration(both, false, 3)!.state.inspiration.held).toBe(true)
+  })
+
+  it('is held through any rest, unlike the Bard\'s die (nothing in the rules ends it but spending it)', () => {
+    const held = setHeroicInspiration(state0, true, 1)!.state
+    for (const kind of ['short', 'long'] as const) {
+      const rested = takeRest(held, catalog, kind, 2)
+      expect(rested.state.heroicInspiration).toBe(true)
+      expect(rested.toast).not.toContain('Inspiration')
+    }
+  })
+
+  it('has its own log wording', () => {
+    expect(text({ t: 1, kind: 'heroic-gain' })).toBe('Gained Heroic Inspiration')
+    expect(text({ t: 1, kind: 'heroic-use' })).toBe('Spent Heroic Inspiration')
+  })
+
+  it('an older save loads as not held, and anything but true reads as not held', () => {
+    const older: Record<string, unknown> = { ...state0 }
+    delete older['heroicInspiration']
+    expect(PlayStateSchema.parse(older).heroicInspiration).toBe(false)
+    for (const bad of ['yes', 1, null, {}]) {
+      const result = parsePlayState({ ...state0, heroicInspiration: bad })
+      expect(result.ok && result.state.heroicInspiration).toBe(false)
+    }
+    const result = parsePlayState(JSON.parse(JSON.stringify(setHeroicInspiration(state0, true, 1)!.state)))
+    expect(result.ok && result.state.heroicInspiration).toBe(true)
   })
 })
 

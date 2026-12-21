@@ -1,5 +1,6 @@
 import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, type ConditionId } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
+import { woundCount } from '@/domain/wounds'
 import type { PaladexStore } from './playStore'
 
 // Stable empty fallbacks: a selector must never return a fresh `{}` per call (zustand 5 would loop).
@@ -14,9 +15,13 @@ export const selectConcentration = (s: PaladexStore): string | null => s.play?.c
 export const selectInitiative = (s: PaladexStore): number | null => s.play?.initiative ?? null
 /** The same object until inspiration itself changes (actions spread the state, so untouched fields keep their identity). */
 export const selectInspiration = (s: PaladexStore): PlayState['inspiration'] => s.play?.inspiration ?? NOT_HELD
+/** Whether Heroic Inspiration is held. */
+export const selectHeroicInspiration = (s: PaladexStore): boolean => s.play?.heroicInspiration ?? false
 /** The same array until conditions themselves change. */
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS
 /** The same object until the tallies themselves change. */
 export const selectDeathSaves = (s: PaladexStore): PlayState['deathSaves'] => s.play?.deathSaves ?? NO_SAVES
+/** How many blood and scratch marks the window carries (`domain/wounds.ts`): a number, so the layer redraws only when a mark joins or leaves. */
+export const selectWoundCount = (s: PaladexStore): number => (s.play ? woundCount(s.play.vitals.hp, s.play.vitals.hpMax) : 0)
 /** Hit points, or null before the sheet loads; a number so the selector is cheap to compare. */
 export const selectHp = (s: PaladexStore): number | null => s.play?.vitals.hp ?? null

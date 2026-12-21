@@ -71,6 +71,8 @@ export interface PaladexStore {
   /** Receive (true) or spend (false) Bardic Inspiration. */
   setInspirationHeld(held: boolean): void
   setInspirationDie(die: InspirationDie): void
+  /** Gain (true) or spend (false) Heroic Inspiration. */
+  setHeroicInspiration(held: boolean): void
   /** Put a condition on the character, or take it off. Anything that makes them Incapacitated also ends concentration. */
   toggleCondition(id: ConditionId): void
   /** Tap pip `pip` (1 to 3) of the successes or failures row: marks up to it, or takes the last marked one back. Only at 0 hit points. */
@@ -239,6 +241,10 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
 
       setInspirationDie(die) {
         dispatch({ type: 'inspirationDie', die })
+      },
+
+      setHeroicInspiration(held) {
+        dispatch({ type: 'heroicInspiration', held })
       },
 
       toggleCondition(id) {

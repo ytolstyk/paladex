@@ -30,6 +30,7 @@ export type Call =
   | { type: 'initiative'; value: number | null }
   | { type: 'inspirationHeld'; held: boolean }
   | { type: 'inspirationDie'; die: InspirationDie }
+  | { type: 'heroicInspiration'; held: boolean }
   | { type: 'condition'; id: ConditionId; on: boolean }
   /** A change to one tally, like `hp` and `counter` (clamped to the tally), so removing an earlier step in a replay leaves the later ones counting from what is then marked. */
   | { type: 'deathSave'; save: DeathSaveKind; delta: number }

@@ -40,6 +40,9 @@ schema, vitest for tests. See README.md for scripts and layout.
   spells into a leading `favorites` group before the sort groups them, so no spell appears twice. Spells only, not features.
 - Initiative (1 to 25, or null) and Bardic Inspiration (`{ held, die }`) are persisted play state. Both fields use
   `.default()`, so older saves load. Rests clear held inspiration (it lasts an hour) and never touch initiative.
+- Heroic Inspiration (2024 rules) is `PlayState.heroicInspiration: boolean` (`.catch(false).default(false)`), separate from Bardic Inspiration (`inspiration`, the Bard's die). One at most; a rest never clears it (only spending
+  does). One writer, `setHeroicInspiration` in `domain/tableActions.ts`, `Call` kind `heroicInspiration` (`{ held }`, an `on` value and never a flip; remove-only in the history list). `heroic-gain` / `heroic-use` log entries are a strict
+  enum, so a save holding one is unreadable to a build from before it (rollback only). `HeroicInspiration` (banner, a star in a ring, `HeroicIcon` with `held`) taps to gain or spend; the companion header shows the lit star while it is held.
 - The dial's geometry is in `domain/dial.ts`; the component only draws and handles input. A drag saves once, on release, so it
   is one undo step; typed or arrow-key changes coalesce through the `initiative` undo key.
 
@@ -167,9 +170,20 @@ schema, vitest for tests. See README.md for scripts and layout.
   Undo is an `edit` per row (`undoKey.deathSave`). A toast only when a mark ends it (stable or dead). There is no roll button on purpose (the player rolls at the table); a natural 20 is the "back up with 1 hit point"
   button, which is just `adjustHp(1)`, and a natural 1 is two pips.
 - A `death-save` log entry (`save`, `on`, `amount` = the count after) is a strict enum like `turn-step`, so a save holding one is unreadable to a build from before it (rollback only).
-- The companion shows `CompanionView.death` (null above 0 hit points) in `DeathSavesPanel` (`companion/CompanionHealth.tsx`), read only. Marks are drawn (`SaveMark`) as a tick or a cross, so colour is not the only cue.
+- The companion shows `CompanionView.death` (null above 0 hit points) in `DeathSavesPanel` (`companion/CompanionHealth.tsx`), read only. Styled as an old broadside: a stamped status, ledger lines with dotted leaders, and a wax seal per roll (empty: the
+  numeral from `PIP_NUMERALS`; marked: `SaveMark`, a laurel wreath for a success and a skull and crossbones for a failure, so colour is not the only cue). The seal rules are shared (`.save-pip, .cp-save-pip` in `styles/deathsaves.css`, sized by `--seal-size`; that file must stay imported before `companion.css`, whose size and stamp override it).
   Do not reuse the class names `.pip` / `.cp-pip` (the spell-slot and resource pips): these are `.save-pip` / `.cp-save-pip`.
 - Not modelled: Unconscious is not set automatically (conditions are by hand), and nothing blocks casting or healing in any state; the table's ruling wins.
+
+## Wounds (blood and scratches)
+
+- `components/Wounds.tsx` is a static, `aria-hidden`, `pointer-events: none` layer above the sheet (z-index 5, after the banner) and on the companion. It is not saved and is not play state: `domain/wounds.ts` (pure)
+  maps hit points to `woundCount`, and the first n of `WOUND_MARKS` (`{ id, shape, at }`, `at` = share of hit points lost, ascending; ids are never renumbered) show. Healing, or a rest, takes them off. Temporary hit points
+  do not hide a wound. The last mark waits for 0 hit points. Where each mark goes is `components/woundLayout.ts` (`WOUND_PLACEMENT`, one per id, enforced by the compiler), not the domain.
+- `SheetWounds` subscribes to the count itself (`selectWoundCount`), so crossing a band never re-renders `App`; the companion passes `woundCount(hp, hpMax)` from its view. Marks present when a window opens do not play the landing animation.
+- Look is `styles/wounds.css`, from tokens only (`--blood`, `--blood-wet`, `--wound-edge`, derived in `tokens.css`; a test rejects hex and `rgb()`). Sizes are rem so the companion scales them. A drip (`top-edge`) hangs from
+  `--wound-anchor-top`, which is `--banner-height` on the sheet and a fixed rem in the companion (the bottom of `.cp-header`; re-check it by screenshot if the header changes). After moving or adding a mark, check a screenshot at
+  about half the hit points lost and at 0.
 
 ## Recently cast, history and duration timers
 

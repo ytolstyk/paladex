@@ -1,0 +1,66 @@
+/*
+ * Blood and scratches (components/Wounds.tsx): a static layer above the sheet that fills in as hit points go. Marks are drawn from palette
+ * tokens only (--blood, --blood-wet, --wound-edge, all derived in tokens.css), so every theme tints them itself: no color literals here.
+ *
+ * Quiet by design: pointer-events none, nothing animates but the moment a mark lands, and the base state is fully visible so reduced motion
+ * (animation: none) shows the same picture. Sizes are in rem, so the companion's screen-sized root scales them with the window.
+ */
+.wounds {
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* with the banner, after it in the page so the marks lie over it; below the toast (7), the edit steps (7) and the dice tray (8) */
+  overflow: hidden;
+  pointer-events: none;
+  /* Where a drip hangs from: the lower edge of the window's own chrome. The companion has no banner and sets its own (below). */
+  --wound-anchor-top: var(--banner-height);
+}
+/* High Contrast puts legibility first, so (like the backdrop texture) it carries no marks over the text */
+[data-theme='contrast'] .wounds {
+  display: none;
+}
+html[data-view='companion'] .wounds {
+  --wound-anchor-top: 6.9rem; /* the bottom of .cp-header at its usual height: check a screenshot if the header changes */
+}
+.wound {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  height: auto;
+  fill: var(--blood);
+  opacity: 0.78;
+  /* Individual transform properties, so the landing animation can scale without losing the placement */
+  translate: -50% -50%;
+  rotate: var(--turn);
+  scale: var(--flip) 1;
+  animation: wound-land 0.42s var(--ease-out) backwards;
+}
+.wound[data-shape='drip'] {
+  aspect-ratio: 2 / 5;
+  translate: -50% 0; /* hangs from its top edge */
+}
+.wound path[data-edge] {
+  fill: none;
+  stroke: var(--wound-edge);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.wound [data-wet] {
+  fill: var(--blood-wet);
+  opacity: 0.7;
+}
+.wound[data-shape='claw'],
+.wound[data-shape='slash'] {
+  opacity: 0.7;
+}
+
+/* A mark that was already there when the window opened is simply there */
+.wound[data-settled] {
+  animation: none;
+}
+
+@keyframes wound-land {
+  from {
+    opacity: 0;
+    scale: calc(var(--flip) * 0.55) 0.55;
+  }
+}

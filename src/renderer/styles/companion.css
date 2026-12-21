@@ -182,6 +182,17 @@ html[data-view='companion'] {
 .cp-stat--inspired .cp-stat__label {
   color: var(--gold-bright);
 }
+.cp-stat--heroic {
+  color: var(--gold-bright);
+}
+.cp-stat--heroic .cp-stat__label {
+  color: var(--gold-bright);
+}
+.cp-heroic {
+  width: 3.8rem;
+  height: 3.8rem;
+  filter: drop-shadow(0 0 0.6rem var(--gem-glow));
+}
 .cp-die {
   width: 3.8rem;
   height: 3.8rem;
@@ -399,7 +410,6 @@ html[data-ambient='off'] .cp-bar__fill {
   color: var(--third-lit);
 }
 
-/* ───────── Conditions ───────── */
 /* ───────── Death saves (only at 0 hit points) ───────── */
 .cp-death {
   border-color: var(--gules-lit);
@@ -408,49 +418,40 @@ html[data-ambient='off'] .cp-bar__fill {
     var(--grain),
     var(--vellum-deep);
 }
-.cp-death .cp-status {
-  --hp: var(--gules);
-  --hp-lit: var(--gules-lit);
-}
-.cp-death[data-status='stable'] .cp-status {
-  --hp: var(--vert);
-  --hp-lit: var(--vert-lit);
-}
-.cp-death[data-status='dead'] .cp-status {
-  background: var(--gules);
-  color: var(--on-gules);
-}
 .cp-death__row {
-  --pip: var(--vert);
-  --pip-lit: var(--vert-lit);
-  --on-pip: var(--on-vert);
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-top: 0.5rem;
-}
-.cp-death__row[data-kind='failure'] {
-  --pip: var(--gules);
-  --pip-lit: var(--gules-lit);
-  --on-pip: var(--on-gules);
+  margin-top: 0.7rem;
 }
 .cp-death__row .cp-label {
-  min-width: 9rem;
+  font-size: 1.7rem;
+  font-style: italic;
+  letter-spacing: 0.06em;
 }
+/* The status is stamped on, like the sheet's: red while dying, green once stable, solid when dead */
+.cp-death .cp-status {
+  --hp-lit: var(--gules-lit);
+  border: 0.3rem double var(--hp-lit);
+  background: none;
+  color: var(--hp-lit);
+  letter-spacing: 0.24em;
+  rotate: -3deg;
+}
+.cp-death[data-status='stable'] .cp-status {
+  --hp-lit: var(--vert-lit);
+}
+.cp-death[data-status='dead'] .cp-status {
+  border-style: solid;
+  background: var(--gules);
+  color: var(--on-gules);
+}
+/* The seals themselves are the sheet's (styles/app.css); here they are sized to the screen */
 .cp-save-pip {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 3.2rem;
-  height: 3.2rem;
-  border: 0.2rem solid var(--pip-lit);
-  border-radius: 50%;
-  color: var(--on-pip);
-}
-.cp-save-pip[data-marked] {
-  background: var(--pip);
+  --seal-size: 3.7rem;
 }
 
+/* ───────── Conditions ───────── */
 .cp-conditions {
   border-color: var(--third);
   background:

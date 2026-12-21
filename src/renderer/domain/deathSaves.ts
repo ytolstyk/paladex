@@ -25,6 +25,9 @@ export function deathStatus(hp: number, saves: DeathSaves): DeathStatus {
   return 'dying'
 }
 
+/** What each seal in a row is stamped with until it is marked (one per `DEATH_SAVE_LIMIT`: a test keeps the two together). */
+export const PIP_NUMERALS: readonly string[] = ['I', 'II', 'III']
+
 export const tallyOf = (saves: DeathSaves, kind: DeathSaveKind): number => (kind === 'success' ? saves.successes : saves.failures)
 
 export const withTally = (saves: DeathSaves, kind: DeathSaveKind, count: number): DeathSaves =>

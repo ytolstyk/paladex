@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyDeathSaves } from '@shared/constants'
 import { adjustHp, takeRest } from './actions'
 import { replay, stepsOf } from './replay'
-import { afterMark, countAfterPip, damageOutcome, deathStatus, endingToast, settleDeathSaves } from './deathSaves'
+import { DEATH_SAVE_LIMIT } from '@shared/constants'
+import { PIP_NUMERALS, afterMark, countAfterPip, damageOutcome, deathStatus, endingToast, settleDeathSaves } from './deathSaves'
 import { formatLog } from './log'
 import { callFor, runCall } from './steps'
 import { setDeathSave } from './tableActions'
@@ -219,5 +220,12 @@ describe('settleDeathSaves', () => {
     expect(settleDeathSaves(fresh)).toBe(fresh)
     const down = withSaves(1, 1)
     expect(settleDeathSaves(down)).toBe(down)
+  })
+})
+
+describe('PIP_NUMERALS', () => {
+  it('has one numeral for every seal in a row, all different', () => {
+    expect(PIP_NUMERALS).toHaveLength(DEATH_SAVE_LIMIT)
+    expect(new Set(PIP_NUMERALS).size).toBe(DEATH_SAVE_LIMIT)
   })
 })

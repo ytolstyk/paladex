@@ -32,6 +32,7 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   initiative: (state, _catalog, call, t) => table.setInitiative(state, call.value, t),
   inspirationHeld: (state, _catalog, call, t) => table.setInspirationHeld(state, call.held, t),
   inspirationDie: (state, _catalog, call, t) => table.setInspirationDie(state, call.die, t),
+  heroicInspiration: (state, _catalog, call, t) => table.setHeroicInspiration(state, call.held, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
   deathSave: (state, _catalog, call, t) => table.setDeathSave(state, call.save, call.delta, t),
   dropConcentration: (state, catalog, call, t) => (state.concentration === call.spellId ? actions.dropConcentration(state, catalog, t) : null)
@@ -61,6 +62,7 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   initiative: 'no-longer-needed',
   inspirationHeld: 'no-longer-needed',
   inspirationDie: 'no-longer-needed',
+  heroicInspiration: 'no-longer-needed',
   condition: 'no-longer-needed',
   deathSave: 'no-longer-needed',
   dropConcentration: 'no-longer-needed'
