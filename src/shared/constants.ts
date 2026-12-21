@@ -1,6 +1,8 @@
 // Zod-free constants shared by every process. The renderer and preload may import this file freely;
 // they must NOT import `schema.ts` at runtime (that pulls zod into their bundles).
 
+import type { AbilityId } from './types'
+
 export const SCHEMA_VERSION = 1 as const
 
 /** Newest action-log entries kept in persisted state (bounds file size and undo snapshots). */
@@ -8,6 +10,66 @@ export const LOG_CAP = 200
 
 /** The six abilities, in the order the sheet prints them. */
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
+
+/** The least value a player can type for a score or an effect. */
+export const SCORE_VALUE_MIN = 1
+/** A save DC is this plus proficiency plus a modifier. */
+export const SAVE_DC_BASE = 8
+/** Stands for a save DC in a seeded feature's tag and text, since the score behind it can change. */
+export const SAVE_DC_SLOT = '{dc}'
+/** The range a score is held to. 0 is possible (a Shadow drains Strength); 30 is the rules' ceiling. */
+export const SCORE_MIN = 0
+export const SCORE_MAX = 30
+/** A raise (an Ioun stone, a blessing) stops here, as the 2024 items word it. Only a "set to" goes higher. */
+export const RAISE_CAP = 20
+/**
+ * How a temporary effect changes a score. `floor` is how magic items word it ("your score is 19", no effect if already that high);
+ * `exact` forces the score even downward (a curse). Reductions apply after both.
+ */
+export const SCORE_EFFECT_KINDS = ['reduce', 'raise', 'floor', 'exact'] as const
+export type ScoreEffectKind = (typeof SCORE_EFFECT_KINDS)[number]
+/** The rests that end an effect by themselves. Anything else ("Greater Restoration") is a note, and the player ends it. */
+export const SCORE_EFFECT_RESTS = ['short', 'long'] as const
+export type ScoreEffectRest = (typeof SCORE_EFFECT_RESTS)[number]
+export const MAX_SCORE_EFFECTS = 30
+export const SCORE_LABEL_MAX = 60
+export const SCORE_UNTIL_MAX = 80
+
+/** One temporary change to one ability score, added by the player. */
+export interface ScoreEffect {
+  id: string
+  ability: AbilityId
+  kind: ScoreEffectKind
+  /** The points added or taken (`reduce`, `raise`), or the score set (`floor`, `exact`). 1 to `SCORE_MAX`. */
+  value: number
+  /** What did it ("Mummy's curse"). May be empty. */
+  label: string
+  /** What ends it, in the player's words. May be empty. */
+  until: string
+  /** The rest that ends it by itself (a short-rest effect also ends on a long rest), or null. */
+  endsOn: ScoreEffectRest | null
+}
+
+/** The player's own base score, and the sheet score it replaced: when a re-import changes that, the sheet wins again. */
+export interface BaseOverride {
+  value: number
+  sheetWas: number
+}
+
+export interface ScoreChanges {
+  base: Partial<Record<AbilityId, BaseOverride>>
+  /** Items on the sheet that set a score, switched off (unattuned, lost): `itemKey`s. */
+  itemsOff: string[]
+  /** In the order they were added: the newest "exact" wins. */
+  effects: ScoreEffect[]
+}
+
+export function emptyScoreChanges(): ScoreChanges {
+  return { base: {}, itemsOff: [], effects: [] }
+}
+
+/** What a `score` log entry changed: one of the effect kinds, the base score, or an item on the sheet. */
+export const SCORE_LOG_MODES = [...SCORE_EFFECT_KINDS, 'base', 'item'] as const
 
 /** Ability names as the rules print them. The importer lowercases them to match D&D Beyond's modifier subtypes. */
 export const ABILITY_NAMES = {
@@ -80,7 +142,8 @@ export const LOG_KINDS = [
   'turn-step',
   'timer-end',
   'condition',
-  'death-save'
+  'death-save',
+  'score'
 ] as const
 
 /** The two tallies of a death saving throw (2024 rules: on a character's turn at 0 hit points, 10 or more is a success, less is a failure). */

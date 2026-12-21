@@ -2,9 +2,11 @@ import { memo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { Feature } from '@shared/types'
 import { featureSpendCap, usesLeft } from '@/domain/cost'
+import { withSaveDc } from '@/domain/derived'
 import { ROLE_LABEL } from '@/domain/labels'
 import { featureFoundBeyondCard, searchTokens } from '@/domain/search'
 import { NO_WARNINGS, turnActionOf, turnWarnings, warningText } from '@/domain/turn'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { CastButton, CastRoundel } from './CardParts'
@@ -23,6 +25,7 @@ export const FeatureCard = memo(function FeatureCard({ feature }: { feature: Fea
   const foundInText = useUiStore((s) => featureFoundBeyondCard(feature, searchTokens(s.filters.query)))
   const [amount, setAmount] = useState('1')
 
+  const { tag } = withSaveDc(feature, useScoredCharacter())
   const isPool = feature.spend.kind === 'pool'
   const usable = cap > 0
 
@@ -49,7 +52,7 @@ export const FeatureCard = memo(function FeatureCard({ feature }: { feature: Fea
         <p className="spell-card__meta">
           <span className="spell-card__role">{ROLE_LABEL[feature.role]}</span>
           {feature.timing && <span>{feature.timing}</span>}
-          {feature.tag && <span>{feature.tag}</span>}
+          {tag && <span>{tag}</span>}
         </p>
         <p className="spell-card__summary">{feature.summary}</p>
         {foundInText && (

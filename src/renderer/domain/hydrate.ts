@@ -3,6 +3,7 @@ import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
 import { settleDeathSaves } from './deathSaves'
 import { isChoosable } from './prepared'
+import { cleanScoreChanges, settleVitals } from './scoreState'
 import { clamp, clampUsed } from './slots'
 import { settleTimers } from './timers'
 
@@ -19,11 +20,10 @@ function sameJson(a: unknown, b: unknown): boolean {
 /**
  * Make a saved state agree with the current catalog. A save outlives the seed it was made against
  * (a re-import, a level-up, a removed spell), so every reference is checked rather than trusted:
- * slot/counter usage is clamped, unknown ids (prepared, favorites, roles, timers) are dropped, and maximum hit points and armor class follow the seed
- * (nothing edits them yet; when editing arrives they become overrides on top of it).
+ * slot/counter usage is clamped, unknown ids (prepared, favorites, roles, timers) are dropped, and maximum hit points and armor class follow the
+ * seed and the player's score changes (`settleVitals`).
  */
 export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
-  const { hpMax, ac } = catalog.character
   const slotsUsed = clampUsed(catalog.slotCapacity, saved.slotsUsed)
 
   const counters: Record<string, number> = {}
@@ -42,17 +42,14 @@ export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
   const concentration = saved.concentration && catalog.spellById(saved.concentration) ? saved.concentration : null
   const roleOverrides = Object.fromEntries(Object.entries(saved.roleOverrides).filter(([id]) => catalog.spellById(id)))
 
-  const vitals = {
-    ...saved.vitals,
-    hpMax,
-    ac,
-    hp: clamp(saved.vitals.hp, 0, hpMax),
-    tempHp: Math.max(0, saved.vitals.tempHp)
-  }
+  // The top of the range is `settleVitals`'s to hold: the maximum depends on the scores, not just the seed.
+  const vitals = { ...saved.vitals, hp: Math.max(0, saved.vitals.hp), tempHp: Math.max(0, saved.vitals.tempHp) }
+  const scoreChanges = cleanScoreChanges(saved.scoreChanges, catalog.character)
+  const settled = settleVitals({ ...saved, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals, scoreChanges }, catalog.character)
 
   // Timers for a spell that is gone, a second one for the same spell, or a concentration spell no longer concentrated on, are dropped.
   // Death saves only exist at 0 hit points: a sheet with hit points and marks (hand-edited, or a re-seed that raised the hit points) loses them.
-  const state = settleTimers(settleDeathSaves({ ...saved, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals }), catalog)
+  const state = settleTimers(settleDeathSaves(settled), catalog)
   return { state, repaired: !sameJson(state, saved) }
 }
 

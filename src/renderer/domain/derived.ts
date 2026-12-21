@@ -1,4 +1,6 @@
-import type { Character } from '@shared/types'
+// Relative: the seed script loads this file and cannot resolve the alias at runtime.
+import { SAVE_DC_BASE, SAVE_DC_SLOT } from '../../shared/constants'
+import type { Character, Feature, ScoredCharacter } from '@shared/types'
 
 export function abilityMod(score: number): number {
   return Math.floor((score - 10) / 2)
@@ -10,7 +12,7 @@ export function proficiencyForLevel(level: number): number {
 }
 
 /** Initiative is a Dexterity check, so its modifier is Dexterity's. A later flat bonus (the Alert feat, say) joins here. */
-export function initiativeModifier(c: Pick<Character, 'abilities'>): number {
+export function initiativeModifier(c: Pick<ScoredCharacter, 'abilities'>): number {
   return abilityMod(c.abilities.dex)
 }
 
@@ -19,11 +21,23 @@ export function signed(n: number): string {
 }
 
 /** 8 + proficiency + casting ability modifier. */
-export function spellSaveDc(c: Pick<Character, 'abilities' | 'proficiencyBonus' | 'spellcastingAbility'>): number {
-  return 8 + c.proficiencyBonus + abilityMod(c.abilities[c.spellcastingAbility])
+export function spellSaveDc(c: Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus' | 'spellcastingAbility'>): number {
+  return SAVE_DC_BASE + c.proficiencyBonus + abilityMod(c.abilities[c.spellcastingAbility])
 }
 
-export function spellAttackBonus(c: Pick<Character, 'abilities' | 'proficiencyBonus' | 'spellcastingAbility'>): number {
+/** A feature that forces a save prints its DC as `{dc}` in the seed: fill it from the current score. */
+export function withSaveDc(feature: Feature, c: Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus'>): Feature {
+  if (!feature.saveDcAbility) return feature
+  const dc = String(SAVE_DC_BASE + c.proficiencyBonus + abilityMod(c.abilities[feature.saveDcAbility]))
+  const fill = (text: string): string => text.replaceAll(SAVE_DC_SLOT, dc)
+  return {
+    ...feature,
+    ...(feature.tag ? { tag: fill(feature.tag) } : {}),
+    ...(feature.description ? { description: fill(feature.description) } : {})
+  }
+}
+
+export function spellAttackBonus(c: Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus' | 'spellcastingAbility'>): number {
   return c.proficiencyBonus + abilityMod(c.abilities[c.spellcastingAbility])
 }
 

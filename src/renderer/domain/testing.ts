@@ -1,6 +1,6 @@
 // Shared test fixtures. Not imported by app code.
 import type { PlayState } from '@shared/schema'
-import type { CounterDef, Feature, SeedData, Spell, Trait, Weapon } from '@shared/types'
+import type { Character, CounterDef, Feature, SeedData, Spell, Trait, Weapon } from '@shared/types'
 import { createCatalog, type Catalog } from './catalog'
 import { seedPlayState } from './hydrate'
 import { isChoosable } from './prepared'
@@ -134,7 +134,8 @@ export function testCatalog(
   spells: Spell[] = [smite, bless, holdPerson, protection, guidance, cure, mistyStep],
   features: Feature[] = [layOnHands, vowOfEnmity],
   weapons: Weapon[] = [],
-  traits: Trait[] = []
+  traits: Trait[] = [],
+  character: Partial<Character> = {}
 ): Catalog {
   const seed: SeedData = {
     character: {
@@ -143,7 +144,9 @@ export function testCatalog(
       className: 'Paladin',
       subclass: 'Test',
       level: 5,
-      abilities: { str: 16, dex: 11, con: 14, int: 10, wis: 14, cha: 15 },
+      baseAbilities: { str: 16, dex: 11, con: 14, int: 10, wis: 14, cha: 15 },
+      abilitySets: [],
+      acDexCap: 0,
       proficiencyBonus: 3,
       proficiencies: { saves: ['wis', 'cha'], skills: { athletics: 'proficient' } },
       spellcastingAbility: 'cha',
@@ -152,7 +155,8 @@ export function testCatalog(
       spells,
       counters: testCounters,
       features,
-      weapons
+      weapons,
+      ...character
     },
     // Like the real sheet: choosable spells start chosen, except the item-granted one (it is cast from the Ward instead).
     prepared: spells.filter((s) => isChoosable(s) && s.source !== 'item').map((s) => s.id),

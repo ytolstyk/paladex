@@ -1,5 +1,5 @@
 import type { PlayState } from '@shared/schema'
-import type { Character, Feature, Spell, Weapon } from '@shared/types'
+import type { Feature, ScoredCharacter, Spell, Weapon } from '@shared/types'
 import type { Catalog } from './catalog'
 import { abilityMod, signed } from './derived'
 import { isPrepared } from './prepared'
@@ -9,7 +9,7 @@ import { isPrepared } from './prepared'
  * about a spell or effect that adds to them (Magic Weapon, Bless), or a magic weapon's own bonus (the sheet records none).
  * Like `spellSaveDc`, they take the character's own numbers, so a later source of modifiers has one place to join.
  */
-export type AttackContext = Pick<Character, 'abilities' | 'proficiencyBonus'>
+export type AttackContext = Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus'>
 export type AttackAbility = 'str' | 'dex'
 
 /** The Heavy property: Disadvantage on a Melee weapon below Strength 13, or a Ranged one below Dexterity 13 (scores, not modifiers). */
@@ -49,12 +49,12 @@ const hasProperty = (weapon: Weapon, name: string): boolean => weapon.properties
 const withModifier = (dice: string, mod: number): string => (mod === 0 ? dice : `${dice}${signed(mod)}`)
 
 /** Finesse takes the better of Strength and Dexterity; otherwise melee uses Strength and ranged Dexterity (a Thrown melee weapon stays Strength). */
-function attackAbility(weapon: Weapon, abilities: Character['abilities']): AttackAbility {
+function attackAbility(weapon: Weapon, abilities: ScoredCharacter['abilities']): AttackAbility {
   if (hasProperty(weapon, 'Finesse')) return abilities.dex > abilities.str ? 'dex' : 'str'
   return weapon.melee ? 'str' : 'dex'
 }
 
-function heavyDisadvantage(weapon: Weapon, abilities: Character['abilities']): string | undefined {
+function heavyDisadvantage(weapon: Weapon, abilities: ScoredCharacter['abilities']): string | undefined {
   if (!hasProperty(weapon, 'Heavy')) return undefined
   const ability: AttackAbility = weapon.melee ? 'str' : 'dex'
   const score = abilities[ability]

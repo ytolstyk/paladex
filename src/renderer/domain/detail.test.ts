@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { emptyScoreChanges } from '@shared/constants'
 import { describeDetail, detailEntry } from './detail'
+import { scoredCharacter } from './scores'
 import { bless, layOnHands, testCatalog, trait, weapon } from './testing'
 
 const HEAVY = { name: 'Heavy', text: 'Disadvantage if too weak.' }
@@ -28,7 +30,7 @@ describe('detailEntry', () => {
 })
 
 describe('describeDetail', () => {
-  const model = (id: string) => describeDetail(detailEntry(catalog, id)!, catalog)
+  const model = (id: string) => describeDetail(detailEntry(catalog, id)!, catalog, scoredCharacter(catalog.character, emptyScoreChanges()))
 
   it('a spell lists its facts and leaves out the ones it has nothing to say for', () => {
     const labels = model(bless.id).facts.map((f) => f.label)

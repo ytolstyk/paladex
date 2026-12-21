@@ -79,6 +79,16 @@ function assertTraits(seed: SeedData): void {
   }
 }
 
+/** Every derived number reads these without a guard, so a seed from before them fails at startup. */
+function assertAbilities({ baseAbilities, abilitySets, acDexCap }: Character): void {
+  const ok =
+    ABILITIES.every((id) => Number.isInteger(baseAbilities?.[id])) &&
+    Array.isArray(abilitySets) &&
+    abilitySets.every((s) => ABILITIES.includes(s.ability) && Number.isInteger(s.value) && typeof s.source === 'string') &&
+    (acDexCap === null || Number.isInteger(acDexCap))
+  if (!ok) throw new Error('Seed data has no valid ability scores; regenerate the seed (npm run seed)')
+}
+
 /** Seed data is hand-authored, so a typo must fail loudly at startup instead of making a spell silently uncastable. */
 function assertCatalogInvariants(seed: SeedData): void {
   const { character, seededUsed } = seed
@@ -110,6 +120,7 @@ function assertCatalogInvariants(seed: SeedData): void {
       throw new Error(`Feature "${feature.name}" spends ${feature.spend.kind} but counter "${counter.id}" is a ${counter.kind}`)
     }
   }
+  assertAbilities(character)
   assertProficiencies(character)
   assertUniqueIds('weapon', character.weapons)
   character.weapons.forEach(assertWeaponShape)

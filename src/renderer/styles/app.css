@@ -2801,6 +2801,95 @@ button.vital:hover .vital__value {
   border-top: 1px solid var(--rule);
   cursor: help;
 }
+.stat-card[data-altered] {
+  border-color: var(--third);
+  border-left-color: var(--third);
+}
+.stat-card[data-altered] .stat-card__value {
+  color: var(--third-lit);
+}
+.stat-card__layers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  color: var(--bone);
+  overflow-wrap: anywhere;
+}
+.stat-card__layers [data-inactive] {
+  color: var(--bone-dim);
+  text-decoration: line-through;
+}
+.stat-card__adjust {
+  justify-self: end;
+  font-size: var(--step--1);
+}
+.score-editor {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.score-editor__head,
+.score-editor__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.score-editor__head {
+  justify-content: space-between;
+}
+.score-editor__form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+.score-editor__field {
+  display: grid;
+  gap: 2px;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}
+.score-editor__field--wide {
+  flex: 1 1 190px;
+}
+.score-editor__note {
+  font-size: var(--step--1);
+}
+.effect-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.effect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-left: 10px;
+  border-left: 3px solid var(--iron);
+}
+.effect[data-kind='reduce'],
+.effect[data-kind='exact'] {
+  border-left-color: var(--third);
+}
+.effect__text {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.vital[data-altered] .vital__value {
+  color: var(--third-lit);
+}
+.vital[data-altered] .vital__label {
+  text-decoration: underline dotted var(--third);
+  cursor: help;
+}
 .stat-card__save-label {
   flex: 1;
   font-size: var(--step--1);

@@ -1,6 +1,7 @@
 import { Fragment, useRef } from 'react'
 import { describeDetail, detailEntry } from '@/domain/detail'
 import { useDismiss } from '@/hooks/useDismiss'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { catalog } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { opensDetail } from './detailTrigger'
@@ -10,13 +11,14 @@ export function DetailDrawer(): React.JSX.Element | null {
   const detailId = useUiStore((s) => s.detailId)
   const closeDetail = useUiStore((s) => s.closeDetail)
   const drawer = useRef<HTMLElement>(null)
+  const character = useScoredCharacter()
 
   // A press outside the drawer or Escape closes it. A press on a card's body is left to the card, which opens or switches the drawer.
   useDismiss(detailId !== null, drawer, closeDetail, opensDetail)
 
   const entry = detailId ? detailEntry(catalog, detailId) : null
   if (!entry) return null
-  const { title, kind, summary, facts, paragraphs } = describeDetail(entry, catalog)
+  const { title, kind, summary, facts, paragraphs } = describeDetail(entry, catalog, character)
 
   return (
     <aside ref={drawer} className="drawer" aria-label={`${title} details`}>

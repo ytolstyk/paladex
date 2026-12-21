@@ -1,6 +1,6 @@
-import type { ConditionId, DeathSaveKind, InspirationDie, TurnStep } from '@shared/constants'
+import type { ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
-import type { Payment } from '@shared/types'
+import type { AbilityId, Payment } from '@shared/types'
 import type { RestKind } from './rests'
 
 // Leaf types only (no value imports), so `undo.ts` can know a `Step` without depending on the actions that make one.
@@ -36,6 +36,12 @@ export type Call =
   | { type: 'condition'; id: ConditionId; on: boolean }
   /** A change to one tally, like `hp` and `counter` (clamped to the tally), so removing an earlier step in a replay leaves the later ones counting from what is then marked. */
   | { type: 'deathSave'; save: DeathSaveKind; delta: number }
+  /** Carries the whole effect, id included, so a replay adds the same one. */
+  | { type: 'scoreEffect'; effect: ScoreEffect }
+  | { type: 'scoreEffectEnd'; id: string }
+  /** `value` null goes back to the sheet's base score. */
+  | { type: 'scoreBase'; ability: AbilityId; value: number | null }
+  | { type: 'scoreItem'; key: string; on: boolean }
   /** The spell whose concentration was dropped: a replay where that is no longer the concentration does nothing, never ends another. */
   | { type: 'dropConcentration'; spellId: string }
 

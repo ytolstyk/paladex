@@ -1,4 +1,4 @@
-import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, type ConditionId } from '@shared/constants'
+import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, type ConditionId, type ScoreChanges } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import { woundCount } from '@/domain/wounds'
 import type { PaladexStore } from './playStore'
@@ -9,6 +9,10 @@ const NO_CONDITIONS: readonly ConditionId[] = Object.freeze([])
 const NO_SAVES: PlayState['deathSaves'] = Object.freeze(emptyDeathSaves())
 const NOT_HELD: PlayState['inspiration'] = Object.freeze({ held: false, die: DEFAULT_INSPIRATION_DIE })
 
+const NO_SCORE_CHANGES: ScoreChanges = Object.freeze(emptyScoreChanges())
+
+/** The same object until a score changes. */
+export const selectScoreChanges = (s: PaladexStore): ScoreChanges => s.play?.scoreChanges ?? NO_SCORE_CHANGES
 export const selectSlotsUsed = (s: PaladexStore): Readonly<Record<string, number>> => s.play?.slotsUsed ?? NO_COUNTS
 export const selectCounters = (s: PaladexStore): Readonly<Record<string, number>> => s.play?.counters ?? NO_COUNTS
 export const selectConcentration = (s: PaladexStore): string | null => s.play?.concentration ?? null

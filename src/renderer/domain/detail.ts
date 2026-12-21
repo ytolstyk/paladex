@@ -1,8 +1,8 @@
-import type { Feature, Spell, Trait, Weapon } from '@shared/types'
+import type { Feature, Spell, Trait, Weapon, ScoredCharacter } from '@shared/types'
 import { weaponAttack, weaponRangeText } from './attacks'
 import type { Catalog } from './catalog'
 import { describeComponents } from './components'
-import { signed } from './derived'
+import { signed, withSaveDc } from './derived'
 import {
   describeCastTime,
   describeFeatureCost,
@@ -54,19 +54,19 @@ type Fact = [label: string, text: string | false | null | undefined]
 type DetailParts = Omit<DetailModel, 'facts'> & { facts: Fact[] }
 
 /** Everything the drawer prints, as plain text. Nothing here is markup: the sheet's text is never rendered as HTML. */
-export function describeDetail(entry: DetailEntry, catalog: Catalog): DetailModel {
-  const parts = describeParts(entry, catalog)
+export function describeDetail(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter): DetailModel {
+  const parts = describeParts(entry, catalog, character)
   return { ...parts, facts: parts.facts.flatMap(([label, text]) => (text ? [{ label, text }] : [])) }
 }
 
-function describeParts(entry: DetailEntry, catalog: Catalog): DetailParts {
+function describeParts(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter): DetailParts {
   switch (entry.kind) {
     case 'spell':
       return describeSpell(entry.spell, catalog)
     case 'feature':
-      return describeFeature(entry.feature, catalog)
+      return describeFeature(withSaveDc(entry.feature, character), catalog)
     case 'weapon':
-      return describeWeapon(entry.weapon, catalog)
+      return describeWeapon(entry.weapon, character)
     case 'trait':
       return describeTrait(entry.trait, catalog)
   }
@@ -104,8 +104,8 @@ function describeFeature(feature: Feature, catalog: Catalog): DetailParts {
   }
 }
 
-function describeWeapon(weapon: Weapon, catalog: Catalog): DetailParts {
-  const attack = weaponAttack(weapon, catalog.character)
+function describeWeapon(weapon: Weapon, character: ScoredCharacter): DetailParts {
+  const attack = weaponAttack(weapon, character)
   const { mastery } = weapon
   const twoHanded = attack.versatileDamage ? `, ${attack.versatileDamage} with two hands` : ''
   return {

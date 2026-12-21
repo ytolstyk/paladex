@@ -1,7 +1,8 @@
-import { DEATH_SAVE_LIMIT } from '@shared/constants'
+import { ABILITY_NAMES, DEATH_SAVE_LIMIT } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import { CONDITION_INFO } from './conditions'
 import { TURN_STEP_LABEL } from './labels'
+import { effectText } from './scoreText'
 
 const amountOf = (entry: LogEntry): number => Math.abs(entry.amount ?? 0)
 
@@ -40,6 +41,16 @@ function deathSaveText(entry: LogEntry): string {
   const known = entry.amount !== undefined && entry.amount >= 0 && entry.amount <= DEATH_SAVE_LIMIT
   const tally = known ? `: ${entry.amount} of ${DEATH_SAVE_LIMIT}` : ''
   return `Death save ${entry.save}${entry.on === false ? ' taken back' : ''}${tally}`
+}
+
+/** "Wisdom −3 (Mummy's curse)", "Ended: Wisdom −3", "Amulet of Health switched off". Hand-edited entries may lack fields. */
+function scoreEntryText(entry: LogEntry): string {
+  if (!entry.ability || !entry.mode || entry.amount === undefined) return 'An ability score changed'
+  const name = ABILITY_NAMES[entry.ability]
+  if (entry.mode === 'base') return entry.on === false ? `Base ${name} back to the sheet's ${entry.amount}` : `Base ${name} set to ${entry.amount}`
+  if (entry.mode === 'item') return `${entry.label ?? 'Item'} ${entry.on === false ? 'switched off' : 'switched on'} (${name} ${entry.amount})`
+  const change = effectText({ ability: entry.ability, kind: entry.mode, value: entry.amount, label: entry.label ?? '' })
+  return entry.on === false ? `Ended: ${change}` : change
 }
 
 /**
@@ -95,6 +106,8 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return conditionText(entry, nameOf)
     case 'death-save':
       return deathSaveText(entry)
+    case 'score':
+      return scoreEntryText(entry)
     case 'prepare':
       return `Prepared ${name}`
     case 'unprepare':

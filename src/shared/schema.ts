@@ -1,20 +1,32 @@
 import { z } from 'zod'
 import {
+  ABILITIES,
   CONDITIONS,
   DEATH_SAVE_KINDS,
   DEATH_SAVE_LIMIT,
   DEFAULT_INSPIRATION_DIE,
   emptyDeathSaves,
+  emptyScoreChanges,
   emptyTurn,
   INITIATIVE_MAX,
   INITIATIVE_MIN,
   LOG_CAP,
+  MAX_SCORE_EFFECTS,
   MAX_TIMERS,
   LOG_KINDS,
   PAYMENT_KINDS,
   ROLES,
   SCHEMA_VERSION,
-  TURN_STEPS
+  SCORE_EFFECT_KINDS,
+  SCORE_EFFECT_RESTS,
+  SCORE_LABEL_MAX,
+  SCORE_LOG_MODES,
+  SCORE_MAX,
+  SCORE_UNTIL_MAX,
+  SCORE_VALUE_MIN,
+  TURN_STEPS,
+  type BaseOverride,
+  type ScoreChanges
 } from './constants'
 
 // Runtime (zod) consumers: main process only. Renderer and preload use `import type` from here,
@@ -41,7 +53,11 @@ const LogEntrySchema = z.object({
   on: z.boolean().optional(),
   condition: z.enum(CONDITIONS).optional(),
   /** Which tally a `death-save` entry changed; `amount` is how many are marked after it and `on` whether one was added (true) or taken back (false). */
-  save: z.enum(DEATH_SAVE_KINDS).optional()
+  save: z.enum(DEATH_SAVE_KINDS).optional(),
+  /** A `score` entry: the ability, what changed, and the player's name for the cause. `on` = applied (true) or ended (false). */
+  ability: z.enum(ABILITIES).optional(),
+  mode: z.enum(SCORE_LOG_MODES).optional(),
+  label: z.string().max(SCORE_LABEL_MAX).optional().catch(undefined)
 })
 
 /**
@@ -67,6 +83,50 @@ const TimerSchema = z
 
 /** Spelled out (not built from INSPIRATION_DICE) so the inferred type is the literal union 6 | 8 | 10 | 12. */
 const InspirationDieSchema = z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)])
+
+/** A list read entry by entry: a damaged one is dropped, never the whole save. Held to `max` entries. */
+function eachValid<T>(schema: z.ZodType<T>, max: number) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .transform((entries): T[] => entries.flatMap((e) => { const parsed = schema.safeParse(e); return parsed.success ? [parsed.data] : [] }).slice(0, max))
+}
+
+const ScoreSchema = z.number().int().min(SCORE_VALUE_MIN).max(SCORE_MAX)
+
+const ScoreEffectSchema = z.object({
+  id: z.string().min(1).max(60),
+  ability: z.enum(ABILITIES),
+  kind: z.enum(SCORE_EFFECT_KINDS),
+  value: ScoreSchema,
+  label: z.string().max(SCORE_LABEL_MAX).catch(''),
+  until: z.string().max(SCORE_UNTIL_MAX).catch(''),
+  endsOn: z.enum(SCORE_EFFECT_RESTS).nullable().catch(null)
+})
+
+const BaseOverrideSchema = z.object({ value: ScoreSchema, sheetWas: z.number().int().min(0).max(SCORE_MAX) })
+
+/** More items than any sheet could set scores with. */
+const MAX_ITEMS_OFF = 50
+
+/** Every part is read entry by entry: one damaged or missing part is dropped, never the save (or its neighbours). */
+const ScoreChangesSchema = z
+  .object({
+    // `.optional()`: without it a missing key fails the object, and the outer `.catch` would drop every effect with it.
+    base: z.unknown().optional().transform((raw): ScoreChanges['base'] => {
+      const out: Partial<Record<(typeof ABILITIES)[number], BaseOverride>> = {}
+      if (typeof raw !== 'object' || raw === null) return out
+      for (const ability of ABILITIES) {
+        const parsed = BaseOverrideSchema.safeParse((raw as Record<string, unknown>)[ability])
+        if (parsed.success) out[ability] = parsed.data
+      }
+      return out
+    }),
+    itemsOff: eachValid(z.string(), MAX_ITEMS_OFF),
+    effects: eachValid(ScoreEffectSchema, MAX_SCORE_EFFECTS)
+  })
+  .catch(() => emptyScoreChanges())
+  .default(() => emptyScoreChanges())
 
 /**
  * Live play state. Unknown fields are tolerated; every field added after v1 MUST use `.default()`.
@@ -125,6 +185,8 @@ export const PlayStateSchema = z.object({
     // Not an object at all (null, text): the same as none, never a reason to refuse the save.
     .catch(() => emptyDeathSaves())
     .default(() => emptyDeathSaves()),
+  /** What the player has changed about the ability scores (curses, items, a corrected base). See `domain/scores.ts`. */
+  scoreChanges: ScoreChangesSchema,
   /**
    * Running duration timers, ticked by "New turn". Read entry by entry: one damaged timer is dropped, it does not make the whole
    * save unreadable. A timer for an unknown spell, or a second one for the same spell, is dropped by `reconcile`.

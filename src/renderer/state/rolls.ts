@@ -1,5 +1,7 @@
 import { initiativeModifier } from '@/domain/derived'
+import { scoredCharacter } from '@/domain/scores'
 import { rollInitiative, rollInspiration, type D20Mode, type DiceRoll } from '@/domain/dice'
+import { selectScoreChanges } from './selectors'
 import { catalog, usePlayStore } from './session'
 import { useUiStore } from './uiStore'
 
@@ -34,7 +36,7 @@ function perform(roll: DiceRoll): void {
 /** Initiative: a d20 plus the character's initiative modifier. Nothing happens until the sheet is loaded. */
 export function startInitiativeRoll(mode: D20Mode = 'normal'): void {
   if (!usePlayStore.getState().play) return
-  perform(rollInitiative(initiativeModifier(catalog.character), mode))
+  perform(rollInitiative(initiativeModifier(scoredCharacter(catalog.character, selectScoreChanges(usePlayStore.getState()))), mode))
 }
 
 /** Rolls the held Bardic Inspiration die and spends it. Nothing to roll when none is held. */

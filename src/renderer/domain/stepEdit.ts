@@ -37,8 +37,8 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
     }
   },
   hpSet: {
-    // Held to the maximum when it runs, so the editor does not offer more than it.
-    editor: (step, catalog) => ({ kind: 'number', label: 'Hit points set to', value: step.call.value, min: 0, max: catalog.character.hpMax }),
+    // Held to the maximum of that moment when it runs. That maximum moves with Constitution, so no fixed one is offered here.
+    editor: (step) => ({ kind: 'number', label: 'Hit points set to', value: step.call.value, min: 0, max: AMOUNT_LIMIT }),
     parse: (call, _text, integer) => (integer === null || integer < 0 || integer > AMOUNT_LIMIT ? null : { ...call, value: integer })
   },
   counter: {
@@ -97,6 +97,10 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   heroicInspiration: null,
   condition: null,
   deathSave: null,
+  scoreEffect: null,
+  scoreEffectEnd: null,
+  scoreBase: null,
+  scoreItem: null,
   dropConcentration: null
 }
 

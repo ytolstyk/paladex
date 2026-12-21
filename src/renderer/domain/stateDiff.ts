@@ -1,7 +1,10 @@
+import { ABILITIES, ABILITY_NAMES } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
 import { conditionName } from './conditions'
 import { sameValue } from './equal'
+import { scoresOf } from './scores'
+import { effectText, overrideTexts } from './scoreText'
 
 /**
  * What a correction would change on the sheet, in words. One describer per part of the play state; the keys each one covers are
@@ -89,6 +92,26 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
       ...(from.deathSaves.successes === to.deathSaves.successes ? [] : [`Death save successes: ${from.deathSaves.successes} → ${to.deathSaves.successes}`]),
       ...(from.deathSaves.failures === to.deathSaves.failures ? [] : [`Death save failures: ${from.deathSaves.failures} → ${to.deathSaves.failures}`])
     ]
+  },
+  {
+    keys: ['scoreChanges'],
+    describe: (from, to, catalog) => {
+      const before = scoresOf(catalog.character, from.scoreChanges)
+      const after = scoresOf(catalog.character, to.scoreChanges)
+      // Compared by id, so ending one of two identical effects still shows; worded only for display.
+      const effects = [...from.scoreChanges.effects, ...to.scoreChanges.effects]
+      const effectName = (id: string): string => {
+        const effect = effects.find((e) => e.id === id)
+        return effect ? effectText(effect) : id
+      }
+      const ids = (state: PlayState): string[] => state.scoreChanges.effects.map((e) => e.id)
+      const overrides = (state: PlayState): string[] => overrideTexts(catalog.character, state.scoreChanges)
+      return [
+        ...ABILITIES.filter((id) => before[id] !== after[id]).map((id) => `${ABILITY_NAMES[id]}: ${before[id]} → ${after[id]}`),
+        ...describeSetChange('Ability effects', ids(from), ids(to), effectName),
+        ...describeSetChange('Ability scores', overrides(from), overrides(to), (text) => text)
+      ]
+    }
   },
   { keys: ['turn'], describe: (from, to) => (sameValue(from.turn, to.turn) ? [] : ['This turn: the marked steps change']) }
 ]

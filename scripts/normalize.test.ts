@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import type { SeedData } from '../src/shared/types'
 import { createCatalog } from '../src/renderer/domain/catalog'
-import { abilityMod, proficiencyForLevel } from '../src/renderer/domain/derived'
+import { abilityMod, proficiencyForLevel, withSaveDc } from '../src/renderer/domain/derived'
+import { scoredCharacter, sheetScores } from '../src/renderer/domain/scores'
 import { buildStats } from '../src/renderer/domain/stats'
+import { emptyScoreChanges } from '../src/shared/constants'
 import { buildProficiencies, evalArithmetic, htmlToText, normalizeDdb, resolvePlaceholder, resolvePlaceholders, slugify, weaponKindKey } from './normalize'
 import { ATTACK_RIDER_FEATURES, ATTACK_RIDER_SPELLS } from './data/attack-riders'
 import { SeedSchema } from './seed-schema'
@@ -23,9 +25,21 @@ describe('seed matches the DDB reference sheet', () => {
     expect(seed.character.proficiencyBonus).toBe(ref.rendered.proficiencyBonus)
   })
 
-  it('final ability scores include feat ASIs and the Amulet of Health', () => {
-    expect(seed.character.abilities).toEqual(ref.abilityScores)
-    expect(abilityMod(seed.character.abilities.dex)).toBe(ref.rendered.initiative)
+  it('keeps the natural scores and the Amulet of Health apart, and together they match the sheet', () => {
+    expect(seed.character.abilitySets).toEqual([{ ability: 'con', value: 19, source: 'Amulet of Health' }])
+    expect(seed.character.baseAbilities.con).toBe(14)
+    expect(sheetScores(seed.character)).toEqual(ref.abilityScores)
+    expect(abilityMod(sheetScores(seed.character).dex)).toBe(ref.rendered.initiative)
+    expect(seed.character.acDexCap).toBe(0) // Chain Mail
+  })
+
+  it('a feature whose save DC follows a score leaves it as a slot, in both its tag and its text', () => {
+    const forcing = seed.character.features.filter((f) => f.saveDcAbility)
+    expect(forcing.map((f) => f.id)).toEqual(['feature:breath-weapon'])
+    for (const f of forcing) {
+      expect(f.tag).toContain('{dc}')
+      expect(f.description).toContain('{dc}')
+    }
   })
 
   it('saving throws and skills come from the sheet; passive Perception matches the rendered one', () => {
@@ -33,7 +47,7 @@ describe('seed matches the DDB reference sheet', () => {
       saves: ['wis', 'cha'],
       skills: { athletics: 'proficient', intimidation: 'proficient', persuasion: 'proficient', religion: 'proficient' }
     })
-    expect(buildStats(seed.character).passives.find((p) => p.id === 'perception')?.value).toBe(ref.rendered.passivePerception)
+    expect(buildStats(scoredCharacter(seed.character, emptyScoreChanges())).passives.find((p) => p.id === 'perception')?.value).toBe(ref.rendered.passivePerception)
   })
 
   it('resource pools', () => {
@@ -270,7 +284,7 @@ describe('feature tiles', () => {
   })
 
   it('Breath Weapon names its save and DC from the sheet text and our numbers (8 + CON + proficiency)', () => {
-    expect(feature('breath-weapon')?.tag).toBe(`DEX save, DC ${ref.derived.breathWeaponDc}`)
+    expect(withSaveDc(feature('breath-weapon')!, scoredCharacter(seed.character, emptyScoreChanges())).tag).toBe(`DEX save, DC ${ref.derived.breathWeaponDc}`)
   })
 
   it('every feature has full text', () => {

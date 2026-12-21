@@ -1,5 +1,5 @@
 import { ABILITIES, ABILITY_NAMES, PASSIVE_SKILLS, SKILLS } from '../../shared/constants'
-import type { AbilityId, Character, SkillId, SkillProficiency } from '../../shared/types'
+import type { AbilityId, ScoredCharacter, SkillId, SkillProficiency } from '../../shared/types'
 import { abilityMod } from './derived'
 
 /**
@@ -7,7 +7,7 @@ import { abilityMod } from './derived'
  * trained list on the sheet, so a changed score stays right. They are BASE numbers, like `domain/attacks.ts`: no aura, spell or
  * item bonus (a Paladin's Aura of Protection joins the saves at level 6, and is not added here).
  */
-export type StatsContext = Pick<Character, 'abilities' | 'proficiencyBonus' | 'proficiencies'>
+export type StatsContext = Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus' | 'proficiencies'>
 
 /** A passive score is 10 plus what the same check would add: 10 + the skill's modifier. */
 export const PASSIVE_BASE = 10

@@ -91,12 +91,28 @@ schema, vitest for tests. See README.md for scripts and layout.
 
 ## Stats tab
 
-- `uiStore.stageTab` also has `'stats'` ("Stats & saves"). `StatsPage` is read only and saves nothing: ability modifiers, saving throws, the passive
-  scores (`PASSIVE_SKILLS`: Perception, Insight, Investigation) and the 18 skills. All of it is `domain/stats.ts` `buildStats` (pure), from `Character.abilities`,
+- `uiStore.stageTab` also has `'stats'` ("Stats & saves"). `StatsPage` shows: ability modifiers, saving throws, the passive
+  scores (`PASSIVE_SKILLS`: Perception, Insight, Investigation) and the 18 skills. All of it is `domain/stats.ts` `buildStats` (pure), from the `ScoredCharacter.abilities`,
   `proficiencyBonus` and `Character.proficiencies` (`saves` + `skills`: `proficient` / `expertise`; seed data, from DDB `proficiency` / `expertise` modifiers by `buildProficiencies` in `normalize.ts`).
   `ABILITIES` and `SKILLS` (with each skill's ability) are in `shared/constants.ts`.
-- They are BASE numbers, like the attack numbers: no aura, spell or item bonus (Aura of Protection arrives at Paladin 6 and is not added), and no half proficiency. A re-seed
+- They come from the scores in force (next section), with no aura, spell or flat item bonus to a roll (Aura of Protection arrives at Paladin 6 and is not added), and no half proficiency. A re-seed
   after a level-up or a new skill refreshes them; a passive Perception check against the rendered sheet is in `normalize.test.ts`.
+
+## Ability score changes (curses, items, a typed base)
+
+- The seed keeps `Character.baseAbilities` (natural, ASIs included) and `abilitySets` (items that set a score) apart; `acDexCap` says what armor lets Dex into AC.
+  There is deliberately no `Character.abilities`: every derived number takes a `ScoredCharacter` (`useScoredCharacter()` in components, `scoredCharacter(...)` elsewhere),
+  so the compiler catches a reader of the wrong scores. `catalog.character.hpMax` / `.ac` are the SHEET's numbers; the live ones are `vitals.hpMax` / `.ac`.
+- `domain/scores.ts` is the arithmetic and the one owner of the order (loaded by the seed script, so relative runtime imports only; play-state rules are in `scoreState.ts`): `base` (player's, else sheet's), plus raises (stop at 20), then the
+  newest `exact` effect or else the highest `floor` (sheet items and effects), minus reductions, held to 0..30. `scoreText.ts` only words what `breakdownOf` decided (its `parts` say what counts).
+- `PlayState.scoreChanges` (`{ base, itemsOff, effects }`, `.default()`, read entry by entry). A base override remembers the sheet score it replaced and
+  `reconcile` drops it when a re-import changes that. A `score` log entry is a strict enum like `turn-step` (rollback only).
+- `settleVitals` is the one owner of "maximum hit points and AC follow the scores" (the score actions, `takeRest` and `reconcile` end with it). Current hit points
+  are capped when the maximum drops and never raised when it returns. Ending an effect keeps the loss; Undo or removing the step in "Edit steps" takes back a mistake.
+- Only `endsOn` ('short' | 'long', like `RestKind`) acts by itself; `until` is the player's note. A reduction defaults to a long rest (2024).
+- A feature that forces a save (`saveDcAbility`) has `SAVE_DC_SLOT` (`{dc}`) in its tag and description; fill it with `withSaveDc` wherever either is shown.
+- Sheet prose with a number worked out from a score at import time (Circle Spell: Safeguard's Charisma count) does not follow changes.
+- UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made; `ScoreEffectsPanel` (rail, only when something differs) lists and ends them.
 
 ## The turn, and the turn chart
 

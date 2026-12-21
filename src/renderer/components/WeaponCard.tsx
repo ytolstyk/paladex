@@ -4,7 +4,7 @@ import { weaponAttack, weaponRangeText } from '@/domain/attacks'
 import { signed } from '@/domain/derived'
 import { describeMastery } from '@/domain/describe'
 import { ATTUNEMENT_LABEL } from '@/domain/labels'
-import { catalog } from '@/state/session'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { useUiStore } from '@/state/uiStore'
 import { opensDetail } from './detailTrigger'
 
@@ -14,7 +14,7 @@ import { opensDetail } from './detailTrigger'
  */
 export const WeaponCard = memo(function WeaponCard({ weapon }: { weapon: Weapon }): React.JSX.Element {
   const openDetail = useUiStore((s) => s.openDetail)
-  const attack = weaponAttack(weapon, catalog.character)
+  const attack = weaponAttack(weapon, useScoredCharacter())
   const mastery = weapon.mastery && describeMastery(weapon.mastery)
 
   return (

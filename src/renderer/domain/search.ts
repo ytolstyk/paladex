@@ -1,3 +1,4 @@
+import { SAVE_DC_SLOT } from '@shared/constants'
 import type { Feature, Spell, Trait } from '@shared/types'
 import { componentWords } from './components'
 import { CAST_LABEL, LEVEL_TITLE, ROLE_LABEL, SOURCE_LABEL, TRAIT_KIND_LABEL, TRAIT_WHEN_LABEL } from './labels'
@@ -75,8 +76,8 @@ function spellHaystack(spell: Spell): Haystack {
 
 function featureHaystack(feature: Feature): Haystack {
   return haystack(feature, () => {
-    const shown = join([feature.name, feature.summary, ROLE_LABEL[feature.role], feature.timing, feature.tag])
-    const details = join([feature.description, CAST_LABEL[feature.castTime], feature.source, 'class feature'])
+    const shown = join([feature.name, feature.summary, ROLE_LABEL[feature.role], feature.timing, feature.tag?.replaceAll(SAVE_DC_SLOT, '')])
+    const details = join([feature.description?.replaceAll(SAVE_DC_SLOT, ''), CAST_LABEL[feature.castTime], feature.source, 'class feature'])
     return { shown, all: `${shown} ${details}` }
   })
 }

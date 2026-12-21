@@ -4,6 +4,7 @@ import { previewHistoryChange } from './historyPreview'
 import { sameValue } from './equal'
 import { isReplayable, replay, stepsOf } from './replay'
 import { DIFF_KEYS, describeDifference } from './stateDiff'
+import * as scoring from './scoreActions'
 import * as table from './tableActions'
 import { callWith, editorFor } from './stepEdit'
 import type { Call } from './steps'
@@ -45,6 +46,10 @@ describe('replaying the whole history with no change', () => {
     { type: 'deathSave', save: 'failure', delta: 2 },
     { type: 'hp', delta: -4 },
     { type: 'hp', delta: 7 },
+    { type: 'scoreEffect', effect: { id: 'a', ability: 'con', kind: 'reduce', value: 4, label: 'Curse', until: 'a long rest', endsOn: 'long' } },
+    { type: 'scoreEffect', effect: { id: 'b', ability: 'wis', kind: 'exact', value: 5, label: '', until: '', endsOn: null } },
+    { type: 'scoreEffectEnd', id: 'b' },
+    { type: 'scoreBase', ability: 'str', value: 12 },
     { type: 'rest', kind: 'short' },
     { type: 'rest', kind: 'long' }
   ]
@@ -300,15 +305,21 @@ describe('what the code must keep in step with', () => {
       setInspirationDie: 'inspirationDie',
       setHeroicInspiration: 'heroicInspiration',
       setCondition: 'condition',
-      setDeathSave: 'deathSave'
+      setDeathSave: 'deathSave',
+      addScoreEffect: 'scoreEffect',
+      endScoreEffect: 'scoreEffectEnd',
+      setScoreBase: 'scoreBase',
+      setScoreItem: 'scoreItem'
     } as const satisfies Record<string, Call['type']>
-    const helpers = ['appendLog', 'appendCoalescedLog']
-    const exported = [...Object.keys(actions), ...Object.keys(table)].filter((k) => typeof (({ ...actions, ...table }) as Record<string, unknown>)[k] === 'function')
+    const helpers = ['appendLog', 'appendCoalescedLog', 'isScoreValue']
+    const modules = { ...actions, ...table, ...scoring } as Record<string, unknown>
+    const exported = Object.keys(modules).filter((k) => typeof modules[k] === 'function')
     for (const name of exported) expect(name in callOf || helpers.includes(name), `${name} has no Call kind`).toBe(true)
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, dropConcentration: true
+      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, dropConcentration: true,
+      scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())
   })

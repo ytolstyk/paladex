@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { attackRiders, attacksPerAttackAction, NO_RIDERS, unarmedStrike } from '@/domain/attacks'
 import { signed } from '@/domain/derived'
 import { plural } from '@/domain/describe'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { catalog, usePlayStore } from '@/state/session'
 import { FeatureCard } from './FeatureCard'
 import { SpellCard } from './SpellCard'
@@ -14,7 +15,8 @@ import { WeaponCard } from './WeaponCard'
 export function AttacksPage(): React.JSX.Element {
   // Only the prepared list changes what this page shows, so an HP tick or a spent slot does not rebuild it.
   const prepared = usePlayStore((s) => s.play?.prepared)
-  const { character, weapons } = catalog
+  const { weapons } = catalog
+  const character = useScoredCharacter()
   const attacks = attacksPerAttackAction(character.level)
   const unarmed = unarmedStrike(character)
   const riders = useMemo(() => (prepared ? attackRiders(catalog, { prepared }) : NO_RIDERS), [prepared])

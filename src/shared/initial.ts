@@ -1,4 +1,4 @@
-import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyTurn, SCHEMA_VERSION } from './constants'
+import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, emptyTurn, SCHEMA_VERSION } from './constants'
 import type { PlayState } from './schema'
 import type { CounterDef } from './types'
 
@@ -30,6 +30,7 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     heroicInspiration: false,
     conditions: [],
     deathSaves: emptyDeathSaves(),
+    scoreChanges: emptyScoreChanges(),
     timers: [],
     log: [{ t: now, kind: 'seed' }]
   }

@@ -1,8 +1,15 @@
 import { create } from 'zustand'
-import { DEFAULT_TURN_SECONDS, type ConditionId, type DeathSaveKind, type InspirationDie, type TurnStep } from '@shared/constants'
+import {
+  DEFAULT_TURN_SECONDS,
+  type ConditionId,
+  type DeathSaveKind,
+  type InspirationDie,
+  type ScoreEffect,
+  type TurnStep
+} from '@shared/constants'
 import type { StatePort } from '@shared/ipc'
 import type { PlayState } from '@shared/schema'
-import type { Payment } from '@shared/types'
+import type { AbilityId, Payment } from '@shared/types'
 import type { ActionResult } from '@/domain/actions'
 import type { Catalog } from '@/domain/catalog'
 import { describeCorrection, previewHistoryChange } from '@/domain/historyPreview'
@@ -80,6 +87,13 @@ export interface PaladexStore {
   /** Tap pip `pip` (1 to 3) of the successes or failures row: marks up to it, or takes the last marked one back. Only at 0 hit points. */
   markDeathSave(save: DeathSaveKind, pip: number): void
   dropConcentration(): void
+  /** Put a temporary effect on an ability score. False when it was refused (a value out of range, or too many effects). */
+  addScoreEffect(effect: Omit<ScoreEffect, 'id'>): boolean
+  endScoreEffect(id: string): void
+  /** Type a base score over the sheet's, or go back to the sheet's with null. */
+  setScoreBase(ability: AbilityId, value: number | null): void
+  /** Switch a score-setting item on the sheet off or back on. */
+  setScoreItem(key: string, on: boolean): void
   /** Undo the newest step, or take back the last history correction while that is still possible. */
   undoLast(): void
   /** Apply a correction to the history. Refused (false) when the undo list is not the one the player was shown, or it cannot be applied. */
@@ -102,6 +116,7 @@ export interface StoreDeps {
 export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = () => DEFAULT_TURN_SECONDS }: StoreDeps) {
   let toastSeq = 0
   let stepSeq = 0
+  let effectSeq = 0
   let initPromise: Promise<void> | null = null
 
   return create<PaladexStore>((set, get) => {
@@ -267,6 +282,23 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
         const play = current()
         const call = play && callFor.dropConcentration(play)
         if (call) dispatch(call)
+      },
+
+      addScoreEffect(effect) {
+        // The clock makes the id unique across sessions, the counter within one tick.
+        return dispatch({ type: 'scoreEffect', effect: { ...effect, id: `${now().toString(36)}-${++effectSeq}` } })
+      },
+
+      endScoreEffect(id) {
+        dispatch({ type: 'scoreEffectEnd', id })
+      },
+
+      setScoreBase(ability, value) {
+        dispatch({ type: 'scoreBase', ability, value })
+      },
+
+      setScoreItem(key, on) {
+        dispatch({ type: 'scoreItem', key, on })
       },
 
       undoLast() {

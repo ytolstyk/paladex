@@ -6,6 +6,7 @@ import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
 import * as table from './tableActions'
 import { countAfterPip, tallyOf } from './deathSaves'
+import * as scoring from './scoreActions'
 import { TURN_STEP_FLAG } from './turn'
 
 export type { Call, DropReason, Step } from './calls'
@@ -36,6 +37,10 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   heroicInspiration: (state, _catalog, call, t) => table.setHeroicInspiration(state, call.held, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
   deathSave: (state, _catalog, call, t) => table.setDeathSave(state, call.save, call.delta, t),
+  scoreEffect: (state, catalog, call, t) => scoring.addScoreEffect(state, catalog, call.effect, t),
+  scoreEffectEnd: (state, catalog, call, t) => scoring.endScoreEffect(state, catalog, call.id, t),
+  scoreBase: (state, catalog, call, t) => scoring.setScoreBase(state, catalog, call.ability, call.value, t),
+  scoreItem: (state, catalog, call, t) => scoring.setScoreItem(state, catalog, call.key, call.on, t),
   dropConcentration: (state, catalog, call, t) => (state.concentration === call.spellId ? actions.dropConcentration(state, catalog, t) : null)
 }
 
@@ -67,6 +72,10 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   heroicInspiration: 'no-longer-needed',
   condition: 'no-longer-needed',
   deathSave: 'no-longer-needed',
+  scoreEffect: 'no-longer-possible',
+  scoreEffectEnd: 'no-longer-needed',
+  scoreBase: 'no-longer-needed',
+  scoreItem: 'no-longer-needed',
   dropConcentration: 'no-longer-needed'
 }
 

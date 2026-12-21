@@ -81,6 +81,7 @@ const feature = z
     summary: z.string().min(1),
     description: z.string().optional(),
     source: z.enum(['class', 'race', 'homebrew']),
+    saveDcAbility: z.enum(['con', 'cha']).optional(),
     counterId: z.string().min(1),
     spend: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('uses') }).strict(),
@@ -147,7 +148,9 @@ const character = z
     className: z.string().min(1),
     subclass: z.string(),
     level: z.number().int().min(1).max(20),
-    abilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }).strict(),
+    baseAbilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }).strict(),
+    abilitySets: z.array(z.object({ ability: z.enum(ABILITIES), value: score, source: z.string().min(1) }).strict()),
+    acDexCap: z.number().int().min(0).nullable(),
     proficiencyBonus: z.number().int().min(2).max(6),
     proficiencies,
     spellcastingAbility: z.literal('cha'),

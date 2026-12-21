@@ -1,8 +1,9 @@
 import { createCatalog } from '../src/renderer/domain/catalog'
 import { abilityMod, proficiencyForLevel } from '../src/renderer/domain/derived'
 import { isChoosable } from '../src/renderer/domain/prepared'
-import { ABILITIES, ABILITY_NAMES, SKILLS } from '../src/shared/constants'
-import type { AbilityId, Character, CounterDef, Feature, Proficiencies, SeedData, Spell, Trait, Weapon } from '../src/shared/types'
+import { sheetScores } from '../src/renderer/domain/scores'
+import { ABILITIES, ABILITY_NAMES, SAVE_DC_BASE, SAVE_DC_SLOT, SKILLS } from '../src/shared/constants'
+import type { AbilityId, AbilitySet, Character, CounterDef, Feature, Proficiencies, SeedData, Spell, Trait, Weapon } from '../src/shared/types'
 import { componentsFromCode, componentsFromDdb } from './components'
 import { ATTACK_RIDER_FEATURES, ATTACK_RIDER_SPELLS } from './data/attack-riders'
 import { AUTHORED_SPELLS } from './data/authored-spells'
@@ -25,8 +26,6 @@ const SCORE_SUBTYPE: Record<Ability, string> = {
   wis: 'wisdom-score',
   cha: 'charisma-score'
 }
-/** 8 + proficiency + ability modifier: the same base as `spellSaveDc` in the renderer's derived.ts. */
-const SAVE_DC_BASE = 8
 const SAVE_LABEL: Record<number, string> = { 1: 'STR', 2: 'DEX', 3: 'CON', 4: 'INT', 5: 'WIS', 6: 'CHA' }
 
 
@@ -189,9 +188,15 @@ function activeModifiers(data: Json): Json[] {
   return out
 }
 
-export function finalAbilities(data: Json): Record<Ability, number> {
+/**
+ * The sheet's scores in two layers: the natural ones (with ASIs and feat bonuses), and the items that set a score (an Amulet
+ * of Health). The app combines them (`domain/scores.ts`), so the player can switch an item off or add effects of their own.
+ */
+export function sheetAbilities(data: Json): { baseAbilities: Record<Ability, number>; abilitySets: AbilitySet[] } {
   const mods = activeModifiers(data)
-  const out = {} as Record<Ability, number>
+  const itemName = new Map<number, string>((data.inventory ?? []).map((i: Json) => [i.definition.id, i.definition.name]))
+  const baseAbilities = {} as Record<Ability, number>
+  const abilitySets: AbilitySet[] = []
   for (const key of ABILITIES) {
     const id = STAT_ID[key]
     const base: number = data.stats.find((s: Json) => s.id === id)?.value ?? 10
@@ -199,12 +204,16 @@ export function finalAbilities(data: Json): Record<Ability, number> {
     const manualBonus = data.bonusStats?.find((s: Json) => s.id === id)?.value ?? 0
     const subType = SCORE_SUBTYPE[key]
     const bonus = mods.filter((m) => m.subType === subType && m.type === 'bonus').reduce((n, m) => n + (m.value ?? 0), 0)
-    const sets = mods.filter((m) => m.subType === subType && m.type === 'set').map((m) => m.value as number)
-    // ASIs cap at 20; a "set" (e.g. Amulet of Health) is a floor: "no effect if already that high".
-    const natural = override ?? Math.min(20, base + manualBonus + bonus)
-    out[key] = Math.max(natural, ...sets)
+    // ASIs cap at 20.
+    baseAbilities[key] = override ?? Math.min(20, base + manualBonus + bonus)
+    for (const m of mods.filter((mod) => mod.subType === subType && mod.type === 'set')) {
+      const source = itemName.get(m.componentId) ?? 'Character sheet'
+      const same = abilitySets.find((set) => set.ability === key && set.source === source)
+      if (same) same.value = Math.max(same.value, m.value)
+      else abilitySets.push({ ability: key, value: m.value, source })
+    }
   }
-  return out
+  return { baseAbilities, abilitySets }
 }
 
 /**
@@ -231,19 +240,27 @@ export function hitPointMax(data: Json, abilities: Record<Ability, number>, leve
   return data.baseHitPoints + (data.bonusHitPoints ?? 0) + (abilityMod(abilities.con) + perLevel) * level
 }
 
+/** DDB's `armorTypeId`: how much Dexterity each kind lets into AC. */
+const ARMOR_DEX_CAP: Record<number, number | null> = { 1: null, 2: 2, 3: 0 }
+
+/** The Dexterity cap of the armor worn: null (no cap) when unarmored. */
+export function armorDexCap(data: Json): number | null {
+  const worn = wornArmor(data)
+  return worn ? (ARMOR_DEX_CAP[worn.armorTypeId] ?? null) : null
+}
+
+/** The definition of the body armor equipped (the last one, if the sheet marks several). */
+function wornArmor(data: Json): Json | undefined {
+  return (data.inventory ?? []).filter((i: Json) => i.equipped && i.definition.armorClass && i.definition.armorTypeId in ARMOR_DEX_CAP).at(-1)?.definition
+}
+
 /** Armor class from worn armor, shield and flat bonuses. Does not model class-specific unarmored formulas. */
 export function armorClass(data: Json, abilities: Record<Ability, number>): number {
   const dex = abilityMod(abilities.dex)
-  let base = 10 + dex
-  let shield = 0
-  for (const item of data.inventory ?? []) {
-    const def = item.definition
-    if (!item.equipped || !def.armorClass) continue
-    if (def.armorTypeId === 4) shield += def.armorClass
-    else if (def.armorTypeId === 1) base = def.armorClass + dex
-    else if (def.armorTypeId === 2) base = def.armorClass + Math.min(dex, 2)
-    else if (def.armorTypeId === 3) base = def.armorClass
-  }
+  const cap = armorDexCap(data)
+  // Heavy armor (cap 0) ignores Dexterity, a penalty included.
+  const base = (wornArmor(data)?.armorClass ?? 10) + (cap === 0 ? 0 : Math.min(dex, cap ?? Infinity))
+  const shield = (data.inventory ?? []).reduce((n: number, i: Json) => (i.equipped && i.definition.armorTypeId === 4 ? n + (i.definition.armorClass ?? 0) : n), 0)
   const flat = activeModifiers(data)
     .filter((m) => m.type === 'bonus' && m.subType === 'armor-class')
     .reduce((n, m) => n + (m.value ?? 0), 0)
@@ -442,12 +459,15 @@ function buildFeatures(data: Json, ctx: PlaceholderContext, warnings: string[]):
       continue
     }
     // The snippet is the text for this specific action; `description` is often the whole parent feature.
-    const text = htmlToText(resolvePlaceholders(action.snippet ?? action.description ?? '', ctx))
-    const dc = overlay.save ? SAVE_DC_BASE + ctx.proficiency + ctx.mods[overlay.save.ability] : undefined
+    // A save DC follows a score that can change in play, so it is left as a slot (filled by `withSaveDc`).
+    const slot = overlay.save ? `{{savedc:${overlay.save.ability}}}` : undefined
+    const source: string = action.snippet ?? action.description ?? ''
+    if (slot && !source.includes(slot)) warnings.push(`Feature "${overlay.name}": its text has no ${slot}, so a DC written in it will not follow the score`)
+    const text = htmlToText(resolvePlaceholders(slot ? source.replaceAll(slot, SAVE_DC_SLOT) : source, ctx))
     // The short snippet may not name the save; the longer description usually does.
     const fullText = htmlToText(resolvePlaceholders(action.description ?? '', ctx))
     const saveAbility = (SAVE_ABILITY.exec(text) ?? SAVE_ABILITY.exec(fullText))?.[1]?.slice(0, 3).toUpperCase()
-    const tag = overlay.tag ?? (dc !== undefined ? `${saveAbility ?? ''} save, DC ${dc}`.trim() : undefined)
+    const tag = overlay.tag ?? (overlay.save ? `${saveAbility ?? ''} save, DC ${SAVE_DC_SLOT}`.trim() : undefined)
     features.push({
       id: overlay.id,
       name: overlay.name,
@@ -460,7 +480,8 @@ function buildFeatures(data: Json, ctx: PlaceholderContext, warnings: string[]):
       source: overlay.source,
       counterId: overlay.counterId,
       spend: overlay.spend === 'uses' ? { kind: 'uses' } : { kind: 'pool' },
-      ...(tag ? { tag } : {})
+      ...(tag ? { tag } : {}),
+      ...(overlay.save ? { saveDcAbility: overlay.save.ability } : {})
     })
   }
   return features
@@ -723,7 +744,9 @@ export function normalizeDdb(payload: Json): NormalizeResult {
   const warnings: string[] = []
   const cls = data.classes[0]
   const level: number = cls.level
-  const abilities = finalAbilities(data)
+  const { baseAbilities, abilitySets } = sheetAbilities(data)
+  // Hit points, AC and placeholder text are worked out with the sheet's items on, as D&D Beyond shows them.
+  const abilities = sheetScores({ baseAbilities, abilitySets })
   const mods = Object.fromEntries(ABILITIES.map((k) => [k, abilityMod(abilities[k])])) as Record<Ability, number>
   const proficiency = proficiencyForLevel(level)
   const ctx: PlaceholderContext = { level, proficiency, mods }
@@ -738,7 +761,9 @@ export function normalizeDdb(payload: Json): NormalizeResult {
     className: cls.definition.name,
     subclass: cls.subclassDefinition?.name ?? '',
     level,
-    abilities,
+    baseAbilities,
+    abilitySets,
+    acDexCap: armorDexCap(data),
     proficiencyBonus: proficiency,
     proficiencies: buildProficiencies(data),
     spellcastingAbility: 'cha',

@@ -5,14 +5,22 @@
     "className": "Paladin",
     "subclass": "Oath of Vengeance",
     "level": 5,
-    "abilities": {
+    "baseAbilities": {
       "str": 19,
       "dex": 12,
-      "con": 19,
+      "con": 14,
       "int": 10,
       "wis": 14,
       "cha": 16
     },
+    "abilitySets": [
+      {
+        "ability": "con",
+        "value": 19,
+        "source": "Amulet of Health"
+      }
+    ],
+    "acDexCap": 0,
     "proficiencyBonus": 3,
     "proficiencies": {
       "saves": [
@@ -1302,13 +1310,14 @@
           "enemy"
         ],
         "summary": "Replace one attack with a breath of acid in a 15-foot cone or 30-foot line.",
-        "description": "When you take the Attack action on your turn, you can replace one attack with a breath weapon that is a 15-ft. Cone or a 30-ft. Line that’s 5 ft. wide (choose the shape each time). Each creature must make a DC 15 Dex. saving throw taking 2d10 Acid damage on a failed save or half as much damage on a success.",
+        "description": "When you take the Attack action on your turn, you can replace one attack with a breath weapon that is a 15-ft. Cone or a 30-ft. Line that’s 5 ft. wide (choose the shape each time). Each creature must make a DC {dc} Dex. saving throw taking 2d10 Acid damage on a failed save or half as much damage on a success.",
         "source": "race",
+        "saveDcAbility": "con",
         "counterId": "breath-weapon",
         "spend": {
           "kind": "uses"
         },
-        "tag": "DEX save, DC 15",
+        "tag": "DEX save, DC {dc}",
         "attackRider": true
       },
       {

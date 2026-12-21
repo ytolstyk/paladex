@@ -1,6 +1,8 @@
 import { CONDITION_INFO } from '@/domain/conditions'
 import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/derived'
+import { sheetScores } from '@/domain/scores'
 import { healthState } from '@/domain/vitals'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { selectConditions, selectInitiative } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
@@ -16,8 +18,12 @@ export function VitalsBanner(): React.JSX.Element {
   const initiative = usePlayStore(selectInitiative)
   const view = useUiStore((s) => s.view)
   const toggleSettings = useUiStore((s) => s.toggleSettings)
-  const { character } = catalog
+  const character = useScoredCharacter()
   if (!vitals) return <header className="banner" />
+  // The same numbers as the sheet's own scores give, so a changed one can be marked.
+  const sheetCharacter = { ...catalog.character, abilities: sheetScores(catalog.character) }
+  const alteredProps = (now: number, sheet: number): { 'data-altered'?: true; title?: string } =>
+    now === sheet ? {} : { 'data-altered': true, title: `${sheet} without your ability score changes` }
 
   return (
     <header className="banner">
@@ -52,15 +58,15 @@ export function VitalsBanner(): React.JSX.Element {
       <HeroicInspiration />
       <HpControl />
 
-      <div className="vital">
+      <div className="vital" {...alteredProps(vitals.ac, catalog.character.ac)}>
         <span className="vital__value">{vitals.ac}</span>
         <span className="vital__label">Armor</span>
       </div>
-      <div className="vital">
+      <div className="vital" {...alteredProps(spellSaveDc(character), spellSaveDc(sheetCharacter))}>
         <span className="vital__value">{spellSaveDc(character)}</span>
         <span className="vital__label">Spell save</span>
       </div>
-      <div className="vital">
+      <div className="vital" {...alteredProps(spellAttackBonus(character), spellAttackBonus(sheetCharacter))}>
         <span className="vital__value">{signed(spellAttackBonus(character))}</span>
         <span className="vital__label">Spell attack</span>
       </div>

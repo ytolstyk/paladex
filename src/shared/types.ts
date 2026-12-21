@@ -113,6 +113,8 @@ export interface Feature {
   source: 'class' | 'race' | 'homebrew'
   /** The counter this is spent from. */
   counterId: string
+  /** Set when the feature forces a save: `{dc}` in `tag` and `description` is filled with 8 + proficiency + this modifier. */
+  saveDcAbility?: 'con' | 'cha'
   /** `uses`: one use per activation. `pool`: you choose an amount, up to `maxPerUse` (default: all that is left). The importer sets no cap today; it is set by hand in the seed. */
   spend: { kind: 'uses' } | { kind: 'pool'; maxPerUse?: number }
   tag?: string
@@ -171,13 +173,29 @@ export interface Proficiencies {
   skills: Partial<Record<SkillId, SkillProficiency>>
 }
 
+/** An item on the sheet that sets an ability score: a floor, with no effect if the score is already that high. */
+export interface AbilitySet {
+  ability: AbilityId
+  value: number
+  /** The item's name. */
+  source: string
+}
+
+/** The character with the scores that count right now (`domain/scores.ts`): base, then items, then the player's effects. */
+export type ScoredCharacter = Character & { abilities: Record<AbilityId, number> }
+
 export interface Character {
   name: string
   race: string
   className: string
   subclass: string
   level: number
-  abilities: Record<AbilityId, number>
+  /** The sheet's own scores, without any item that sets one (`abilitySets`). What counts in play is `ScoredCharacter.abilities`. */
+  baseAbilities: Record<AbilityId, number>
+  /** Equipped, attuned items on the sheet that set a score (an Amulet of Health). The player can switch one off. */
+  abilitySets: AbilitySet[]
+  /** How much Dexterity the worn armor lets into AC: 0 for heavy, 2 for medium, null for light or none. */
+  acDexCap: number | null
   proficiencyBonus: number
   proficiencies: Proficiencies
   spellcastingAbility: 'cha'

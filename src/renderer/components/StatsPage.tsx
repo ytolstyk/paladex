@@ -1,9 +1,15 @@
-import { memo } from 'react'
-import type { SkillProficiency } from '@shared/types'
+import { memo, useMemo, useState } from 'react'
+import type { ScoreChanges } from '@shared/constants'
+import type { AbilityId, SkillProficiency } from '@shared/types'
 import { signed } from '@/domain/derived'
-import { buildStats, PASSIVE_BASE } from '@/domain/stats'
-import { catalog } from '@/state/session'
+import { buildStats, PASSIVE_BASE, type AbilityStat } from '@/domain/stats'
+import { breakdownOf } from '@/domain/scores'
+import { isScoreAltered, scoreLayers } from '@/domain/scoreText'
+import { useScoredCharacter } from '@/hooks/useScoredCharacter'
+import { selectScoreChanges } from '@/state/selectors'
+import { catalog, usePlayStore } from '@/state/session'
 import { PaintingStrip } from './PaintingStrip'
+import { ScoreEditor } from './ScoreEditor'
 
 const PROFICIENCY_WORD: Record<SkillProficiency | 'none', string> = { none: 'not proficient', proficient: 'proficient', expertise: 'expertise' }
 
@@ -12,22 +18,70 @@ function Mark({ level }: { level: SkillProficiency | 'none' }): React.JSX.Elemen
   return <span className="stat-mark" data-level={level} role="img" aria-label={PROFICIENCY_WORD[level]} title={PROFICIENCY_WORD[level]} />
 }
 
-// The catalog never changes in a session, so the numbers are worked out once.
-const stats = buildStats(catalog.character)
+interface AbilityCardProps {
+  ability: AbilityStat
+  changes: ScoreChanges
+  /** The proficiency bonus, signed. */
+  proficiency: string
+  editing: boolean
+  onAdjust(): void
+}
+
+/** One ability: its modifier and score, what makes the score when that needs saying, and its saving throw. */
+function AbilityCard({ ability, changes, proficiency, editing, onAdjust }: AbilityCardProps): React.JSX.Element {
+  const breakdown = breakdownOf(catalog.character, changes, ability.id)
+  const altered = isScoreAltered(breakdown)
+  // A plain sheet score needs no explanation; an item or a change does.
+  const layered = altered || breakdown.items.length > 0
+  return (
+    <article className="stat-card" data-proficient={ability.save.proficient || undefined} data-altered={altered || undefined}>
+      <h3 className="stat-card__name">{ability.name}</h3>
+      <p className="stat-card__modifier" title={`Score ${ability.score}`}>
+        <span className="stat-card__value">{signed(ability.modifier)}</span>
+        <span className="stat-card__score">{ability.score}</span>
+      </p>
+      {layered && (
+        <ul className="stat-card__layers" aria-label={`What makes ${ability.name}`}>
+          {scoreLayers(breakdown).map((layer) => (
+            <li key={layer.key} data-inactive={layer.note ? true : undefined}>
+              {layer.text}
+              {layer.note && ` (${layer.note})`}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p
+        className="stat-card__save"
+        title={ability.save.proficient ? `${signed(ability.modifier)} modifier, ${proficiency} proficiency` : `${signed(ability.modifier)} modifier, not proficient`}
+      >
+        <Mark level={ability.save.proficient ? 'proficient' : 'none'} />
+        <span className="stat-card__save-label">Saving throw</span>
+        <span className="stat-card__save-value">{signed(ability.save.modifier)}</span>
+      </p>
+      <button type="button" className="link-button stat-card__adjust" aria-expanded={editing} aria-label={`Adjust ${ability.name}`} onClick={onAdjust}>
+        Adjust
+      </button>
+    </article>
+  )
+}
 
 /**
- * The "Stats" view: each ability's modifier and saving throw, the passive scores and the skills. Read only, and nothing here is
- * saved: the numbers are derived from the sheet (`domain/stats.ts`) and are the base ones, with no aura or spell bonus.
+ * The "Stats" view: each ability's modifier and saving throw, the passive scores and the skills. The numbers are derived
+ * (`domain/stats.ts`) from the scores in force, with no aura or spell bonus. "Adjust" on an ability opens what makes its score:
+ * the base, items and temporary effects.
  */
 export const StatsPage = memo(function StatsPage(): React.JSX.Element {
-  const { character } = catalog
+  const character = useScoredCharacter()
+  const changes = usePlayStore(selectScoreChanges)
+  const stats = useMemo(() => buildStats(character), [character])
+  const [editing, setEditing] = useState<AbilityId | null>(null)
   const bonus = signed(character.proficiencyBonus)
 
   return (
     <div className="spell-grid stats">
       <PaintingStrip />
       <p className="attack-strip muted">
-        Base numbers from the sheet: add an aura, Bless or any other bonus yourself. A lit diamond means proficiency ({bonus}); a ringed one,
+        Numbers from your ability scores: add an aura, Bless or any other bonus yourself. A lit diamond means proficiency ({bonus}); a ringed one,
         expertise ({signed(character.proficiencyBonus * 2)}).
       </p>
 
@@ -35,23 +89,17 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
         <h2 className="spell-level__title">Abilities &amp; saving throws</h2>
         <div className="spell-level__cards stat-cards">
           {stats.abilities.map((ability) => (
-            <article key={ability.id} className="stat-card" data-proficient={ability.save.proficient || undefined}>
-              <h3 className="stat-card__name">{ability.name}</h3>
-              <p className="stat-card__modifier" title={`Score ${ability.score}`}>
-                <span className="stat-card__value">{signed(ability.modifier)}</span>
-                <span className="stat-card__score">{ability.score}</span>
-              </p>
-              <p
-                className="stat-card__save"
-                title={ability.save.proficient ? `${signed(ability.modifier)} modifier, ${bonus} proficiency` : `${signed(ability.modifier)} modifier, not proficient`}
-              >
-                <Mark level={ability.save.proficient ? 'proficient' : 'none'} />
-                <span className="stat-card__save-label">Saving throw</span>
-                <span className="stat-card__save-value">{signed(ability.save.modifier)}</span>
-              </p>
-            </article>
+            <AbilityCard
+              key={ability.id}
+              ability={ability}
+              changes={changes}
+              proficiency={bonus}
+              editing={editing === ability.id}
+              onAdjust={() => setEditing((open) => (open === ability.id ? null : ability.id))}
+            />
           ))}
         </div>
+        {editing && <ScoreEditor ability={editing} onClose={() => setEditing(null)} />}
       </section>
 
       <section className="spell-level" aria-label="Passive scores">

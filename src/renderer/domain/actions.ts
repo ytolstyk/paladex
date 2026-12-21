@@ -6,6 +6,9 @@ import { availableCosts, featureSpendCap, samePayment } from './cost'
 import { damageOutcome, isClearSaves, settleDeathSaves } from './deathSaves'
 import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
+import { scoredCharacter } from './scores'
+import { expireScoreEffects, settleVitals } from './scoreState'
+import { effectEntry, effectText } from './scoreText'
 import { usedAfterRest, type RestKind } from './rests'
 import { isChoosable } from './prepared'
 import { clamp, slotKey, slotsRemaining, slotsUsedAt } from './slots'
@@ -285,7 +288,7 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
     if (endsConcentration) {
       notes.push(`Down to 0 hit points: concentration on ${name} ends`)
     } else {
-      const con = signed(abilityMod(catalog.character.abilities.con))
+      const con = signed(abilityMod(scoredCharacter(catalog.character, state.scoreChanges).abilities.con))
       notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`)
     }
   }
@@ -363,22 +366,32 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const counters = usedAfterRest(state.counters, catalog, rest)
   const entry: LogEntry = { t: now, kind: rest === 'long' ? 'long-rest' : 'short-rest' }
   const restToast = rest === 'long' ? 'Long rest: slots, resources and hit points restored' : 'Short rest taken'
-  const base: PlayState = { ...state, counters, inspiration: { ...state.inspiration, held: false } }
+  const { changes: scoreChanges, expired, lasting } = expireScoreEffects(state.scoreChanges, rest)
+  // Scores are settled first, so a long rest that ends a Constitution curse heals to the restored maximum.
+  const settled = settleVitals({ ...state, counters, scoreChanges, inspiration: { ...state.inspiration, held: false } }, catalog.character)
   const rested: PlayState =
     rest === 'long'
       ? {
-          ...base,
+          ...settled,
           slotsUsed: {},
           concentration: null,
           turn: emptyTurn(),
-          vitals: { ...base.vitals, hp: base.vitals.hpMax, tempHp: 0 }
+          vitals: { ...settled.vitals, hp: settled.vitals.hpMax, tempHp: 0 }
         }
-      : base
+      : settled
   // The rest also lets time pass for the spell timers: a timer it runs out is over, and one on a spell whose concentration the rest ended goes with it.
   const { state: next, ended } = elapse(settleDeathSaves(rested), catalog, REST_SECONDS[rest])
-  const notes = [restToast, state.inspiration.held ? 'Bardic Inspiration has run out' : '', endedText(ended.map((id) => catalog.nameOf(id)))]
+  // A long rest is when a player expects to be rid of a curse, so name what it did not lift (a forced score is one too).
+  const stillOn = rest === 'long' ? lasting.filter((e) => e.kind === 'reduce' || e.kind === 'exact') : []
+  const notes = [
+    restToast,
+    state.inspiration.held ? 'Bardic Inspiration has run out' : '',
+    endedText([...expired.map(effectText), ...ended.map((id) => catalog.nameOf(id))]),
+    stillOn.length > 0 ? `Still on you: ${stillOn.map(effectText).join(', ')}` : ''
+  ]
+  const logged = expired.reduce((s, effect) => appendLog(s, effectEntry(effect, false, now)), appendLog(next, entry))
   return {
-    state: appendEnded(appendLog(next, entry), ended, now),
+    state: appendEnded(logged, ended, now),
     undo: { kind: 'rest' },
     entry,
     toast: notes.filter(Boolean).join('. ')

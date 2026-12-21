@@ -60,7 +60,25 @@ the app shows the shield emblem and leaves the rest out. To build them, put the 
 
 The **Stats & saves** tab shows each ability's score and modifier with its saving throw, the passive Perception, Insight
 and Investigation, and all 18 skills. A lit diamond marks a saving throw or skill the sheet lists as proficient (a ringed one,
-expertise). The numbers are base ones worked out from the sheet, so they do not include an aura, Bless or an item's bonus.
+expertise). The numbers come from your ability scores, so they do not include an aura, Bless or a flat item bonus to a roll.
+
+### Curses, items and other changes to a score
+
+**Adjust** on an ability card shows what makes its score and lets you change it:
+
+- **Base score**: the sheet's own number, which you can type over. A re-import that changes that score wins over what you typed.
+- **Items on the sheet** (the Amulet of Health): switch one off if it is unattuned or lost.
+- **Effects**, each with a cause and what ends it:
+  - *Reduce by* and *Raise by* (a raise stops at 20).
+  - *Item sets to*: your score becomes that number, unless it is already higher.
+  - *Force to*: exactly that number, even if lower (a curse).
+
+The score is worked out as base, then what sets it, then reductions. So a curse still bites through an amulet. A rest ends the
+effects marked for it (a reduction ends on a long rest unless you pick otherwise); the others wait for you to press **End**.
+
+The change reaches everything worked out from the score: saves, skills, attack and damage, spell save and attack, initiative,
+the Breath Weapon's DC, and for Constitution your maximum hit points. A lower maximum caps your current hit points, and
+getting it back does not heal them. If you added something by mistake, **Undo** it.
 
 ## At the table
 
