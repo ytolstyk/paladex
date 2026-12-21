@@ -301,6 +301,33 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
   }
 }
 
+/** The one end of every hit point writer: settle the death saves and timers, log the change, make it one (coalescing) undo step. */
+function commitHpChange(state: PlayState, catalog: Catalog, change: HpChange, now: number): ActionResult {
+  const { vitals, concentration, deathSaves, notes, logged } = change
+  const entry: LogEntry = { t: now, kind: 'hp', amount: logged }
+  return {
+    state: appendLog(settleTimers(settleDeathSaves({ ...state, vitals, concentration, deathSaves }), catalog), entry),
+    undo: { kind: 'edit', key: undoKey.hp },
+    entry,
+    ...(notes.length > 0 ? { toast: notes.join('. ') } : {})
+  }
+}
+
+/** Hit points down to `target` (below the current number) without a blow: temporary hit points stay, the only notes are about reaching 0. */
+function lowerHp(state: PlayState, catalog: Catalog, target: number): HpChange {
+  const endsConcentration = state.concentration !== null && target === 0
+  const notes: string[] = []
+  if (endsConcentration && state.concentration) notes.push(`Down to 0 hit points: concentration on ${catalog.nameOf(state.concentration)} ends`)
+  if (target === 0) notes.push(endsConcentration ? 'Death saves begin' : 'Down to 0 hit points: death saves begin')
+  return {
+    vitals: { ...state.vitals, hp: target },
+    concentration: endsConcentration ? null : state.concentration,
+    deathSaves: state.deathSaves,
+    notes,
+    logged: target - state.vitals.hp
+  }
+}
+
 /**
  * Damage (negative `delta`) or healing (positive). Taking damage while concentrating reports the Constitution save DC; dropping to
  * 0 hit points ends concentration and starts death saves. Death saves move by themselves where the rules leave no choice (damage at 0 is a
@@ -311,15 +338,21 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
 export function adjustHp(state: PlayState, catalog: Catalog, delta: number, now: number): ActionResult | null {
   if (!Number.isSafeInteger(delta) || delta === 0) return null
   const change = delta > 0 ? healHp(state, delta) : damageHp(state, catalog, -delta)
-  if (!change) return null
-  const { vitals, concentration, deathSaves, notes, logged } = change
-  const entry: LogEntry = { t: now, kind: 'hp', amount: logged }
-  return {
-    state: appendLog(settleTimers(settleDeathSaves({ ...state, vitals, concentration, deathSaves }), catalog), entry),
-    undo: { kind: 'edit', key: undoKey.hp },
-    entry,
-    ...(notes.length > 0 ? { toast: notes.join('. ') } : {})
-  }
+  return change && commitHpChange(state, catalog, change, now)
+}
+
+/**
+ * Set hit points to exactly `value` (held to 0 and the maximum): a correction, not a blow. Going up is healing. Going down does not touch
+ * temporary hit points and asks for no concentration save; it only does what reaching the number does (0 ends concentration and starts the
+ * death saves). Logged as the change, like any other hit point step. Null when it is already that number.
+ */
+export function setHp(state: PlayState, catalog: Catalog, value: number, now: number): ActionResult | null {
+  if (!Number.isSafeInteger(value)) return null
+  const { hp, hpMax } = state.vitals
+  const target = clamp(value, 0, hpMax)
+  if (target === hp) return null
+  const change = target > hp ? healHp(state, target - hp) : lowerHp(state, catalog, target)
+  return change && commitHpChange(state, catalog, change, now)
 }
 
 /**

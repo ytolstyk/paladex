@@ -3,10 +3,11 @@ import { hpPercent, LOW_HP_PERCENT } from '@/domain/vitals'
 import { useDismiss } from '@/hooks/useDismiss'
 import { usePlayStore } from '@/state/session'
 
-/** The hit-point block in the banner. Click it to take damage or heal; the number field takes any amount. */
+/** The hit-point block in the banner. Click it to take damage or heal by an amount, or to set the hit points to an exact number. */
 export function HpControl(): React.JSX.Element | null {
   const vitals = usePlayStore((s) => s.play?.vitals)
   const adjustHp = usePlayStore((s) => s.adjustHp)
+  const setHp = usePlayStore((s) => s.setHp)
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -18,11 +19,20 @@ export function HpControl(): React.JSX.Element | null {
   const hpPct = hpPercent(vitals.hp, vitals.hpMax)
   const low = hpPct <= LOW_HP_PERCENT
   const parsed = Number.parseInt(amount, 10)
-  const valid = Number.isFinite(parsed) && parsed > 0
+  const isNumber = Number.isSafeInteger(parsed)
+  const valid = isNumber && parsed > 0
+  const settable = isNumber && parsed >= 0
 
   const apply = (sign: 1 | -1): void => {
     if (!valid) return
     adjustHp(sign * parsed)
+    setAmount('')
+    setOpen(false)
+  }
+
+  const set = (): void => {
+    if (!settable) return
+    setHp(parsed)
     setAmount('')
     setOpen(false)
   }
@@ -51,7 +61,7 @@ export function HpControl(): React.JSX.Element | null {
           <input
             className="field"
             type="number"
-            min={1}
+            min={0}
             inputMode="numeric"
             placeholder="Amount"
             aria-label="Amount"
@@ -65,6 +75,9 @@ export function HpControl(): React.JSX.Element | null {
             </button>
             <button type="button" className="btn" disabled={!valid} onClick={() => apply(1)}>
               Heal
+            </button>
+            <button type="button" className="btn" disabled={!settable} title={`Set hit points to exactly this number (0 to ${vitals.hpMax})`} onClick={set}>
+              Set to
             </button>
           </div>
         </div>

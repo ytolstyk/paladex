@@ -145,6 +145,13 @@ schema, vitest for tests. See README.md for scripts and layout.
 - The list is session only (never saved) and `historyOpen` is `uiStore` view state, closed when settings opens. Persisting the list would
   need a schema change and rollback-only saves; it is not done.
 
+## Typing numbers in directly
+
+- Hit points: the banner popover has Take damage, Heal and **Set to** (the same field; Set to takes 0). `setHp` in `domain/actions.ts` (`Call` kind `hpSet`, `{ value }`, an exact number and never a flip) holds the number to 0 and the maximum.
+  It is a correction, not a blow: lowering leaves temporary hit points alone and asks for no concentration save; 0 still ends concentration and starts the death saves, and going up still clears them. Logged as an ordinary `hp` entry (the change), so no schema change; the cost is that the log and History word a set as "Took N damage" or "Healed N".
+- Pools (Lay On Hands, Hit Dice): the count is a field (`PoolCount` in `ResourcePanel.tsx`), committed on Enter or blur. It is not a new action: the typed number becomes an `adjustCounter` delta from what is left, so it is one undo step and a `counter` log line. Deliberately relative (like the buttons): in "Edit steps" a typed 3 reads "Spent 2" and replays as a spend, unlike `hpSet`.
+- Temporary hit points still have no writer in the UI.
+
 ## Conditions
 
 - `PlayState.conditions` is `ConditionId[]` (`CONDITIONS` in `shared/constants.ts`: the 14 of the 2024 rules, exhaustion excluded because it is a level). The schema reads it entry by

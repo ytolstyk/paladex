@@ -26,6 +26,8 @@ export type Call =
   | { type: 'favorite'; spellId: string; on: boolean }
   | { type: 'counter'; counterId: string; delta: number }
   | { type: 'hp'; delta: number }
+  /** Hit points typed in as a number: exact, held to 0 and the maximum (a correction, not damage or healing). */
+  | { type: 'hpSet'; value: number }
   | { type: 'rest'; kind: RestKind }
   | { type: 'initiative'; value: number | null }
   | { type: 'inspirationHeld'; held: boolean }

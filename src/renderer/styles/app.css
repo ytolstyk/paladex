@@ -1758,6 +1758,31 @@ button {
 .pool .resource__count {
   min-width: 44px;
   text-align: center;
+  white-space: nowrap;
+}
+.count-field {
+  width: 3.2ch;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--gold-dim);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  user-select: text;
+  appearance: textfield;
+}
+.count-field::-webkit-inner-spin-button,
+.count-field::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.count-field:hover {
+  border-bottom-color: var(--gold-bright);
+}
+.count-field:focus {
+  border-bottom-style: solid;
+  border-bottom-color: var(--gold-bright);
 }
 
 .banner button,
@@ -1789,7 +1814,7 @@ button.vital:hover .vital__value {
   z-index: 5;
   display: grid;
   gap: var(--space-2);
-  min-width: 280px;
+  min-width: 340px;
   padding: var(--space-3);
   background: var(--grain), var(--vellum-raised);
   border: 1px solid var(--gold);
@@ -1802,6 +1827,7 @@ button.vital:hover .vital__value {
 }
 .hp-popover__actions .btn {
   flex: 1;
+  white-space: nowrap;
 }
 
 /* A slotted spell after one was already cast this turn: still castable, but flagged */

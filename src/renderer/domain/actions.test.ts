@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyTurn, LOG_CAP } from '@shared/constants'
-import { activateFeature, adjustSlot, castSpell, dropConcentration, startNewTurn, toggleFavorite, togglePrepared, toggleTurnStep } from './actions'
+import { activateFeature, adjustSlot, castSpell, dropConcentration, setHp, startNewTurn, toggleFavorite, togglePrepared, toggleTurnStep } from './actions'
 import { formatLog } from './log'
 import { bless, cure, mistyStep, cappedPool, freshState, guidance, holdPerson, layOnHands, protection, smite, spell, testCatalog, vowOfEnmity } from './testing'
 
@@ -382,5 +382,41 @@ describe('the log of turn steps', () => {
     expect(steps(b).map((e) => e.step)).toEqual(['move', 'reaction'])
     const later = toggleTurnStep(b, 'reaction', 1200 + 60_000).state
     expect(steps(later).map((e) => [e.step, e.on])).toEqual([['move', true], ['reaction', true], ['reaction', false]])
+  })
+})
+
+describe('setHp', () => {
+  const max = state0.vitals.hpMax
+  const withHp = (hp: number, tempHp = 0) => ({ ...state0, vitals: { ...state0.vitals, hp, tempHp } })
+
+  it('sets the number exactly, logs the change and does nothing at the same number', () => {
+    const down = setHp(state0, catalog, 20, 1)!
+    expect(down.state.vitals.hp).toBe(20)
+    expect(down.entry).toMatchObject({ kind: 'hp', amount: 20 - max })
+    expect(down.undo).toEqual({ kind: 'edit', key: 'hp' })
+    expect(setHp(down.state, catalog, 20, 2)).toBeNull()
+    expect(setHp(state0, catalog, max, 1)).toBeNull()
+  })
+
+  it('holds the number to 0 and the maximum, and refuses junk', () => {
+    expect(setHp(state0, catalog, -5, 1)!.state.vitals.hp).toBe(0)
+    expect(setHp(withHp(3), catalog, max + 40, 1)!.state.vitals.hp).toBe(max)
+    expect(setHp(state0, catalog, 1.5, 1)).toBeNull()
+    expect(setHp(state0, catalog, Number.NaN, 1)).toBeNull()
+  })
+
+  it('lowering it leaves temporary hit points alone and gives no concentration save', () => {
+    const result = setHp(withHp(30, 8), catalog, 12, 1)!
+    expect(result.state.vitals).toMatchObject({ hp: 12, tempHp: 8 })
+    expect(result.toast).toBeUndefined()
+  })
+
+  it('setting 0 ends concentration and a number above 0 clears the death saves', () => {
+    const conc = castSpell(state0, catalog, bless.id, undefined, 1)!.state
+    const down = setHp(conc, catalog, 0, 2)!
+    expect(down.state.concentration).toBeNull()
+    expect(down.toast).toContain('concentration on Bless ends')
+    const up = setHp({ ...down.state, deathSaves: { successes: 1, failures: 2 } }, catalog, 5, 3)!
+    expect(up.state.deathSaves).toEqual({ successes: 0, failures: 0 })
   })
 })

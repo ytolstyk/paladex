@@ -36,6 +36,11 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
       return delta === null ? null : { ...call, delta }
     }
   },
+  hpSet: {
+    // Held to the maximum when it runs, so the editor does not offer more than it.
+    editor: (step, catalog) => ({ kind: 'number', label: 'Hit points set to', value: step.call.value, min: 0, max: catalog.character.hpMax }),
+    parse: (call, _text, integer) => (integer === null || integer < 0 || integer > AMOUNT_LIMIT ? null : { ...call, value: integer })
+  },
   counter: {
     editor: (step, catalog) => ({
       kind: 'number',

@@ -65,6 +65,8 @@ export interface PaladexStore {
   adjustCounter(counterId: string, delta: number): void
   /** Damage (negative) or healing (positive). */
   adjustHp(delta: number): void
+  /** Hit points to exactly this number (a correction: no damage rules for temporary hit points or concentration saves). */
+  setHp(value: number): void
   takeRest(rest: RestKind): void
   /** Set this combat's initiative (1 to 25), or clear it with null. */
   setInitiative(value: number | null): void
@@ -225,6 +227,10 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
 
       adjustHp(delta) {
         dispatch({ type: 'hp', delta })
+      },
+
+      setHp(value) {
+        dispatch({ type: 'hpSet', value })
       },
 
       takeRest(rest) {
