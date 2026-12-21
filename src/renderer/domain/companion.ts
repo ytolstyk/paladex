@@ -97,7 +97,7 @@ export interface CompanionView {
 const TIMING: Partial<Record<CastTime, string>> = { bonus: 'Bonus', reaction: 'Reaction', long: 'Long cast' }
 
 /** Housekeeping the table does not need announced: choosing spells, starring them, and the Bard's die size. */
-const QUIET_LOG_KINDS: ReadonlySet<LogEntry['kind']> = new Set(['seed', 'prepare', 'unprepare', 'favorite', 'unfavorite', 'inspiration-die'])
+const QUIET_LOG_KINDS: ReadonlySet<LogEntry['kind']> = new Set(['seed', 'prepare', 'unprepare', 'favorite', 'unfavorite', 'inspiration-die', 'death-save-carry'])
 
 function castGroups(play: PlayState, catalog: Catalog): CastGroup[] {
   const byLevel = new Map<number, CastItem[]>()

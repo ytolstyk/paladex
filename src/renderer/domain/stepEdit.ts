@@ -97,6 +97,8 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   heroicInspiration: null,
   condition: null,
   deathSave: null,
+  rememberedFailures: null,
+  carryDeathFailures: null,
   scoreEffect: null,
   scoreEffectEnd: null,
   scoreBase: null,

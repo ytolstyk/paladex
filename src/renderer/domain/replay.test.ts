@@ -306,6 +306,8 @@ describe('what the code must keep in step with', () => {
       setHeroicInspiration: 'heroicInspiration',
       setCondition: 'condition',
       setDeathSave: 'deathSave',
+      setCarryDeathFailures: 'carryDeathFailures',
+      setRememberedFailures: 'rememberedFailures',
       addScoreEffect: 'scoreEffect',
       endScoreEffect: 'scoreEffectEnd',
       setScoreBase: 'scoreBase',
@@ -318,7 +320,7 @@ describe('what the code must keep in step with', () => {
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, dropConcentration: true,
+      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
       scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())

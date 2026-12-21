@@ -17,6 +17,7 @@ const VITAL_LABELS = { hp: 'Hit points', tempHp: 'Temporary hit points', hpMax: 
 
 const orNone = (value: unknown): string => (value === null || value === undefined ? 'none' : String(value))
 const heldText = (held: boolean): string => (held ? 'held' : 'not held')
+const onText = (on: boolean): string => (on ? 'on' : 'off')
 const timerText = (seconds: number | undefined): string => (seconds === undefined ? 'not running' : `${seconds} s left`)
 
 /** Every key whose value differs between two records, in a stable order. */
@@ -87,8 +88,10 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     describe: (from, to) => describeSetChange('Conditions', from.conditions, to.conditions, conditionName)
   },
   {
-    keys: ['deathSaves'],
+    keys: ['deathSaves', 'carryDeathFailures', 'rememberedFailures'],
     describe: (from, to) => [
+      ...(from.carryDeathFailures === to.carryDeathFailures ? [] : [`Carry death save failures: ${onText(from.carryDeathFailures)} → ${onText(to.carryDeathFailures)}`]),
+      ...(from.rememberedFailures === to.rememberedFailures ? [] : [`Remembered death save failures: ${from.rememberedFailures} → ${to.rememberedFailures}`]),
       ...(from.deathSaves.successes === to.deathSaves.successes ? [] : [`Death save successes: ${from.deathSaves.successes} → ${to.deathSaves.successes}`]),
       ...(from.deathSaves.failures === to.deathSaves.failures ? [] : [`Death save failures: ${from.deathSaves.failures} → ${to.deathSaves.failures}`])
     ]

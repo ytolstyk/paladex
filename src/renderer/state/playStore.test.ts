@@ -301,9 +301,9 @@ describe('death saves', () => {
     expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
   })
 
-  it('ignores a tap while there are hit points, and clears the tally when healing comes', async () => {
+  it('ignores a tap while there are hit points, clears the tally when healing comes and remembers the failures', async () => {
     const { store } = await readyStore({ status: 'empty' })
-    store.getState().markDeathSave('failure', 1)
+    store.getState().markDeathSave('success', 1)
     expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
 
     store.getState().adjustHp(-52)
@@ -311,5 +311,16 @@ describe('death saves', () => {
     expect(store.getState().play?.deathSaves.failures).toBe(1)
     store.getState().adjustHp(5)
     expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 0 })
+    expect(store.getState().play?.rememberedFailures).toBe(1)
+  })
+
+  it('brings the failures of the last fall to the next one only when the switch is on, even if switched on after getting up', async () => {
+    const { store } = await readyStore({ status: 'empty' })
+    store.getState().adjustHp(-52)
+    store.getState().markDeathSave('failure', 1)
+    store.getState().adjustHp(5)
+    store.getState().setCarryDeathFailures(true)
+    store.getState().adjustHp(-5)
+    expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 1 })
   })
 })

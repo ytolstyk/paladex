@@ -98,8 +98,10 @@ The top of the left rail holds two things you carry from the table into your own
 
 - **Death saves.** At 0 hit points a panel opens at the top of the rail with three success pips and three failure pips. You roll at the table and tap the result in (a tap marks up to that pip; tapping the last
   marked one takes it back). A natural 1 is two failures; a natural 20 has its own button, which brings you back with 1 hit point. Some of it happens on its own, as the rules say: damage at 0 hit points marks a
-  failure (the toast reminds you a critical hit is two), damage past 0 that is at least your maximum hit points kills outright, and healing or a long rest clears the marks. Three successes read Stable, three
+  failure (the toast reminds you a critical hit is two), damage past 0 that is at least your maximum hit points kills outright, and healing or a long rest ends the rolls. Three successes read Stable, three
   failures Dead. Every mark is logged and undoable, and the companion screen shows the tally.
+  For tables where failures linger, tick **Failures carry over to the next fall**: the next time you go down you start with the last fall's failures (successes never carry).
+  After you get up, a small "Carried failures" panel in the rail lets you correct them or tick the box late. A long rest forgets them, and so does coming back from death.
 
 ## Recently cast, history and spell timers
 

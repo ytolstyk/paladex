@@ -3,7 +3,7 @@ import { AttacksPage } from './components/AttacksPage'
 import { Backdrop } from './components/Backdrop'
 import { ConditionsPanel } from './components/ConditionsPanel'
 import { FilterBar } from './components/FilterBar'
-import { DeathSavesPanel } from './components/DeathSavesPanel'
+import { CarriedSavesPanel, DeathSavesPanel } from './components/DeathSavesPanel'
 import { DetailDrawer } from './components/DetailDrawer'
 import { DiceTray } from './components/DiceTray'
 import { Footer } from './components/Footer'
@@ -72,6 +72,7 @@ export function App(): React.JSX.Element {
             <TimerPanel />
             <TurnPanel />
             <ConditionsPanel />
+            <CarriedSavesPanel />
             <ResourcePanel />
           </aside>
           <main className="stage">

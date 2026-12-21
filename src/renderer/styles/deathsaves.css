@@ -140,6 +140,10 @@
 .save-pip {
   cursor: pointer;
 }
+.save-pip:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 .save-pip::before,
 .cp-save-pip::before {
   content: attr(data-numeral);
@@ -151,7 +155,7 @@
   border-radius: 50%;
   letter-spacing: 0.04em;
 }
-.save-pip:hover:not([aria-pressed='true'])::before {
+.save-pip:hover:not([aria-pressed='true'], :disabled)::before {
   border-color: var(--seal-lit);
   color: var(--seal-lit);
 }
@@ -196,6 +200,20 @@
 .deathsaves__rise {
   width: 100%;
   margin-top: var(--space-3);
+}
+/* The ledger row, this switch and the small print are shared with the quiet `.deathcarry` panel shown above 0 hit points. */
+.deathsaves__carry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--bone);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+.deathsaves__carry input {
+  flex: none;
+  accent-color: var(--gules-lit);
 }
 
 @keyframes stamp-down {

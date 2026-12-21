@@ -25,6 +25,8 @@ export const selectHeroicInspiration = (s: PaladexStore): boolean => s.play?.her
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS
 /** The same object until the tallies themselves change. */
 export const selectDeathSaves = (s: PaladexStore): PlayState['deathSaves'] => s.play?.deathSaves ?? NO_SAVES
+export const selectRememberedFailures = (s: PaladexStore): number => s.play?.rememberedFailures ?? 0
+export const selectCarryDeathFailures = (s: PaladexStore): boolean => s.play?.carryDeathFailures ?? false
 /** How many blood and scratch marks the window carries (`domain/wounds.ts`): a number, so the layer redraws only when a mark joins or leaves. */
 export const selectWoundCount = (s: PaladexStore): number => (s.play ? woundCount(s.play.vitals.hp, s.play.vitals.hpMax) : 0)
 /** Hit points, or null before the sheet loads; a number so the selector is cheap to compare. */

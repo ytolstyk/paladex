@@ -21,7 +21,9 @@ export const undoKey = {
   /** A mis-tap on a condition chip and its correction are one history step; two different conditions never merge. */
   condition: (id: ConditionId): string => `condition:${id}`,
   /** A mis-tap on a death save pip and its correction are one history step; successes and failures never merge. */
-  deathSave: (save: DeathSaveKind): string => `death-save:${save}`
+  deathSave: (save: DeathSaveKind): string => `death-save:${save}`,
+  deathSaveCarry: 'death-save-carry',
+  rememberedFailures: 'remembered-failures'
 }
 
 export interface UndoEntry {

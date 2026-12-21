@@ -143,6 +143,7 @@ export const LOG_KINDS = [
   'timer-end',
   'condition',
   'death-save',
+  'death-save-carry',
   'score'
 ] as const
 
@@ -151,6 +152,9 @@ export const DEATH_SAVE_KINDS = ['success', 'failure'] as const
 export type DeathSaveKind = (typeof DEATH_SAVE_KINDS)[number]
 /** Three of either ends it: three successes make the character stable, three failures kill them. */
 export const DEATH_SAVE_LIMIT = 3
+
+/** How many failures can be remembered from a fall: one short of death. */
+export const REMEMBERED_FAILURES_LIMIT = DEATH_SAVE_LIMIT - 1
 
 /** How many of each are marked. Only meaningful at 0 hit points: any hit point above that clears both. */
 export interface DeathSaves {

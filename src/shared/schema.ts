@@ -6,6 +6,7 @@ import {
   DEATH_SAVE_LIMIT,
   DEFAULT_INSPIRATION_DIE,
   emptyDeathSaves,
+  REMEMBERED_FAILURES_LIMIT,
   emptyScoreChanges,
   emptyTurn,
   INITIATIVE_MAX,
@@ -185,6 +186,10 @@ export const PlayStateSchema = z.object({
     // Not an object at all (null, text): the same as none, never a reason to refuse the save.
     .catch(() => emptyDeathSaves())
     .default(() => emptyDeathSaves()),
+  /** Whether the failures of the last fall count again at the next one (a table ruling the player switches on). */
+  carryDeathFailures: z.boolean().catch(false).default(false),
+  /** The failures of the last fall that had any, kept until a long rest whether or not they carry over. */
+  rememberedFailures: z.number().int().min(0).max(REMEMBERED_FAILURES_LIMIT).catch(0).default(0),
   /** What the player has changed about the ability scores (curses, items, a corrected base). See `domain/scores.ts`. */
   scoreChanges: ScoreChangesSchema,
   /**

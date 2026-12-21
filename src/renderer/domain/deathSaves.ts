@@ -1,11 +1,16 @@
-import { DEATH_SAVE_LIMIT, emptyDeathSaves, type DeathSaveKind, type DeathSaves } from '@shared/constants'
+import { DEATH_SAVE_LIMIT, emptyDeathSaves, REMEMBERED_FAILURES_LIMIT, type DeathSaveKind, type DeathSaves } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
+import { plural } from './describe'
 
 /**
  * Death saving throws (2024 rules). Pure and React-free: the tracker, the companion and `adjustHp` all read these.
  *
  * What is modelled: the two tallies, the damage rules that move them by themselves (damage at 0 hit points is a failure, damage
- * that is at least the hit point maximum past 0 is instant death) and clearing them when hit points come back. What is not: the
+ * that is at least the hit point maximum past 0 is instant death), clearing them when hit points come back, and one table ruling
+ * on top of the rules: the failures of one fall counting again at the next (`PlayState.carryDeathFailures`). The tally only exists
+ * at 0 hit points. What outlives it is `PlayState.rememberedFailures`: written whenever a failure is marked or taken back (not when
+ * becoming stable resets the tally), forgotten on a long rest or a death, and read only when a new tally starts and the switch is on
+ * (`carriedFailures`). So switching it on after getting up loses nothing; switching it on during a fall does not add to that fall's tally. What is not: the
  * roll itself (the player rolls at the table and marks the result) and Unconscious (a condition, set by hand like the rest).
  */
 
@@ -33,6 +38,14 @@ export const tallyOf = (saves: DeathSaves, kind: DeathSaveKind): number => (kind
 export const withTally = (saves: DeathSaves, kind: DeathSaveKind, count: number): DeathSaves =>
   kind === 'success' ? { ...saves, successes: count } : { ...saves, failures: count }
 
+/** The memory of a tally's failures. A death takes everything with it, so a revived character starts clean. */
+export const toRemember = (failures: number): number => (failures <= REMEMBERED_FAILURES_LIMIT ? failures : 0)
+
+/** The failures a new tally starts with: the remembered ones when they carry over, else none. */
+export const carriedFailures = (state: PlayState): number => (state.carryDeathFailures ? state.rememberedFailures : 0)
+
+export const failuresText = (count: number): string => plural(count, 'death save failure', 'death save failures')
+
 /**
  * The one place that keeps "marks exist only at 0 hit points" true, like `settleTimers` for timers: every writer of hit points ends with it,
  * and so does `reconcile`. Returns the same state when there is nothing to clear.
@@ -43,7 +56,7 @@ export function settleDeathSaves(state: PlayState): PlayState {
 
 /**
  * Marking a tally can end it. Becoming stable resets both tallies in the rules, so the failures go and the three successes stay as the sign of it
- * (the panel reads "Stable", and a hit afterwards starts the failures again from none).
+ * (the panel reads "Stable", and a hit afterwards starts the failures again). The memory of them is not touched.
  */
 export function afterMark(saves: DeathSaves): DeathSaves {
   return deathStatus(0, saves) === 'stable' && saves.failures > 0 ? { ...saves, failures: 0 } : saves
@@ -60,7 +73,7 @@ export function countAfterPip(saves: DeathSaves, kind: DeathSaveKind, pip: numbe
 }
 
 /**
- * What a blow did to the tally. `down`: it took the character from above 0 to 0 and a fresh tally starts. `dead`: instant death. `failure`: it
+ * What a blow did to the tally. `down`: it took the character from above 0 to 0 and a tally starts (with the failures carried over, if any). `dead`: instant death. `failure`: it
  * landed at 0 and marked one. `none`: nothing moved (soaked, survived, or already dead). `note` is what the table should be told, if anything.
  */
 export interface DamageOutcome {
@@ -76,11 +89,12 @@ export interface DamageOutcome {
  * - Nothing gets through, or the character survives it with hit points left: nothing changes.
  * - Already dead: nothing more to lose.
  * - Past 0 by at least the hit point maximum: dead outright, whatever the tally said ("Instant Death").
- * - Down to 0 from above it: a fresh tally.
+ * - Down to 0 from above it: a new tally, starting with the `carried` failures (`carriedFailures`).
  * - Any damage at 0: one failure (the rules make a critical hit two, which only the player knows: they mark the second by hand). A stable
- *   character who is hit stops being stable, so their successes go too (both tallies reset when a character becomes stable, so a hit starts the failures again from none).
+ *   character who is hit stops being stable, so their successes go too (both tallies reset when a character becomes stable, so a hit starts the
+ *   failures again from none, or from the carried ones).
  */
-export function damageOutcome(hp: number, hpMax: number, damageToHp: number, saves: DeathSaves): DamageOutcome {
+export function damageOutcome(hp: number, hpMax: number, damageToHp: number, saves: DeathSaves, carried: number): DamageOutcome {
   const unchanged: DamageOutcome = { kind: 'none', saves, note: null }
   if (damageToHp <= 0 || hp > damageToHp) return unchanged
   const before = deathStatus(hp, saves)
@@ -88,9 +102,10 @@ export function damageOutcome(hp: number, hpMax: number, damageToHp: number, sav
   if (damageToHp - hp >= hpMax) {
     return { kind: 'dead', saves: { successes: 0, failures: DEATH_SAVE_LIMIT }, note: 'Massive damage: dead outright' }
   }
-  if (hp > 0) return { kind: 'down', saves: emptyDeathSaves(), note: null }
+  if (hp > 0) return { kind: 'down', saves: { successes: 0, failures: carried }, note: null }
   const wasStable = before === 'stable'
-  const next: DeathSaves = { successes: wasStable ? 0 : saves.successes, failures: (wasStable ? 0 : saves.failures) + 1 }
+  const priorFailures = wasStable ? carried : saves.failures
+  const next: DeathSaves = { successes: wasStable ? 0 : saves.successes, failures: priorFailures + 1 }
   const note = endingToast(before, deathStatus(0, next)) ?? `Damage at 0 hit points is a death save failure (${next.failures} of ${DEATH_SAVE_LIMIT}); a critical hit counts as two, so mark the second`
   return { kind: 'failure', saves: next, note }
 }

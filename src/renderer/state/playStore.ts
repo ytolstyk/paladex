@@ -86,6 +86,9 @@ export interface PaladexStore {
   toggleCondition(id: ConditionId): void
   /** Tap pip `pip` (1 to 3) of the successes or failures row: marks up to it, or takes the last marked one back. Only at 0 hit points. */
   markDeathSave(save: DeathSaveKind, pip: number): void
+  /** The same tap on the failures remembered from the last fall, while above 0 hit points. */
+  markRememberedFailure(pip: number): void
+  setCarryDeathFailures(on: boolean): void
   dropConcentration(): void
   /** Put a temporary effect on an ability score. False when it was refused (a value out of range, or too many effects). */
   addScoreEffect(effect: Omit<ScoreEffect, 'id'>): boolean
@@ -276,6 +279,15 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       markDeathSave(save, pip) {
         const play = current()
         if (play) dispatch(callFor.deathSave(play, save, pip))
+      },
+
+      markRememberedFailure(pip) {
+        const play = current()
+        if (play) dispatch(callFor.rememberedFailures(play, pip))
+      },
+
+      setCarryDeathFailures(on) {
+        dispatch({ type: 'carryDeathFailures', on })
       },
 
       dropConcentration() {

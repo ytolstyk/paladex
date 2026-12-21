@@ -63,6 +63,21 @@ describe('play state schema', () => {
     }
   })
 
+  it('reads the carry-over switch as off unless it is true', () => {
+    for (const [value, expected] of [[undefined, false], ['yes', false], [true, true]] as const) {
+      const parsed = parsePlayState({ ...oldSave, carryDeathFailures: value })
+      expect(parsed.ok && parsed.state.carryDeathFailures, String(value)).toBe(expected)
+    }
+    expect(parsePlayState({ ...oldSave, log: [{ t: 1, kind: 'death-save-carry', on: true }] }).ok).toBe(true)
+  })
+
+  it('reads remembered failures that are not 0 to 2 as none, without losing the save', () => {
+    for (const [value, expected] of [[undefined, 0], [2, 2], [3, 0], [-1, 0], ['x', 0]] as const) {
+      const parsed = parsePlayState({ ...oldSave, rememberedFailures: value })
+      expect(parsed.ok && parsed.state.rememberedFailures, String(value)).toBe(expected)
+    }
+  })
+
   it('reads a death-save log entry, and refuses a tally it does not know', () => {
     const entry = { t: 1, kind: 'death-save', save: 'failure', on: true, amount: 2 }
     expect(parsePlayState({ ...oldSave, log: [entry] }).ok).toBe(true)

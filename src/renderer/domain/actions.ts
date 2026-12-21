@@ -3,7 +3,7 @@ import type { LogEntry, PlayState } from '@shared/schema'
 import type { Payment, Spell } from '@shared/types'
 import type { Catalog } from './catalog'
 import { availableCosts, featureSpendCap, samePayment } from './cost'
-import { damageOutcome, isClearSaves, settleDeathSaves } from './deathSaves'
+import { carriedFailures, damageOutcome, failuresText, isClearSaves, settleDeathSaves, toRemember } from './deathSaves'
 import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
 import { scoredCharacter } from './scores'
@@ -248,10 +248,25 @@ interface HpChange {
   vitals: PlayState['vitals']
   concentration: string | null
   deathSaves: PlayState['deathSaves']
+  rememberedFailures: number
   /** Sentences for the toast, in order. */
   notes: string[]
   /** The log amount: healing is what was restored, damage is the blow as entered. */
   logged: number
+}
+
+/** What the table hears when a character gets back up. Null when there is nothing to say. */
+function gettingUpNote(state: PlayState): string | null {
+  const { rememberedFailures: failures, carryDeathFailures: carry } = state
+  if (failures === 0) return isClearSaves(state.deathSaves) ? null : 'Back above 0 hit points: death saves cleared'
+  const fate = carry ? 'will carry over' : 'noted, not carried over unless you tick the box'
+  return `Back above 0 hit points: ${failuresText(failures)} ${fate}`
+}
+
+/** What the table hears when a character goes down, with whatever they bring from the last fall. */
+function goingDownNote(endsConcentration: boolean, carried: number): string {
+  const begin = endsConcentration ? 'Death saves begin' : 'Down to 0 hit points: death saves begin'
+  return carried > 0 ? `${begin}, ${failuresText(carried)} carried over` : begin
 }
 
 /** Healing, capped at the maximum. Any hit point above 0 clears the death saves. Null at full health. */
@@ -259,12 +274,13 @@ function healHp(state: PlayState, heal: number): HpChange | null {
   const { hp, hpMax } = state.vitals
   const healed = Math.min(hpMax, hp + heal)
   if (healed === hp) return null
-  const clearing = !isClearSaves(state.deathSaves)
+  const note = hp === 0 ? gettingUpNote(state) : null
   return {
     vitals: { ...state.vitals, hp: healed },
     concentration: state.concentration,
     deathSaves: state.deathSaves, // `settleDeathSaves` clears it, now there are hit points
-    notes: clearing ? ['Back above 0 hit points: death saves cleared'] : [],
+    rememberedFailures: state.rememberedFailures,
+    notes: note ? [note] : [],
     logged: healed - hp
   }
 }
@@ -278,7 +294,8 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
   const absorbed = Math.min(tempHp, damage)
   const damageToHp = damage - absorbed
   const hpAfter = Math.max(0, hp - damageToHp)
-  const outcome = damageOutcome(hp, hpMax, damageToHp, state.deathSaves)
+  const carried = carriedFailures(state)
+  const outcome = damageOutcome(hp, hpMax, damageToHp, state.deathSaves, carried)
   if (hpAfter === hp && absorbed === 0 && sameValue(outcome.saves, state.deathSaves)) return null
 
   const notes: string[] = []
@@ -292,13 +309,15 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
       notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`)
     }
   }
-  if (outcome.kind === 'down') notes.push(endsConcentration ? 'Death saves begin' : 'Down to 0 hit points: death saves begin')
+  if (outcome.kind === 'down') notes.push(goingDownNote(endsConcentration, carried))
   if (outcome.note) notes.push(outcome.note)
 
   return {
     vitals: { ...state.vitals, hp: hpAfter, tempHp: tempHp - absorbed },
     concentration: endsConcentration ? null : state.concentration,
     deathSaves: outcome.saves,
+    // A blow that marked (or killed) is remembered; starting a tally is not, so a fall with the switch off forgets nothing.
+    rememberedFailures: outcome.kind === 'failure' || outcome.kind === 'dead' ? toRemember(outcome.saves.failures) : state.rememberedFailures,
     notes,
     logged: -damage
   }
@@ -306,10 +325,10 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
 
 /** The one end of every hit point writer: settle the death saves and timers, log the change, make it one (coalescing) undo step. */
 function commitHpChange(state: PlayState, catalog: Catalog, change: HpChange, now: number): ActionResult {
-  const { vitals, concentration, deathSaves, notes, logged } = change
+  const { vitals, concentration, deathSaves, rememberedFailures, notes, logged } = change
   const entry: LogEntry = { t: now, kind: 'hp', amount: logged }
   return {
-    state: appendLog(settleTimers(settleDeathSaves({ ...state, vitals, concentration, deathSaves }), catalog), entry),
+    state: appendLog(settleTimers(settleDeathSaves({ ...state, vitals, concentration, deathSaves, rememberedFailures }), catalog), entry),
     undo: { kind: 'edit', key: undoKey.hp },
     entry,
     ...(notes.length > 0 ? { toast: notes.join('. ') } : {})
@@ -321,11 +340,13 @@ function lowerHp(state: PlayState, catalog: Catalog, target: number): HpChange {
   const endsConcentration = state.concentration !== null && target === 0
   const notes: string[] = []
   if (endsConcentration && state.concentration) notes.push(`Down to 0 hit points: concentration on ${catalog.nameOf(state.concentration)} ends`)
-  if (target === 0) notes.push(endsConcentration ? 'Death saves begin' : 'Down to 0 hit points: death saves begin')
+  const carried = carriedFailures(state)
+  if (target === 0) notes.push(goingDownNote(endsConcentration, carried))
   return {
     vitals: { ...state.vitals, hp: target },
     concentration: endsConcentration ? null : state.concentration,
-    deathSaves: state.deathSaves,
+    deathSaves: target === 0 ? { successes: 0, failures: carried } : state.deathSaves,
+    rememberedFailures: state.rememberedFailures,
     notes,
     logged: target - state.vitals.hp
   }
@@ -359,7 +380,7 @@ export function setHp(state: PlayState, catalog: Catalog, value: number, now: nu
 }
 
 /**
- * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points (and with them death saves), concentration and the turn.
+ * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn.
  * Either rest is at least an hour, which is as long as Bardic Inspiration lasts, so a held die is gone after one.
  */
 export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number): ActionResult {
@@ -376,6 +397,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
           slotsUsed: {},
           concentration: null,
           turn: emptyTurn(),
+          rememberedFailures: 0,
           vitals: { ...settled.vitals, hp: settled.vitals.hpMax, tempHp: 0 }
         }
       : settled
@@ -386,6 +408,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const notes = [
     restToast,
     state.inspiration.held ? 'Bardic Inspiration has run out' : '',
+    rest === 'long' && state.rememberedFailures > 0 ? 'Death save failures cleared' : '',
     endedText([...expired.map(effectText), ...ended.map((id) => catalog.nameOf(id))]),
     stillOn.length > 0 ? `Still on you: ${stillOn.map(effectText).join(', ')}` : ''
   ]

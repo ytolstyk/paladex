@@ -36,6 +36,8 @@ export type Call =
   | { type: 'condition'; id: ConditionId; on: boolean }
   /** A change to one tally, like `hp` and `counter` (clamped to the tally), so removing an earlier step in a replay leaves the later ones counting from what is then marked. */
   | { type: 'deathSave'; save: DeathSaveKind; delta: number }
+  | { type: 'rememberedFailures'; delta: number }
+  | { type: 'carryDeathFailures'; on: boolean }
   /** Carries the whole effect, id included, so a replay adds the same one. */
   | { type: 'scoreEffect'; effect: ScoreEffect }
   | { type: 'scoreEffectEnd'; id: string }

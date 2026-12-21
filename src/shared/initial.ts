@@ -30,6 +30,8 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     heroicInspiration: false,
     conditions: [],
     deathSaves: emptyDeathSaves(),
+    carryDeathFailures: false,
+    rememberedFailures: 0,
     scoreChanges: emptyScoreChanges(),
     timers: [],
     log: [{ t: now, kind: 'seed' }]

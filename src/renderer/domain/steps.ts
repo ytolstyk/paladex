@@ -37,6 +37,8 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   heroicInspiration: (state, _catalog, call, t) => table.setHeroicInspiration(state, call.held, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
   deathSave: (state, _catalog, call, t) => table.setDeathSave(state, call.save, call.delta, t),
+  rememberedFailures: (state, _catalog, call, t) => table.setRememberedFailures(state, call.delta, t),
+  carryDeathFailures: (state, _catalog, call, t) => table.setCarryDeathFailures(state, call.on, t),
   scoreEffect: (state, catalog, call, t) => scoring.addScoreEffect(state, catalog, call.effect, t),
   scoreEffectEnd: (state, catalog, call, t) => scoring.endScoreEffect(state, catalog, call.id, t),
   scoreBase: (state, catalog, call, t) => scoring.setScoreBase(state, catalog, call.ability, call.value, t),
@@ -72,6 +74,8 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   heroicInspiration: 'no-longer-needed',
   condition: 'no-longer-needed',
   deathSave: 'no-longer-needed',
+  rememberedFailures: 'no-longer-needed',
+  carryDeathFailures: 'no-longer-needed',
   scoreEffect: 'no-longer-possible',
   scoreEffectEnd: 'no-longer-needed',
   scoreBase: 'no-longer-needed',
@@ -92,6 +96,11 @@ export const callFor = {
   condition: (play: PlayState, id: ConditionId): Call => ({ type: 'condition', id, on: !play.conditions.includes(id) }),
   /** A tap on pip `pip` (1 to 3) of one row: marks up to it, or takes the last marked one back. */
   deathSave: (play: PlayState, save: DeathSaveKind, pip: number): Call => ({ type: 'deathSave', save, delta: countAfterPip(play.deathSaves, save, pip) - tallyOf(play.deathSaves, save) }),
+  /** The same tap on the failures remembered from the last fall, above 0 hit points. */
+  rememberedFailures: (play: PlayState, pip: number): Call => ({
+    type: 'rememberedFailures',
+    delta: countAfterPip({ successes: 0, failures: play.rememberedFailures }, 'failure', pip) - play.rememberedFailures
+  }),
   dropConcentration: (play: PlayState): Call | null => (play.concentration ? { type: 'dropConcentration', spellId: play.concentration } : null),
   /**
    * A cast runs with the payment the card showed (strict, so a refused cast looks like one). Only a payment the player picked is

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { emptyDeathSaves } from '@shared/constants'
-import { adjustHp, takeRest } from './actions'
+import { adjustHp, setHp, takeRest } from './actions'
 import { replay, stepsOf } from './replay'
 import { DEATH_SAVE_LIMIT } from '@shared/constants'
 import { PIP_NUMERALS, afterMark, countAfterPip, damageOutcome, deathStatus, endingToast, settleDeathSaves } from './deathSaves'
 import { formatLog } from './log'
 import { callFor, runCall } from './steps'
-import { setDeathSave } from './tableActions'
+import { setCarryDeathFailures, setDeathSave, setRememberedFailures } from './tableActions'
 import { bless, freshState, runSession, testCatalog } from './testing'
 
 const catalog = testCatalog()
@@ -42,39 +42,39 @@ describe('countAfterPip', () => {
 
 describe('damageOutcome', () => {
   it('does nothing for damage that temporary hit points took, or that leaves hit points', () => {
-    expect(damageOutcome(10, 52, 0, saves(0, 0))).toMatchObject({ note: null, kind: 'none' })
-    expect(damageOutcome(10, 52, 9, saves(0, 0))).toMatchObject({ note: null, kind: 'none' })
-    expect(damageOutcome(0, 52, 0, saves(1, 1)).saves).toEqual(saves(1, 1))
+    expect(damageOutcome(10, 52, 0, saves(0, 0), 0)).toMatchObject({ note: null, kind: 'none' })
+    expect(damageOutcome(10, 52, 9, saves(0, 0), 0)).toMatchObject({ note: null, kind: 'none' })
+    expect(damageOutcome(0, 52, 0, saves(1, 1), 0).saves).toEqual(saves(1, 1))
   })
 
   it('starts a fresh tally when a blow takes the character down', () => {
-    const outcome = damageOutcome(10, 52, 10, saves(2, 1)) // the stale marks of an earlier fall are not carried over
+    const outcome = damageOutcome(10, 52, 10, saves(2, 1), 0) // the stale marks of an earlier fall are not carried over
     expect(outcome).toMatchObject({ saves: saves(0, 0), kind: 'down' })
-    expect(damageOutcome(10, 52, 61, saves(0, 0))).toMatchObject({ saves: saves(0, 0), kind: 'down' }) // 51 over: one short of dying outright
+    expect(damageOutcome(10, 52, 61, saves(0, 0), 0)).toMatchObject({ saves: saves(0, 0), kind: 'down' }) // 51 over: one short of dying outright
   })
 
   it('kills outright when the damage left over after reaching 0 is at least the maximum', () => {
-    expect(damageOutcome(10, 52, 62, saves(0, 0))).toMatchObject({ saves: saves(0, 3), note: 'Massive damage: dead outright', kind: 'dead' })
-    expect(damageOutcome(0, 52, 52, saves(1, 0)).saves).toEqual(saves(0, 3))
-    expect(damageOutcome(0, 52, 51, saves(1, 0)).saves).toEqual(saves(1, 1)) // one short of it is an ordinary failure
+    expect(damageOutcome(10, 52, 62, saves(0, 0), 0)).toMatchObject({ saves: saves(0, 3), note: 'Massive damage: dead outright', kind: 'dead' })
+    expect(damageOutcome(0, 52, 52, saves(1, 0), 0).saves).toEqual(saves(0, 3))
+    expect(damageOutcome(0, 52, 51, saves(1, 0), 0).saves).toEqual(saves(1, 1)) // one short of it is an ordinary failure
   })
 
   it('marks one failure for damage at 0, and says a critical hit is two', () => {
-    const outcome = damageOutcome(0, 52, 4, saves(1, 0))
+    const outcome = damageOutcome(0, 52, 4, saves(1, 0), 0)
     expect(outcome.saves).toEqual(saves(1, 1))
     expect(outcome.note).toContain('critical hit')
   })
 
   it('makes a stable character start again, with the failure, and never from the failures it had before it was stable', () => {
-    expect(damageOutcome(0, 52, 3, saves(3, 0)).saves).toEqual(saves(0, 1))
-    expect(damageOutcome(0, 52, 3, saves(3, 2)).saves).toEqual(saves(0, 1))
+    expect(damageOutcome(0, 52, 3, saves(3, 0), 0).saves).toEqual(saves(0, 1))
+    expect(damageOutcome(0, 52, 3, saves(3, 2), 0).saves).toEqual(saves(0, 1))
   })
 
   it('kills on the third failure, and leaves the dead alone', () => {
-    const third = damageOutcome(0, 52, 3, saves(0, 2))
+    const third = damageOutcome(0, 52, 3, saves(0, 2), 0)
     expect(third.saves).toEqual(saves(0, 3))
     expect(third.note).toContain('dies')
-    expect(damageOutcome(0, 52, 3, saves(0, 3))).toMatchObject({ saves: saves(0, 3), note: null })
+    expect(damageOutcome(0, 52, 3, saves(0, 3), 0)).toMatchObject({ saves: saves(0, 3), note: null })
   })
 })
 
@@ -227,5 +227,110 @@ describe('PIP_NUMERALS', () => {
   it('has one numeral for every seal in a row, all different', () => {
     expect(PIP_NUMERALS).toHaveLength(DEATH_SAVE_LIMIT)
     expect(new Set(PIP_NUMERALS).size).toBe(DEATH_SAVE_LIMIT)
+  })
+})
+
+describe('failures carried over to the next fall', () => {
+  const up = (rememberedFailures: number, carry: boolean) => ({ ...fresh, rememberedFailures, carryDeathFailures: carry })
+  const down = (successes: number, failures: number, carry: boolean) => ({ ...withSaves(successes, failures), rememberedFailures: failures, carryDeathFailures: carry })
+  const falls = [(s: typeof fresh) => adjustHp(s, catalog, -52, 1)!, (s: typeof fresh) => setHp(s, catalog, 0, 1)!]
+
+  it('remembers a failure however it is marked, and forgets it when it is taken back', () => {
+    expect(setDeathSave(atZero, 'failure', 2, 1)!.state.rememberedFailures).toBe(2)
+    expect(setDeathSave(down(0, 1, false), 'failure', -1, 1)!.state.rememberedFailures).toBe(0)
+    expect(adjustHp(atZero, catalog, -3, 1)!.state.rememberedFailures).toBe(1)
+    expect(setDeathSave({ ...atZero, rememberedFailures: 2 }, 'success', 1, 1)!.state.rememberedFailures).toBe(2)
+  })
+
+  it('clears the tally on getting up, keeps the memory and says what will happen to it', () => {
+    for (const carry of [false, true]) {
+      const healed = adjustHp(down(2, 1, carry), catalog, 1, 1)!
+      expect(healed.state.deathSaves).toEqual(saves(0, 0))
+      expect(healed.state.rememberedFailures).toBe(1)
+      expect(healed.toast).toContain(carry ? '1 death save failure will carry over' : 'not carried over unless you tick the box')
+    }
+    expect(adjustHp({ ...up(2, true), vitals: { ...fresh.vitals, hp: 30 } }, catalog, 5, 1)!.toast).toBeUndefined() // said once, on getting up
+  })
+
+  it('starts the next fall with them only when the switch is on, by damage and by setting hit points to 0', () => {
+    for (const fall of falls) {
+      const carried = fall(up(2, true))
+      expect(carried.state.deathSaves).toEqual(saves(0, 2))
+      expect(carried.toast).toContain('2 death save failures carried over')
+      const clean = fall(up(2, false))
+      expect(clean.state.deathSaves).toEqual(saves(0, 0))
+      expect(clean.state.rememberedFailures).toBe(2) // a fall with the switch off forgets nothing
+      expect(clean.toast).not.toContain('carried over')
+    }
+  })
+
+  it('starts clean after a death, even with the switch on', () => {
+    for (const dead of [setDeathSave(down(0, 2, true), 'failure', 1, 1)!, adjustHp(down(0, 1, true), catalog, -52, 1)!]) {
+      expect(dead.state.rememberedFailures).toBe(0)
+      expect(adjustHp(dead.state, catalog, 1, 1)!.toast).toBe('Back above 0 hit points: death saves cleared')
+    }
+  })
+
+  it('is forgotten after a long rest, up or down, and kept through a short one', () => {
+    for (const state of [up(2, true), down(0, 2, true)]) {
+      const rested = takeRest(state, catalog, 'long', 1)
+      expect(rested.state.rememberedFailures).toBe(0)
+      expect(rested.state.carryDeathFailures).toBe(true)
+      expect(rested.toast).toContain('Death save failures cleared')
+    }
+    expect(takeRest(up(2, true), catalog, 'short', 1).state.rememberedFailures).toBe(2)
+  })
+
+  it('keeps the memory through becoming stable, so ticking the box afterwards loses nothing', () => {
+    const stable = setDeathSave(down(2, 1, false), 'success', 1, 1)!.state
+    expect(stable.deathSaves).toEqual(saves(3, 0))
+    expect(stable.rememberedFailures).toBe(1)
+    const ticked = setCarryDeathFailures(stable, true, 2)!.state
+    expect(adjustHp(ticked, catalog, -3, 3)!.state.deathSaves).toEqual(saves(0, 2)) // a hit while stable starts from them
+    expect(adjustHp(stable, catalog, -3, 3)!.state.deathSaves).toEqual(saves(0, 1))
+    expect(damageOutcome(0, 52, 3, saves(3, 0), 2)).toMatchObject({ saves: saves(0, 3), note: 'Three failures: the character dies' })
+  })
+
+  it('lets the memory be corrected while up only, never to a full row', () => {
+    expect(setRememberedFailures(up(1, false), -1, 1)!.state.rememberedFailures).toBe(0)
+    expect(setRememberedFailures(up(1, false), 9, 1)!.state.rememberedFailures).toBe(2)
+    expect(setRememberedFailures(up(2, false), 1, 1)).toBeNull()
+    expect(setRememberedFailures(down(0, 1, false), 1, 1)).toBeNull()
+    expect(callFor.rememberedFailures(up(1, false), 1)).toEqual({ type: 'rememberedFailures', delta: -1 })
+  })
+
+  it('cannot move a mark between a roll and a memory when the history is corrected', () => {
+    const fall = runSession(catalog, [
+      { call: { type: 'hp', delta: -52 }, t: 10_000 },
+      { call: { type: 'deathSave', save: 'failure', delta: 1 }, t: 20_000 }
+    ])
+    expect(replay(fall.stack, catalog, { kind: 'remove', stepId: fall.steps[0]!.id })?.state.rememberedFailures).toBe(0)
+
+    const corrected = runSession(catalog, [
+      { call: { type: 'hp', delta: -52 }, t: 10_000 },
+      { call: { type: 'hp', delta: 5 }, t: 20_000 },
+      { call: { type: 'rememberedFailures', delta: 1 }, t: 30_000 }
+    ])
+    expect(replay(corrected.stack, catalog, { kind: 'remove', stepId: corrected.steps[1]!.id })?.state.deathSaves).toEqual(saves(0, 0))
+  })
+
+  it('follows the switch when the history is corrected', () => {
+    const session = runSession(catalog, [
+      { call: { type: 'hp', delta: -52 }, t: 10_000 },
+      { call: { type: 'deathSave', save: 'failure', delta: 1 }, t: 20_000 },
+      { call: { type: 'hp', delta: 5 }, t: 30_000 },
+      { call: { type: 'carryDeathFailures', on: true }, t: 40_000 },
+      { call: { type: 'hp', delta: -5 }, t: 50_000 }
+    ])
+    expect(session.play.deathSaves).toEqual(saves(0, 1))
+    expect(replay(session.stack, catalog, { kind: 'remove', stepId: session.steps[3]!.id })?.state.deathSaves).toEqual(saves(0, 0))
+  })
+
+  it('flips the switch without touching the marks or the memory, and says so in the log', () => {
+    const on = setCarryDeathFailures(up(2, false), true, 5)!
+    expect(on.state.rememberedFailures).toBe(2)
+    expect(on.undo).toEqual({ kind: 'edit', key: 'death-save-carry' })
+    expect(formatLog(on.entry, String, String)).toBe('Death save failures will carry over')
+    expect(setCarryDeathFailures(on.state, true, 6)).toBeNull()
   })
 })

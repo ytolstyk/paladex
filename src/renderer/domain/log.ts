@@ -106,6 +106,8 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return conditionText(entry, nameOf)
     case 'death-save':
       return deathSaveText(entry)
+    case 'death-save-carry':
+      return entry.on === false ? 'Death save failures will not carry over' : 'Death save failures will carry over'
     case 'score':
       return scoreEntryText(entry)
     case 'prepare':

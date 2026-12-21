@@ -1,6 +1,7 @@
 import {
   CONDITIONS,
   DEATH_SAVE_LIMIT,
+  REMEMBERED_FAILURES_LIMIT,
   INITIATIVE_MAX,
   INITIATIVE_MIN,
   INSPIRATION_DICE,
@@ -12,7 +13,7 @@ import type { LogEntry, PlayState } from '@shared/schema'
 import { appendCoalescedLog, appendLog, type ActionResult } from './actions'
 import type { Catalog } from './catalog'
 import { CONDITION_INFO } from './conditions'
-import { afterMark, deathStatus, endingToast, tallyOf, withTally } from './deathSaves'
+import { afterMark, deathStatus, endingToast, tallyOf, toRemember, withTally } from './deathSaves'
 import { formatLog } from './log'
 import { settleTimers } from './timers'
 import { undoKey } from './undo'
@@ -102,7 +103,7 @@ export function setCondition(state: PlayState, catalog: Catalog, id: ConditionId
  * `DEATH_SAVE_LIMIT`. The player rolls at the table and marks the result; a natural 1 is two marks and a natural 20 is healing 1
  * (`adjustHp`), so neither needs a rule here. Null when that changes nothing, or above 0 hit points (where there is nothing to mark). Nothing
  * else is blocked: a tally past its end can still be corrected, and the table's ruling wins. Three successes end the failures (`afterMark`). A
- * toast only when the mark ends it (stable, or dead).
+ * failure marked or taken back is remembered for the next fall. A toast only when the mark ends it (stable, or dead).
  */
 export function setDeathSave(state: PlayState, save: DeathSaveKind, delta: number, now: number): ActionResult | null {
   if (state.vitals.hp > 0 || !Number.isInteger(delta)) return null
@@ -110,12 +111,41 @@ export function setDeathSave(state: PlayState, save: DeathSaveKind, delta: numbe
   const count = Math.min(DEATH_SAVE_LIMIT, Math.max(0, before + delta))
   if (count === before) return null
   const deathSaves = afterMark(withTally(state.deathSaves, save, count))
+  const rememberedFailures = save === 'failure' ? toRemember(count) : state.rememberedFailures
   const entry: LogEntry = { t: now, kind: 'death-save', save, on: count > before, amount: count }
   const ending = endingToast(deathStatus(0, state.deathSaves), deathStatus(0, deathSaves))
   return {
-    state: appendLog({ ...state, deathSaves }, entry),
+    state: appendLog({ ...state, deathSaves, rememberedFailures }, entry),
     undo: { kind: 'edit', key: undoKey.deathSave(save) },
     entry,
     ...(ending ? { toast: ending } : {})
+  }
+}
+
+/** Whether the failures of a fall count again at the next one. It never touches the marks themselves: it is read when the character goes down. */
+export function setCarryDeathFailures(state: PlayState, on: boolean, now: number): ActionResult | null {
+  if (state.carryDeathFailures === on) return null
+  const entry: LogEntry = { t: now, kind: 'death-save-carry', on }
+  return {
+    state: appendLog({ ...state, carryDeathFailures: on }, entry),
+    undo: { kind: 'edit', key: undoKey.deathSaveCarry },
+    entry
+  }
+}
+
+/**
+ * Correct the failures remembered from the last fall, above 0 hit points (at 0 the tally itself is what is marked). Never a full row. Its own
+ * step kind, so a history correction can never turn a memory into a roll or back. Null when that changes nothing.
+ */
+export function setRememberedFailures(state: PlayState, delta: number, now: number): ActionResult | null {
+  if (state.vitals.hp <= 0 || !Number.isInteger(delta)) return null
+  const before = state.rememberedFailures
+  const count = Math.min(REMEMBERED_FAILURES_LIMIT, Math.max(0, before + delta))
+  if (count === before) return null
+  const entry: LogEntry = { t: now, kind: 'death-save', save: 'failure', on: count > before, amount: count }
+  return {
+    state: appendLog({ ...state, rememberedFailures: count }, entry),
+    undo: { kind: 'edit', key: undoKey.rememberedFailures },
+    entry
   }
 }
