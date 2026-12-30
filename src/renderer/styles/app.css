@@ -278,12 +278,56 @@ button {
 }
 
 /* ───────── Panels ───────── */
-.rail {
+/* The two rails. By default `.side` is one scrolling left column and the rails inside it are boxless, so their panels stack:
+   "your turn" first, then "on you". A wide window gives each rail its own column (below). */
+.side {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.rail {
+  display: contents;
+}
+/* In a narrow window, initiative and the Bard's die still lead, as they are what combat starts with. Not in a wide one: there
+   the rails only stack because the chart opened, and nothing in the left column should move under the pointer. */
+@media (max-width: 1619px) {
+  .side .table-panel {
+    order: -1;
+  }
+}
+/* Wide enough for both rails and three columns of cards. The turn chart takes the right-hand column, so with it open the rails stack. */
+@media (min-width: 1620px) {
+  .app:not([data-chart]) {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--you-width);
+  }
+  .app:not([data-chart]) .side {
+    display: contents;
+  }
+  .app:not([data-chart]) .rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    grid-row: 2;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
+  }
+  .app:not([data-chart]) .rail--turn {
+    grid-column: 1;
+  }
+  .app:not([data-chart]) .rail--you {
+    grid-column: 3;
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
+  }
+}
+/* A flex column would otherwise squeeze the panels instead of scrolling */
+.rail > .panel {
+  flex-shrink: 0;
 }
 .panel {
   position: relative;
@@ -422,7 +466,7 @@ button {
 /* ───────── Spell timers ───────── */
 .timer-list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -469,10 +513,6 @@ button {
 .timer[data-soon] .timer__fill {
   background: var(--third);
 }
-.timer-panel__note {
-  margin-top: var(--space-3);
-  font-size: var(--step--1);
-}
 .spell-card__timer {
   font-variant-numeric: tabular-nums;
   color: var(--second-lit);
@@ -482,10 +522,54 @@ button {
   font-weight: 600;
 }
 
+/* ───────── Bless: one row at the top of the turn column ───────── */
+.bless {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.bless[data-held] {
+  border-color: var(--third-lit);
+}
+.bless__die {
+  display: flex;
+}
+.bless__die[data-rolled] {
+  animation: gem-kindle 0.6s var(--ease-out);
+}
+.bless .die {
+  width: 48px;
+}
+/* The face becomes the answer, so make it big */
+.bless__die[data-rolled] .die__label {
+  font-size: 22px;
+}
+.bless__id {
+  flex: 1;
+  display: grid;
+  line-height: 1.15;
+}
+.bless__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--step-0);
+  color: var(--second-lit);
+}
+.bless__note {
+  font-size: var(--step--1);
+}
+.bless__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 /* ───────── Recently cast and history ───────── */
 .recent {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-4);
   margin-bottom: var(--space-3);
 }
 .recent__row {
@@ -499,6 +583,10 @@ button {
   font-size: var(--step-0);
   font-weight: 500;
   color: var(--second-lit);
+}
+/* Closed, it sits at the end of the chips' row; open, it takes a row of its own */
+.history[open] {
+  flex-basis: 100%;
 }
 .history summary {
   cursor: pointer;
@@ -577,13 +665,6 @@ button {
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--third-lit) 65%, transparent));
   animation: spin 16s linear infinite;
 }
-.turn-line + .turn-line {
-  margin-top: var(--space-2);
-}
-.turn-line__age {
-  display: block;
-  font-size: var(--step--1);
-}
 .link-button {
   white-space: nowrap;
   background: none;
@@ -624,7 +705,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: 2px 0;
+  padding: 1px 0;
   font-size: 0.97rem;
   border-bottom: 1px dotted var(--rule-faint);
 }
@@ -785,6 +866,8 @@ button {
 
 /* ───────── Spells ───────── */
 .stage {
+  grid-column: 2;
+  grid-row: 2;
   overflow-y: auto;
   overflow-x: hidden; /* cast effects fly past the card's sides; they must not add a horizontal scrollbar */
   padding: var(--space-4) var(--space-5) var(--space-5) var(--space-3);
@@ -1892,7 +1975,7 @@ button.vital:hover .vital__value {
 .painting-strip {
   display: block;
   width: 100%;
-  height: clamp(150px, 22vh, 260px);
+  height: clamp(110px, 15vh, 180px);
   margin-bottom: var(--space-4);
   padding: 0;
   overflow: hidden;
@@ -2473,12 +2556,26 @@ button.vital:hover .vital__value {
   list-style: none;
 }
 .condition {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--space-2);
   padding: 4px 0 4px 10px;
   border-left: 3px solid var(--third);
 }
-.condition summary,
+.condition summary {
+  cursor: pointer;
+}
+.conditions__add {
+  margin-top: var(--space-3);
+}
+.conditions__add summary,
 .conditions__all summary {
   cursor: pointer;
+  color: var(--second-lit);
+}
+.conditions__add .chips {
+  margin-top: var(--space-2);
 }
 .condition__name {
   color: var(--third-lit);
@@ -2494,9 +2591,6 @@ button.vital:hover .vital__value {
 }
 .conditions__all {
   margin-top: var(--space-3);
-}
-.conditions__all summary {
-  color: var(--second-lit);
 }
 .conditions__rules {
   display: grid;
@@ -2519,9 +2613,10 @@ button.vital:hover .vital__value {
   margin: var(--space-2) 0;
 }
 .turn-step {
-  display: grid;
-  gap: 1px;
-  justify-items: start;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
   padding: 4px var(--space-2);
   background: transparent;
   border: 1px solid var(--rule-strong);
@@ -2554,9 +2649,21 @@ button.vital:hover .vital__value {
   color: var(--third-lit);
   font-weight: 700;
 }
-.turn-chart-toggle {
-  width: 100%;
+.turn-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
   margin-top: var(--space-2);
+}
+.turn-footer__casts {
+  flex: 1;
+  font-size: var(--step--1);
+}
+.turn-footer__casts[data-spent] {
+  color: var(--third-lit);
+  font-weight: 700;
 }
 .turn-chart-toggle[aria-expanded='true'] {
   border-color: var(--second-lit);
@@ -2566,10 +2673,6 @@ button.vital:hover .vital__value {
 /* ───────── The turn chart (docked beside the stage) ───────── */
 .app[data-chart] {
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--chart-width);
-}
-/* With the chart open the writer of the steps goes first, so it is never scrolled out of the rail */
-.app[data-chart] .rail > .turn-panel {
-  order: -1;
 }
 .turn-chart {
   grid-column: 3;

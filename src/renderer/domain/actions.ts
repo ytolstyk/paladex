@@ -28,6 +28,8 @@ export interface ActionResult {
   entry: LogEntry
   /** Message for the toast. Casts default to their log line when this is absent. */
   toast?: string
+  /** Reminders said after the message, whatever it is (they never replace it). */
+  notes?: string[]
   /** Turn-economy rules this action goes against. Soft: the action still happens and the table's ruling wins. */
   warnings?: TurnWarning[]
 }
@@ -327,7 +329,8 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
       notes.push(`Down to 0 hit points: concentration on ${name} ends`)
     } else {
       const con = signed(d20Modifier(abilityMod(scoredCharacter(catalog.character, state.scoreChanges).abilities.con), state.exhaustion))
-      notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`)
+      const bless = state.bless.held ? ` + Bless d${state.bless.die}` : ''
+      notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con}${bless})`)
     }
   }
   if (outcome.kind === 'down') notes.push(goingDownNote(endsConcentration, carried))
@@ -402,7 +405,7 @@ export function setHp(state: PlayState, catalog: Catalog, value: number, now: nu
 
 /**
  * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn,
- * and one level of exhaustion goes. Either rest is at least an hour, which is as long as Bardic Inspiration lasts, so a held die is gone after one.
+ * and one level of exhaustion goes. Either rest is at least an hour, which outlasts Bardic Inspiration and Bless, so neither is left after one.
  */
 export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number): ActionResult {
   const counters = usedAfterRest(state.counters, catalog, rest)
@@ -410,7 +413,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const restToast = rest === 'long' ? 'Long rest: slots, resources and hit points restored' : 'Short rest taken'
   const { changes: scoreChanges, expired, lasting } = expireScoreEffects(state.scoreChanges, rest)
   // Scores are settled first, so a long rest that ends a Constitution curse heals to the restored maximum.
-  const settled = settleVitals({ ...state, counters, scoreChanges, inspiration: { ...state.inspiration, held: false } }, catalog.character)
+  const settled = settleVitals({ ...state, counters, scoreChanges, inspiration: { ...state.inspiration, held: false }, bless: { ...state.bless, held: false } }, catalog.character)
   const rested: PlayState =
     rest === 'long'
       ? {
@@ -430,6 +433,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const notes = [
     restToast,
     state.inspiration.held ? 'Bardic Inspiration has run out' : '',
+    state.bless.held ? 'Bless has ended' : '',
     rest === 'long' && state.exhaustion > 0 ? `Exhaustion down to ${rested.exhaustion}` : '',
     rest === 'long' && state.rememberedFailures > 0 ? 'Death save failures cleared' : '',
     endedText([...expired.map(effectText), ...ended.map((id) => catalog.nameOf(id))]),

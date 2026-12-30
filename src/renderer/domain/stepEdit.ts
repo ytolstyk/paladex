@@ -95,6 +95,8 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   rest: null,
   inspirationHeld: null,
   heroicInspiration: null,
+  blessHeld: null,
+  blessDie: null,
   condition: null,
   exhaustion: null,
   concentrate: null,

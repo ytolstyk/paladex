@@ -306,6 +306,8 @@ describe('what the code must keep in step with', () => {
       setInspirationHeld: 'inspirationHeld',
       setInspirationDie: 'inspirationDie',
       setHeroicInspiration: 'heroicInspiration',
+      setBlessHeld: 'blessHeld',
+      setBlessDie: 'blessDie',
       setCondition: 'condition',
       setExhaustion: 'exhaustion',
       markConcentration: 'concentrate',
@@ -324,7 +326,7 @@ describe('what the code must keep in step with', () => {
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
+      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
       exhaustion: true, concentrate: true,
       scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
     }

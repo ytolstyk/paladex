@@ -1,4 +1,4 @@
-import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, emptyTurn, SCHEMA_VERSION } from './constants'
+import { DEFAULT_BLESS_DIE, DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, emptyTurn, SCHEMA_VERSION } from './constants'
 import type { PlayState } from './schema'
 import type { CounterDef } from './types'
 
@@ -27,6 +27,7 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     turn: emptyTurn(),
     initiative: null,
     inspiration: { held: false, die: DEFAULT_INSPIRATION_DIE },
+    bless: { held: false, die: DEFAULT_BLESS_DIE },
     heroicInspiration: false,
     conditions: [],
     exhaustion: 0,

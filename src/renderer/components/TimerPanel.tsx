@@ -15,7 +15,7 @@ export function TimerPanel(): React.JSX.Element | null {
 
   return (
     <section className="panel timer-panel" aria-label="Spell timers">
-      <h2 className="panel__title">
+      <h2 className="panel__title" title={`New turn counts down ${formatSpan(turnSeconds)}. Based on each spell’s printed duration.`}>
         <HourglassIcon />
         Spell timers
       </h2>
@@ -40,9 +40,6 @@ export function TimerPanel(): React.JSX.Element | null {
           )
         })}
       </ul>
-      <p className="muted timer-panel__note">
-        New turn counts down {formatSpan(turnSeconds)}. Based on each spell&rsquo;s printed duration.
-      </p>
     </section>
   )
 }

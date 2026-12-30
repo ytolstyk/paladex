@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { CONDITIONS, EXHAUSTION_MAX, type ConditionId } from '@shared/constants'
 import { CONDITION_INFO } from '@/domain/conditions'
 import { EXHAUSTION_RULES, exhaustionEffect } from '@/domain/exhaustion'
@@ -7,13 +8,26 @@ import { Chip } from './Chip'
 import { ConditionIcon } from './Ornaments'
 
 /**
- * Conditions on the character, marked by hand (2024 rules). A chip puts one on or takes it off. What an active one does is listed under
- * the chips, one click open, and every condition's rules are in "All conditions" for when the table asks. Nothing is enforced here
+ * Conditions on the character, marked by hand (2024 rules). Only the active ones are listed, each with what it does one click open and a
+ * button to take it off; the grid of all of them is behind "Add condition", and every condition's rules are in "All conditions". Nothing is enforced here
  * except that a condition which makes the character Incapacitated ends concentration, which the toast says.
  */
 export function ConditionsPanel(): React.JSX.Element {
   const active = usePlayStore(selectConditions)
   const toggle = usePlayStore((s) => s.toggleCondition)
+  const picker = useRef<HTMLDetailsElement>(null)
+  const focusPicker = (): void => picker.current?.querySelector('summary')?.focus()
+  // The grid closes on a pick, so it does not stay open and push the rest of the column away.
+  const pick = (id: ConditionId): void => {
+    toggle(id)
+    if (picker.current) picker.current.open = false
+    focusPicker()
+  }
+  // The pressed button goes with its row, so focus moves on instead of dropping to the page.
+  const remove = (id: ConditionId): void => {
+    toggle(id)
+    focusPicker()
+  }
 
   return (
     <section className="panel conditions" aria-label="Conditions">
@@ -21,14 +35,6 @@ export function ConditionsPanel(): React.JSX.Element {
         <ConditionIcon />
         Conditions
       </h2>
-      <div className="chips conditions__chips" role="group" aria-label="Conditions on you">
-        {CONDITIONS.map((id) => (
-          <Chip key={id} pressed={active.includes(id)} title={CONDITION_INFO[id].summary} onClick={() => toggle(id)}>
-            {CONDITION_INFO[id].name}
-          </Chip>
-        ))}
-      </div>
-      <ExhaustionStepper />
       {active.length > 0 && (
         <ul className="conditions__active" aria-label="Active conditions">
           {active.map((id) => (
@@ -40,10 +46,24 @@ export function ConditionsPanel(): React.JSX.Element {
                 </summary>
                 <EffectList id={id} />
               </details>
+              <button type="button" className="step condition__remove" onClick={() => remove(id)} aria-label={`Remove ${CONDITION_INFO[id].name}`} title="Remove">
+                ×
+              </button>
             </li>
           ))}
         </ul>
       )}
+      <ExhaustionStepper />
+      <details className="conditions__add" ref={picker}>
+        <summary>Add condition</summary>
+        <div className="chips conditions__chips" role="group" aria-label="Conditions on you">
+          {CONDITIONS.map((id) => (
+            <Chip key={id} pressed={active.includes(id)} title={CONDITION_INFO[id].summary} onClick={() => pick(id)}>
+              {CONDITION_INFO[id].name}
+            </Chip>
+          ))}
+        </div>
+      </details>
       <details className="conditions__all">
         <summary>All conditions</summary>
         <dl className="conditions__rules">

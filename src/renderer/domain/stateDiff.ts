@@ -80,6 +80,13 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     ]
   },
   {
+    keys: ['bless'],
+    describe: (from, to) => [
+      ...(from.bless.held === to.bless.held ? [] : [`Bless: ${heldText(from.bless.held)} → ${heldText(to.bless.held)}`]),
+      ...(from.bless.die === to.bless.die ? [] : [`Bless die: d${from.bless.die} → d${to.bless.die}`])
+    ]
+  },
+  {
     keys: ['heroicInspiration'],
     describe: (from, to) => (from.heroicInspiration === to.heroicInspiration ? [] : [`Heroic Inspiration: ${heldText(from.heroicInspiration)} → ${heldText(to.heroicInspiration)}`])
   },

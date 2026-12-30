@@ -3,6 +3,7 @@ import {
   DEFAULT_TURN_SECONDS,
   type ConditionId,
   type DeathSaveKind,
+  type BlessDie,
   type InspirationDie,
   type ScoreEffect,
   type TurnStep
@@ -80,6 +81,9 @@ export interface PaladexStore {
   /** Receive (true) or spend (false) Bardic Inspiration. */
   setInspirationHeld(held: boolean): void
   setInspirationDie(die: InspirationDie): void
+  /** Mark Bless on the character (true) or end it. */
+  setBlessHeld(held: boolean): void
+  setBlessDie(die: BlessDie): void
   /** Gain (true) or spend (false) Heroic Inspiration. */
   setHeroicInspiration(held: boolean): void
   /** Put a condition on the character, or take it off. Anything that makes them Incapacitated also ends concentration. */
@@ -164,7 +168,8 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       const base =
         result.toast ?? (result.entry.kind === 'cast' || result.entry.kind === 'feature' ? formatLog(result.entry, catalog.nameOf) : null)
       const warning = result.warnings ? warningText(result.warnings) : ''
-      const message = base && warning ? `${base}. Heads up: ${warning}` : base
+      const headsUp = base && warning ? `${base}. Heads up: ${warning}` : base
+      const message = [headsUp, ...(result.notes ?? [])].filter(Boolean).join('. ')
       return message ? { id: ++toastSeq, msg: message, undoable: true } : null
     }
 
@@ -269,6 +274,14 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
 
       setInspirationDie(die) {
         dispatch({ type: 'inspirationDie', die })
+      },
+
+      setBlessHeld(held) {
+        dispatch({ type: 'blessHeld', held })
+      },
+
+      setBlessDie(die) {
+        dispatch({ type: 'blessDie', die })
       },
 
       setHeroicInspiration(held) {

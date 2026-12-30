@@ -1,4 +1,4 @@
-import { DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, type ConditionId, type ScoreChanges } from '@shared/constants'
+import { DEFAULT_BLESS_DIE, DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, type ConditionId, type ScoreChanges } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import { woundCount } from '@/domain/wounds'
 import type { PaladexStore } from './playStore'
@@ -17,6 +17,8 @@ export const selectSlotsUsed = (s: PaladexStore): Readonly<Record<string, number
 export const selectCounters = (s: PaladexStore): Readonly<Record<string, number>> => s.play?.counters ?? NO_COUNTS
 export const selectConcentration = (s: PaladexStore): string | null => s.play?.concentration ?? null
 export const selectInitiative = (s: PaladexStore): number | null => s.play?.initiative ?? null
+const NO_BLESS: PlayState['bless'] = Object.freeze({ held: false, die: DEFAULT_BLESS_DIE })
+export const selectBless = (s: PaladexStore): PlayState['bless'] => s.play?.bless ?? NO_BLESS
 /** The same object until inspiration itself changes (actions spread the state, so untouched fields keep their identity). */
 export const selectInspiration = (s: PaladexStore): PlayState['inspiration'] => s.play?.inspiration ?? NOT_HELD
 /** Whether Heroic Inspiration is held. */

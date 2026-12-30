@@ -137,6 +137,9 @@ export const LOG_KINDS = [
   'inspiration-gain',
   'inspiration-use',
   'inspiration-die',
+  'bless-gain',
+  'bless-end',
+  'bless-die',
   'heroic-gain',
   'heroic-use',
   'turn-step',
@@ -204,6 +207,11 @@ export const INITIATIVE_MAX = 25
 export const INSPIRATION_DICE = [6, 8, 10, 12] as const
 export type InspirationDie = (typeof INSPIRATION_DICE)[number]
 export const DEFAULT_INSPIRATION_DIE: InspirationDie = 8
+
+/** The die Bless adds to attack rolls and saving throws. A d4 by the rules; the larger ones are for a table that says otherwise. */
+export const BLESS_DICE = [4, 6, 8] as const
+export type BlessDie = (typeof BLESS_DICE)[number]
+export const DEFAULT_BLESS_DIE: BlessDie = 4
 
 /** What a player tracks by hand through a turn. `move` is "I moved", not a pool: speed is spent in pieces on both sides of the action. */
 export const TURN_STEPS = ['action', 'move', 'bonus', 'reaction'] as const

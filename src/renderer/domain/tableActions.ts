@@ -5,9 +5,11 @@ import {
   REMEMBERED_FAILURES_LIMIT,
   INITIATIVE_MAX,
   INITIATIVE_MIN,
+  BLESS_DICE,
   INSPIRATION_DICE,
   type ConditionId,
   type DeathSaveKind,
+  type BlessDie,
   type InspirationDie
 } from '@shared/constants'
 import type { LogEntry, PlayState } from '@shared/schema'
@@ -49,6 +51,30 @@ export function setInspirationHeld(state: PlayState, held: boolean, now: number)
     undo: { kind: 'toggle' },
     entry,
     toast: formatLog(entry)
+  }
+}
+
+/** Bless lands on the character (`held` true) or ends. It is marked by hand: the caster may be someone else, and rolling the die does not spend it. */
+export function setBlessHeld(state: PlayState, held: boolean, now: number): ActionResult | null {
+  if (state.bless.held === held) return null
+  const entry: LogEntry = { t: now, kind: held ? 'bless-gain' : 'bless-end', die: state.bless.die }
+  return {
+    state: appendLog({ ...state, bless: { ...state.bless, held } }, entry),
+    undo: { kind: 'toggle' },
+    entry,
+    toast: formatLog(entry)
+  }
+}
+
+/** Change the size of the Bless die. Whether it is on is unaffected. */
+export function setBlessDie(state: PlayState, die: number, now: number): ActionResult | null {
+  const size = BLESS_DICE.find((d): d is BlessDie => d === die)
+  if (size === undefined || size === state.bless.die) return null
+  const entry: LogEntry = { t: now, kind: 'bless-die', die: size }
+  return {
+    state: appendCoalescedLog({ ...state, bless: { ...state.bless, die: size } }, entry),
+    undo: { kind: 'edit', key: undoKey.blessDie },
+    entry
   }
 }
 

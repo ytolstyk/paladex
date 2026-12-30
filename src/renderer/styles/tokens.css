@@ -155,6 +155,7 @@
 
   /* Layout: the rail, drawer and card columns grow with the window instead of sitting at a fixed width */
   --rail-width: clamp(336px, 22vw, 480px);
+  --you-width: clamp(312px, 19vw, 420px); /* the second rail, in a wide window */
   --drawer-width: clamp(380px, 28vw, 560px);
   --chart-width-narrow: clamp(260px, 30vw, 300px); /* the chart floating over a window too narrow for a column */
   --chart-width: var(--drawer-width); /* the turn chart and a detail drawer share an edge, so the drawer covers the chart exactly */

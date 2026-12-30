@@ -11,6 +11,8 @@ import { TURN_STEP_FLAG } from './turn'
 
 export type { Call, DropReason, Step } from './calls'
 
+const BLESS_SPELL_ID = 'spell:bless'
+
 type Runner<K extends Call['type']> = (state: PlayState, catalog: Catalog, call: CallOf<K>, t: number) => actions.ActionResult | null
 
 /**
@@ -35,6 +37,8 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   inspirationHeld: (state, _catalog, call, t) => table.setInspirationHeld(state, call.held, t),
   inspirationDie: (state, _catalog, call, t) => table.setInspirationDie(state, call.die, t),
   heroicInspiration: (state, _catalog, call, t) => table.setHeroicInspiration(state, call.held, t),
+  blessHeld: (state, _catalog, call, t) => table.setBlessHeld(state, call.held, t),
+  blessDie: (state, _catalog, call, t) => table.setBlessDie(state, call.die, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
   exhaustion: (state, catalog, call, t) => table.setExhaustion(state, catalog, call.delta, t),
   concentrate: (state, catalog, call, t) => actions.markConcentration(state, catalog, call.spellId, t),
@@ -50,7 +54,18 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
 
 export function runCall(state: PlayState, catalog: Catalog, call: Call, t: number): actions.ActionResult | null {
   // The table is keyed by kind, so the runner for `call.type` takes exactly this call; TypeScript cannot see that through the lookup.
-  return (RUNNERS[call.type] as Runner<Call['type']>)(state, catalog, call, t)
+  const result = (RUNNERS[call.type] as Runner<Call['type']>)(state, catalog, call, t)
+  return result && remindOfBless(state, result)
+}
+
+/**
+ * The die is marked by hand, so it cannot tell whose Bless it is. When the character's own concentration on Bless ends (by any route) while
+ * the die is lit, say so rather than guess. Here because every action passes through, whatever ended it.
+ */
+function remindOfBless(before: PlayState, result: actions.ActionResult): actions.ActionResult {
+  const lost = before.concentration === BLESS_SPELL_ID && result.state.concentration !== BLESS_SPELL_ID
+  if (!lost || !result.state.bless.held) return result
+  return { ...result, notes: [...(result.notes ?? []), 'Your Bless has ended: end your Bless die if it was that one'] }
 }
 
 /**
@@ -74,6 +89,8 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   inspirationHeld: 'no-longer-needed',
   inspirationDie: 'no-longer-needed',
   heroicInspiration: 'no-longer-needed',
+  blessHeld: 'no-longer-needed',
+  blessDie: 'no-longer-needed',
   condition: 'no-longer-needed',
   exhaustion: 'no-longer-needed',
   concentrate: 'no-longer-needed',

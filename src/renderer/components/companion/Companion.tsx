@@ -38,7 +38,7 @@ function HeaderBand(): React.JSX.Element | null {
 }
 
 function Header({ view }: { view: CompanionView }): React.JSX.Element {
-  const { inspiration, initiative } = view
+  const { bless, inspiration, initiative } = view
   return (
     <header className="cp-header" data-painted={PAINTING_FILES ? true : undefined}>
       <HeaderBand />
@@ -55,6 +55,12 @@ function Header({ view }: { view: CompanionView }): React.JSX.Element {
         <p className="cp-header__title">{view.title}</p>
       </div>
       <div className="cp-stats">
+        {bless.held && (
+          <div className="cp-stat cp-stat--inspired">
+            <DieFace size={bless.die} held className="cp-die" />
+            <span className="cp-stat__label">Blessed</span>
+          </div>
+        )}
         {inspiration.held && (
           <div className="cp-stat cp-stat--inspired">
             <DieFace size={inspiration.die} held className="cp-die" />

@@ -46,10 +46,25 @@ schema, vitest for tests. See README.md for scripts and layout.
 - The dial's geometry is in `domain/dial.ts`; the component only draws and handles input. A drag saves once, on release, so it
   is one undo step; typed or arrow-key changes coalesce through the `initiative` undo key.
 
+## Layout: two rails
+
+- `App.tsx` wraps two asides in `.side`: `.rail--turn` (what you use on your turn: death saves, Bless, turn, slots, timers, resources) and `.rail--you`
+  (what is on you: initiative and Bardic, conditions, ability effects, carried failures). The detail drawer and the chart only ever cover the right side.
+- From 1620 px wide, and with the turn chart closed, each rail is a grid column (`--rail-width`, `--you-width`; three card columns still fit). Otherwise
+  `.side` is one scrolling column and both rails are `display: contents`, so their panels stack without remounting. Only below 1620 px `.table-panel` gets
+  `order: -1` (in a wide window the stacking comes from the chart, and the left column must not move).
+- Keep the turn column short: it should fit a 1054 px high window with a timer running. Conditions lists only active ones (grid behind "Add condition").
+
+## Bless
+
+- `PlayState.bless` (`{ held, die: 4 | 6 | 8 }`, `.default`) is marked by hand (`setBlessHeld` / `setBlessDie`, strict log kinds `bless-*`: rollback only). A rest ends it.
+  It is not linked to casting Bless (the caster may be someone else); `runCall` adds a toast reminder when the character's own concentration on Bless ends.
+- `BlessPanel` rolls in place with `rollDie`: component state only, nothing spent, logged or undoable, and no dice tray (it is rolled on every attack and save).
+
 ## Dice tray
 
 - `domain/dice.ts` (pure, `Rand` injected, `secureRand` by default) decides every roll: `rollInitiative(modifier, mode)` (d20 + `initiativeModifier`, 1 or 2 dice, the
-  result held to the dial's 1 to 25 with `wasClamped`) and `rollInspiration(sides)`. `state/rolls.ts` is the only caller: it rolls, **writes the outcome to the sheet
+  result held to the dial's 1 to 25 with `wasClamped`) and `rollInspiration(sides)`. `state/rolls.ts` is the only caller of those two (Bless rolls in place, above): it rolls, **writes the outcome to the sheet
   at once** through the ordinary actions (`commitRoll`: `setInitiative(result)`, or `setInspirationHeld(false)`), then puts the roll in `uiStore.roll` (view state, never saved).
   A roll is therefore an undoable change and a log line whether or not anyone watches. Initiative is an `edit` that coalesces (2 s), so a quick reroll shares an undo step
   with the roll before it, and a reroll that lands on the same number changes nothing.
@@ -57,7 +72,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   While it is open the sheet's shortcuts are off (`useShortcuts` returns early when `uiStore.roll` is set). Esc, the scrim and Done just close it, since nothing is pending.
   `TUMBLE_MS` and `DIE_STAGGER_MS` reach the stylesheet as `--tumble-ms` / `--die-delay`, so the JS landing timer and the CSS animation share one number. With reduced motion
   the dice are down at once (animations are also `none` by the global rule, so everything shown must be visible in its base state).
-- `Die.tsx` holds the die shapes (d6 to d12 for the Bard, d20 for the tray); add a size there and to `DieSides`.
+- `Die.tsx` holds the die shapes (d4 to d8 for Bless, d6 to d12 for the Bard, d20 for the tray); add a size there and to `DieSides`.
 - A roll does not feed the turn tracker or the weapons tab, and the log keeps only the result (not the d20 or the modifier). A general roller and damage dice are still on the roadmap.
 
 ## Weapons tab
@@ -128,11 +143,10 @@ schema, vitest for tests. See README.md for scripts and layout.
 - `TurnChart` only reads. `domain/turnChart.ts` (`buildTurnChart`, pure) is a skeleton of short prompt lines, with no rules prose and no skill numbers;
   the Bonus action and Reaction leaves come from `domain/turnOptions.ts` by casting time, independent of the spell filters (like `attackRiders`).
   The End of turn line lists only the bonus action and reaction on purpose: the Attack action cannot be auto-marked, and speed is not a pool.
-- Layout: `.app[data-chart]` adds a third grid column (`--chart-width` = `--drawer-width`) from 1180 px up; below that the chart is `position: fixed`
+- Layout: `.app[data-chart]` uses the third grid column for the chart (`--chart-width` = `--drawer-width`) from 1180 px up; below that the chart is `position: fixed`
   at 300 px and the stage gets matching right padding. The detail drawer shares the chart's edge and width and simply stacks over it (the chart goes
   `inert` meanwhile). The chart does not use `useDismiss`: its own Esc runs when focus is inside it, and with a detail open the chart is `inert`, so the
-  detail's Esc closes it first and the chart takes focus back for the next one. While the chart is open the `This turn` panel is `order: -1` in the rail so the writer is never scrolled away.
-  `chartOpen` is in `uiStore`, in-session, and kept (not drawn) on the settings page. `T` toggles it.
+  detail's Esc closes it first and the chart takes focus back for the next one.  `chartOpen` is in `uiStore`, in-session, and kept (not drawn) on the settings page. `T` toggles it.
 - `PALADEX_SIZE=960x640` (with `PALADEX_SHOT`) sizes the window for a screenshot, so the 1180 px breakpoint and a short window can be checked.
 
 ## Undo, and correcting the history ("Edit steps")
@@ -179,7 +193,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   Not editable in the history list, only removable.
 - Only the conditions that include Incapacitated (`incapacitating`: incapacitated, paralyzed, petrified, stunned, unconscious) do anything beyond being a note: setting one ends concentration, automatically,
   like dropping to 0 hit points (log, toast and `settleTimers`). Taking it off does not give concentration back. Nothing is blocked, and prone, frightened and the rest change no numbers. Casting while Incapacitated is deliberately not warned about or refused (the table's ruling wins); the rule only acts when the condition is set. A rest never clears one.
-- `ConditionsPanel` (rail, after the turn panel) toggles and reads; the vitals banner shows the active ones as one row of badges (whole badges drop off when it is narrow; the panel lists all).
+- `ConditionsPanel` (right rail) toggles and reads; the vitals banner shows the active ones as one row of badges (whole badges drop off when it is narrow; the panel lists all).
 
 ## Exhaustion and hand-marked concentration
 
@@ -201,7 +215,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   It is kept whether or not the switch is on and read only when a new tally starts (`carriedFailures`: a fall by damage or `setHp(0)`, and a hit on a stable character), so ticking the box after getting up loses nothing (ticking it during a fall does not add to that fall's tally). Successes never carry.
   Above 0 hit points the memory is corrected with `setRememberedFailures` (its own `Call` kind, so a history correction cannot turn a memory into a roll). `CarriedSavesPanel` (rail) shows above 0 while there is a memory or the switch is on. Every new way down to 0 must use `carriedFailures`.
   Healing a dead character (3 failures) clears the tally and revives them, on purpose (Revivify and the like). The automatic marks are in the toast but not in `play.log` (only the `hp` line is), a known gap.
-- The player marks rolls by hand: `DeathSavesPanel` (rail, first, drawn only at 0 hit points) and `markDeathSave(save, pip)`; a pip past the count marks up to it, a marked pip takes the last one back
+- The player marks rolls by hand: `DeathSavesPanel` (turn rail, first, drawn only at 0 hit points) and `markDeathSave(save, pip)`; a pip past the count marks up to it, a marked pip takes the last one back
   (`countAfterPip`). One writer, `setDeathSave` in `domain/tableActions.ts`, `Call` kind `deathSave` (`{ save, delta }`, clamped to the tally, like `hp` and `counter`, so removing an earlier step in the history leaves later marks counting from what is then marked; `callFor.deathSave` builds it from the pip; remove-only in the history list).
   Undo is an `edit` per row (`undoKey.deathSave`). A toast only when a mark ends it (stable or dead). There is no roll button on purpose (the player rolls at the table); a natural 20 is the "back up with 1 hit point"
   button, which is just `adjustHp(1)`, and a natural 1 is two pips.

@@ -1,4 +1,4 @@
-import { TURN_STEPS, type ConditionId, type InspirationDie, type TurnStep } from '@shared/constants'
+import { TURN_STEPS, type BlessDie, type ConditionId, type InspirationDie, type TurnStep } from '@shared/constants'
 import type { LogEntry, PlayState } from '@shared/schema'
 import type { CastTime, CounterKind, Payment } from '@shared/types'
 import type { Catalog } from './catalog'
@@ -74,6 +74,7 @@ export interface CompanionView {
   ac: number
   initiative: number | null
   inspiration: { held: boolean; die: InspirationDie }
+  bless: { held: boolean; die: BlessDie }
   /** Heroic Inspiration is held. */
   heroic: boolean
   health: { hp: number; hpMax: number; tempHp: number; percent: number; state: HealthState }
@@ -99,7 +100,7 @@ export interface CompanionView {
 const TIMING: Partial<Record<CastTime, string>> = { bonus: 'Bonus', reaction: 'Reaction', long: 'Long cast' }
 
 /** Housekeeping the table does not need announced: choosing spells, starring them, and the Bard's die size. */
-const QUIET_LOG_KINDS: ReadonlySet<LogEntry['kind']> = new Set(['seed', 'prepare', 'unprepare', 'favorite', 'unfavorite', 'inspiration-die', 'death-save-carry'])
+const QUIET_LOG_KINDS: ReadonlySet<LogEntry['kind']> = new Set(['seed', 'prepare', 'unprepare', 'favorite', 'unfavorite', 'inspiration-die', 'bless-die', 'death-save-carry'])
 
 function castGroups(play: PlayState, catalog: Catalog): CastGroup[] {
   const byLevel = new Map<number, CastItem[]>()
@@ -170,6 +171,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
     ac: vitals.ac,
     initiative: play.initiative,
     inspiration: play.inspiration,
+    bless: play.bless,
     heroic: play.heroicInspiration,
     health: {
       hp: vitals.hp,

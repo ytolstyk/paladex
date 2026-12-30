@@ -68,16 +68,6 @@ export function TurnPanel(): React.JSX.Element {
           </>
         )}
       </div>
-      <div className="turn-line" data-active={slotSpent ? true : undefined}>
-        {slotSpent ? (
-          <span>
-            {SLOT_TURN_LABEL.spent}
-            <span className="muted turn-line__age">One slotted spell per turn. Cantrips and free casts are still fine.</span>
-          </span>
-        ) : (
-          <span className="muted">{SLOT_TURN_LABEL.free}</span>
-        )}
-      </div>
       <div className="turn-steps" role="group" aria-label="Used this turn">
         {TURN_STEPS.map((step) => {
           const used = turn?.[TURN_STEP_FLAG[step]] ?? false
@@ -92,35 +82,37 @@ export function TurnPanel(): React.JSX.Element {
               onClick={() => toggleTurnStep(step)}
             >
               <span className="turn-step__name">{label.name}</span>
-              <span className="turn-step__state">{label.short[used ? 'on' : 'off']}</span>
+              <span className={used ? 'turn-step__state' : 'sr-only'}>{label.short[used ? 'on' : 'off']}</span>
             </button>
           )
         })}
       </div>
-      <div className="turn-line">
-        <span className="muted">
-          {casts} {casts === 1 ? 'cast' : 'casts'} since new turn
-        </span>
+      <div className="turn-footer">
+        {/* In the footer, so a cast does not move the step buttons out from under the pointer. */}
+        {slotSpent ? (
+          <span className="turn-footer__casts" data-spent title="One slotted spell per turn. Cantrips and free casts are still fine.">
+            {SLOT_TURN_LABEL.spent}
+          </span>
+        ) : (
+          <span className="muted turn-footer__casts" title="Casts since New turn">
+            {casts} {casts === 1 ? 'cast' : 'casts'}
+          </span>
+        )}
         <button
+          id={TURN_CHART_BUTTON_ID}
           type="button"
-          className="btn btn--action"
-          onClick={newTurn}
-          title="Start your turn (N): clears the turn and readies your reaction"
+          className="btn turn-chart-toggle"
+          aria-expanded={chartOpen}
+          aria-controls={TURN_CHART_ID}
+          onClick={toggleChart}
+          title="Show the turn as a chart (T)"
         >
+          Turn chart
+        </button>
+        <button type="button" className="btn btn--action" onClick={newTurn} title="Start your turn (N): clears the turn and readies your reaction">
           New turn
         </button>
       </div>
-      <button
-        id={TURN_CHART_BUTTON_ID}
-        type="button"
-        className="btn turn-chart-toggle"
-        aria-expanded={chartOpen}
-        aria-controls={TURN_CHART_ID}
-        onClick={toggleChart}
-        title="Show the turn as a chart (T)"
-      >
-        Turn chart
-      </button>
     </section>
   )
 }

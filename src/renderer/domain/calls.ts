@@ -1,4 +1,4 @@
-import type { ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
+import type { BlessDie, ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import type { AbilityId, Payment } from '@shared/types'
 import type { RestKind } from './rests'
@@ -33,6 +33,8 @@ export type Call =
   | { type: 'inspirationHeld'; held: boolean }
   | { type: 'inspirationDie'; die: InspirationDie }
   | { type: 'heroicInspiration'; held: boolean }
+  | { type: 'blessHeld'; held: boolean }
+  | { type: 'blessDie'; die: BlessDie }
   | { type: 'condition'; id: ConditionId; on: boolean }
   /** A change in levels, like `deathSave`, so a replay without an earlier step counts from what is then marked. */
   | { type: 'exhaustion'; delta: number }

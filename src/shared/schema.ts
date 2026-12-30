@@ -4,6 +4,7 @@ import {
   CONDITIONS,
   DEATH_SAVE_KINDS,
   DEATH_SAVE_LIMIT,
+  DEFAULT_BLESS_DIE,
   DEFAULT_INSPIRATION_DIE,
   EXHAUSTION_MAX,
   emptyDeathSaves,
@@ -47,7 +48,7 @@ const LogEntrySchema = z.object({
   counterId: z.string().max(100).optional(),
   /** Signed: negative = spent / damage taken, positive = restored / healed. For `initiative`, the value set. */
   amount: z.number().int().optional(),
-  /** Bardic Inspiration die size. */
+  /** Die size of a Bardic Inspiration or Bless entry. */
   die: z.number().int().optional(),
   /** The turn step a `turn-step` entry changed, and whether it is now marked (true) or cleared (false). */
   step: z.enum(TURN_STEPS).optional(),
@@ -84,6 +85,7 @@ const TimerSchema = z
   .transform((t) => ({ ...t, remaining: Math.min(t.remaining, t.total) }))
 
 /** Spelled out (not built from INSPIRATION_DICE) so the inferred type is the literal union 6 | 8 | 10 | 12. */
+const BlessDieSchema = z.union([z.literal(4), z.literal(6), z.literal(8)])
 const InspirationDieSchema = z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)])
 
 /** A list read entry by entry: a damaged one is dropped, never the whole save. Held to `max` entries. */
@@ -174,6 +176,14 @@ export const PlayStateSchema = z.object({
       die: InspirationDieSchema.catch(DEFAULT_INSPIRATION_DIE).default(DEFAULT_INSPIRATION_DIE)
     })
     .default(() => ({ held: false, die: DEFAULT_INSPIRATION_DIE })),
+  /** Bless on this character (their own or another caster's): whether it is on, and the die it adds. Marked by hand; rolling does not spend it. */
+  bless: z
+    .object({
+      held: z.boolean().catch(false).default(false),
+      die: BlessDieSchema.catch(DEFAULT_BLESS_DIE).default(DEFAULT_BLESS_DIE)
+    })
+    .catch(() => ({ held: false, die: DEFAULT_BLESS_DIE }))
+    .default(() => ({ held: false, die: DEFAULT_BLESS_DIE })),
   /**
    * Heroic Inspiration (2024 rules): held or not, never more than one. Unlike Bardic Inspiration it does not run out, so a rest leaves it alone;
    * it is spent to reroll any die just rolled. Anything that is not true reads as not held.

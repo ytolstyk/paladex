@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AttacksPage } from './components/AttacksPage'
 import { Backdrop } from './components/Backdrop'
+import { BlessPanel } from './components/BlessPanel'
 import { ConditionsPanel } from './components/ConditionsPanel'
 import { FilterBar } from './components/FilterBar'
 import { CarriedSavesPanel, DeathSavesPanel } from './components/DeathSavesPanel'
@@ -64,17 +65,24 @@ export function App(): React.JSX.Element {
         <SettingsPage />
       ) : (
         <>
-          <aside className="rail">
-            <DeathSavesPanel />
-            <TablePanel />
-            <ScoreEffectsPanel />
-            <SlotTracker />
-            <TimerPanel />
-            <TurnPanel />
-            <ConditionsPanel />
-            <CarriedSavesPanel />
-            <ResourcePanel />
-          </aside>
+          {/* Two columns by meaning: what you use on your turn (left, never moved or covered) and what is on you (right). In a
+              narrow window, or with the turn chart open, `.side` stacks them into the one left column. */}
+          <div className="side">
+            <aside className="rail rail--turn" aria-label="Your turn">
+              <DeathSavesPanel />
+              <BlessPanel />
+              <TurnPanel />
+              <SlotTracker />
+              <TimerPanel />
+              <ResourcePanel />
+            </aside>
+            <aside className="rail rail--you" aria-label="On you">
+              <TablePanel />
+              <ConditionsPanel />
+              <ScoreEffectsPanel />
+              <CarriedSavesPanel />
+            </aside>
+          </div>
           <main className="stage">
             <StageTabs />
             {recovered && (

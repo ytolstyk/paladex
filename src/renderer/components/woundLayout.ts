@@ -26,7 +26,7 @@ export const WOUND_PLACEMENT: Readonly<Record<WoundId, Placement>> = {
   w03: { anchor: 'window', x: 3, y: 52, size: 5.5, turn: -16 },
   w04: { anchor: 'window', x: 96, y: 86, size: 4.6, turn: 30 },
   w05: { anchor: 'window', x: 15, y: 91, size: 3.6, turn: 140 },
-  w06: { anchor: 'window', x: 97, y: 46, size: 7, turn: 10 },
+  w06: { anchor: 'window', x: 99.5, y: 46, size: 7, turn: 10 },
   w07: { anchor: 'top-edge', x: 90, size: 1.6, turn: 0, flip: true },
   w08: { anchor: 'window', x: 4, y: 7, size: 5, turn: 200 },
   w09: { anchor: 'window', x: 85, y: 40, size: 9, turn: 24 },
