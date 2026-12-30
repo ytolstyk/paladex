@@ -3,6 +3,7 @@ import type { LogEntry, PlayState } from '@shared/schema'
 import type { CastTime, CounterKind, Payment } from '@shared/types'
 import type { Catalog } from './catalog'
 import { CONDITION_INFO } from './conditions'
+import { buffName, modsText } from './buffs'
 import { availableCosts, usesLeft } from './cost'
 import { deathStatus, type DeathStatus } from './deathSaves'
 import { characterTitle } from './derived'
@@ -77,6 +78,8 @@ export interface CompanionView {
   bless: { held: boolean; die: BlessDie }
   /** Heroic Inspiration is held. */
   heroic: boolean
+  /** Effects on the character, with what each changes. */
+  buffs: { id: string; name: string; detail: string }[]
   health: { hp: number; hpMax: number; tempHp: number; percent: number; state: HealthState }
   /** Death saving throws: only while at 0 hit points, null otherwise (a quiet table has no empty tally to read). */
   death: { status: Exclude<DeathStatus, 'up'>; successes: number; failures: number } | null
@@ -191,6 +194,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
     effects: play.timers.filter((t) => t.spellId !== play.concentration).map(timerRow),
     conditions: play.conditions.map((id) => ({ id, name: CONDITION_INFO[id].name, summary: CONDITION_INFO[id].summary })),
     exhaustion: play.exhaustion,
+    buffs: play.buffs.map((b) => ({ id: b.id, name: buffName(b), detail: modsText(b.mods) })),
     slots,
     slotsLeft: slots.reduce((sum, row) => sum + row.left, 0),
     slotsTotal: slots.reduce((sum, row) => sum + row.total, 0),

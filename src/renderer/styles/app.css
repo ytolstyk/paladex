@@ -3017,6 +3017,48 @@ button.vital:hover .vital__value {
   display: grid;
   overflow-wrap: anywhere;
 }
+.buffs {
+  display: grid;
+  gap: var(--space-2);
+}
+.buffs__aura,
+.stat-card__tag {
+  color: var(--third-lit);
+  font-size: var(--step--1);
+}
+.buffs__more,
+.buff-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.buff-form {
+  display: grid;
+  gap: var(--space-2);
+}
+.buff-form__field {
+  display: grid;
+  gap: 2px;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}
+.buff-form__field .field {
+  min-width: 0;
+}
+.buff-form__mod {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem;
+  gap: var(--space-2);
+}
+.buff-form__mod .field {
+  min-width: 0;
+  width: 100%;
+}
+.buff-form__note {
+  font-size: var(--step--1);
+}
 .vital[data-altered] .vital__value {
   color: var(--third-lit);
 }

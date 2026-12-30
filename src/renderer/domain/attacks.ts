@@ -2,12 +2,12 @@ import type { PlayState } from '@shared/schema'
 import type { Feature, ScoredCharacter, Spell, Weapon } from '@shared/types'
 import type { Catalog } from './catalog'
 import { abilityMod, signed } from './derived'
+import { partsText, sum, type Modifiers } from './modifiers'
 import { isPrepared } from './prepared'
 
 /**
- * Attack numbers, derived from the abilities so they stay right when a score changes. They are BASE numbers: they do not know
- * about a spell or effect that adds to them (Magic Weapon, Bless), or a magic weapon's own bonus (the sheet records none).
- * Like `spellSaveDc`, they take the character's own numbers, so a later source of modifiers has one place to join.
+ * Attack numbers, derived from the abilities so they stay right when a score changes, plus what is on the character (`Modifiers`,
+ * required so no caller shows base numbers by accident). Not counted: Bless (a die) and a magic weapon's own bonus (the sheet records none).
  */
 export type AttackContext = Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus'>
 export type AttackAbility = 'str' | 'dex'
@@ -61,7 +61,8 @@ function heavyDisadvantage(weapon: Weapon, abilities: ScoredCharacter['abilities
   return score < HEAVY_MIN_SCORE ? `Disadvantage: ${ability.toUpperCase()} ${score} is under ${HEAVY_MIN_SCORE} (Heavy)` : undefined
 }
 
-export function weaponAttack(weapon: Weapon, { abilities, proficiencyBonus }: AttackContext): AttackNumbers {
+export function weaponAttack(weapon: Weapon, { abilities, proficiencyBonus }: AttackContext, mods: Modifiers): AttackNumbers {
+  const bonus = { attack: mods.weaponAttack(weapon.id), damage: mods.weaponDamage(weapon.id) }
   const ability = attackAbility(weapon, abilities)
   const mod = abilityMod(abilities[ability])
   const modifierText = `${ability.toUpperCase()} ${signed(mod)}`
@@ -69,12 +70,12 @@ export function weaponAttack(weapon: Weapon, { abilities, proficiencyBonus }: At
   const disadvantage = heavyDisadvantage(weapon, abilities)
   return {
     ability,
-    toHit: mod + (weapon.proficient ? proficiencyBonus : 0),
-    damage: withModifier(weapon.damage.dice, mod),
+    toHit: mod + (weapon.proficient ? proficiencyBonus : 0) + sum(bonus.attack),
+    damage: withModifier(weapon.damage.dice, mod + sum(bonus.damage)),
     damageType: weapon.damage.type.toLowerCase(),
-    ...(weapon.damage.versatile ? { versatileDamage: withModifier(weapon.damage.versatile, mod) } : {}),
+    ...(weapon.damage.versatile ? { versatileDamage: withModifier(weapon.damage.versatile, mod + sum(bonus.damage)) } : {}),
     modifierText,
-    breakdown: `${modifierText}, ${proficiencyText}`,
+    breakdown: [modifierText, proficiencyText, partsText(bonus.attack), bonus.damage.length > 0 ? `damage: ${partsText(bonus.damage)}` : ''].filter(Boolean).join(', '),
     ...(disadvantage ? { disadvantage } : {})
   }
 }
@@ -100,10 +101,10 @@ export interface UnarmedStrike {
 }
 
 /** The Unarmed Strike every character has (2024: Bludgeoning damage equal to 1 plus Strength modifier; proficient). Not seed data. */
-export function unarmedStrike({ abilities, proficiencyBonus }: AttackContext): UnarmedStrike {
+export function unarmedStrike({ abilities, proficiencyBonus }: AttackContext, mods: Modifiers): UnarmedStrike {
   const mod = abilityMod(abilities.str)
   return {
-    toHit: mod + proficiencyBonus,
+    toHit: mod + proficiencyBonus + sum(mods.unarmed),
     flatDamage: Math.max(0, 1 + mod),
     damageType: 'bludgeoning',
     grappleShoveDc: UNARMED_DC_BASE + mod + proficiencyBonus

@@ -35,6 +35,7 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     carryDeathFailures: false,
     rememberedFailures: 0,
     scoreChanges: emptyScoreChanges(),
+    buffs: [],
     timers: [],
     log: [{ t: now, kind: 'seed' }]
   }

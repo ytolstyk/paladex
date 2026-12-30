@@ -1,4 +1,4 @@
-import type { BlessDie, ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
+import type { BlessDie, Buff, ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import type { AbilityId, Payment } from '@shared/types'
 import type { RestKind } from './rests'
@@ -28,6 +28,8 @@ export type Call =
   | { type: 'hp'; delta: number }
   /** Hit points typed in as a number: exact, held to 0 and the maximum (a correction, not damage or healing). */
   | { type: 'hpSet'; value: number }
+  /** Temporary hit points typed in: they replace what is there (2024: they never add up), and 0 ends them. */
+  | { type: 'tempHpSet'; value: number }
   | { type: 'rest'; kind: RestKind }
   | { type: 'initiative'; value: number | null }
   | { type: 'inspirationHeld'; held: boolean }
@@ -46,6 +48,9 @@ export type Call =
   /** Carries the whole effect, id included, so a replay adds the same one. */
   | { type: 'scoreEffect'; effect: ScoreEffect }
   | { type: 'scoreEffectEnd'; id: string }
+  /** Carries the whole effect, id included, so a replay adds the same one. */
+  | { type: 'buffAdd'; buff: Buff }
+  | { type: 'buffEnd'; id: string }
   /** `value` null goes back to the sheet's base score. */
   | { type: 'scoreBase'; ability: AbilityId; value: number | null }
   | { type: 'scoreItem'; key: string; on: boolean }

@@ -49,7 +49,7 @@ schema, vitest for tests. See README.md for scripts and layout.
 ## Layout: two rails
 
 - `App.tsx` wraps two asides in `.side`: `.rail--turn` (what you use on your turn: death saves, Bless, turn, slots, timers, resources) and `.rail--you`
-  (what is on you: initiative and Bardic, conditions, ability effects, carried failures). The detail drawer and the chart only ever cover the right side.
+  (what is on you: initiative and Bardic, conditions, effects, carried failures). The detail drawer and the chart only ever cover the right side.
 - From 1620 px wide, and with the turn chart closed, each rail is a grid column (`--rail-width`, `--you-width`; three card columns still fit). Otherwise
   `.side` is one scrolling column and both rails are `display: contents`, so their panels stack without remounting. Only below 1620 px `.table-panel` gets
   `order: -1` (in a wide window the stacking comes from the chart, and the left column must not move).
@@ -81,7 +81,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   and TraitMatches render only on the spells tab. The tab strip (`StageTabs`) is sticky; `.filter-bar` sticks below it by
   `--tabs-height`, so change that token if the strip's height changes.
 - Weapons are seed data (`Character.weapons`, from the sheet's inventory by `buildWeapons` in `scripts/normalize.ts`). Attack numbers are
-  never stored: `domain/attacks.ts` derives them from abilities, so they are BASE numbers (no spell or magic bonus). There is no
+  never stored: `domain/attacks.ts` derives them from abilities plus the effects on you (no magic weapon bonus from the sheet). There is no
   "equipped" flag on purpose. `Weapon.mastery.known` and `magic` are as of the last import.
 - A mastery counts as known when a feat action named "<Mastery> (<kind>)" exists; kinds match regardless of word order
   ("Crossbow, Heavy" is "Heavy Crossbow"). "Graze (Greatsword)" is on the sheet with no Greatsword carried: fine.
@@ -110,7 +110,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   scores (`PASSIVE_SKILLS`: Perception, Insight, Investigation) and the 18 skills. All of it is `domain/stats.ts` `buildStats` (pure), from the `ScoredCharacter.abilities`,
   `proficiencyBonus` and `Character.proficiencies` (`saves` + `skills`: `proficient` / `expertise`; seed data, from DDB `proficiency` / `expertise` modifiers by `buildProficiencies` in `normalize.ts`).
   `ABILITIES` and `SKILLS` (with each skill's ability) are in `shared/constants.ts`.
-- They come from the scores in force (next section), with no aura, spell or flat item bonus to a roll (Aura of Protection arrives at Paladin 6 and is not added), and no half proficiency. A re-seed
+- They come from the scores in force (next section) plus `modifiers.ts` for saves and skills (passives stay base), with no half proficiency. A re-seed
   after a level-up or a new skill refreshes them; a passive Perception check against the rendered sheet is in `normalize.test.ts`.
 
 ## Ability score changes (curses, items, a typed base)
@@ -128,7 +128,7 @@ schema, vitest for tests. See README.md for scripts and layout.
 - Only `endsOn` ('short' | 'long', like `RestKind`) acts by itself; `until` is the player's note. A reduction defaults to a long rest (2024).
 - A feature that forces a save (`saveDcAbility`) has `SAVE_DC_SLOT` (`{dc}`) in its tag and description; fill it with `withSaveDc` wherever either is shown.
 - Sheet prose with a number worked out from a score at import time (Circle Spell: Safeguard's Charisma count) does not follow changes.
-- UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made; `ScoreEffectsPanel` (rail, only when something differs) lists and ends them.
+- UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made; `EffectsPanel` (rail) lists and ends them.
 
 ## The turn, and the turn chart
 
@@ -181,7 +181,24 @@ schema, vitest for tests. See README.md for scripts and layout.
 - Hit points: the banner popover has Take damage, Heal and **Set to** (the same field; Set to takes 0). `setHp` in `domain/actions.ts` (`Call` kind `hpSet`, `{ value }`, an exact number and never a flip) holds the number to 0 and the maximum.
   It is a correction, not a blow: lowering leaves temporary hit points alone and asks for no concentration save; 0 still ends concentration and starts the death saves, and going up still clears them. Logged as an ordinary `hp` entry (the change), so no schema change; the cost is that the log and History word a set as "Took N damage" or "Healed N".
 - Pools (Lay On Hands, Hit Dice): the count is a field (`PoolCount` in `ResourcePanel.tsx`), committed on Enter or blur. It is not a new action: the typed number becomes an `adjustCounter` delta from what is left, so it is one undo step and a `counter` log line. Deliberately relative (like the buttons): in "Edit steps" a typed 3 reads "Spent 2" and replays as a spend, unlike `hpSet`.
-- Temporary hit points still have no writer in the UI.
+- Temporary hit points: **Temp HP** in the same popover (`setTempHp`, `Call` kind `tempHpSet`, `{ value }`). The number replaces what is there, never adds (2024), and 0 ends them;
+  damage spends them first and a long rest clears them. A `temp-hp` log entry is a strict kind (rollback only).
+
+## Active effects, the aura, and what a shown number includes
+
+- Numbers on screen are CURRENT, not base: `domain/modifiers.ts` `modifiersOf(scoredCharacter, play)` is the one source of everything added to a sheet
+  number (effects, Aura of Protection, exhaustion, Speed stopped by a condition), as named parts. Components use `useModifiers()`; shown = base + `sum(parts)`.
+  Passive scores are not rolls and stay base. `vitals.ac` / `.hpMax` already include effects (`settleVitals`): never add those parts again. Bless stays a die, said beside the numbers.
+- `PlayState.buffs` (`Buff` in `shared/constants.ts`; "buff" because `effects.ts` is the cast animations) holds flat changes with a cause and an end; no mods = a named note.
+  `attack` / `damage` are weapons only (one, via `weaponId`, or all), never Unarmed Strike. Ability scores stay in `scoreChanges`. Writers: `addBuff` / `endBuff` (`domain/buffActions.ts`).
+  Read entry by entry; a `buff` log entry is a strict kind (rollback only).
+- **One rule for automatic ending**: a buff with `spellId` (the player's own casting) lives only while `timers` holds that spell. `settleTimers` ends with `settleBuffs`
+  (`domain/buffState.ts`), which also runs `settleVitals`, so every concentration or timer writer gets it. Rests expire `endsOn` buffs. Recasting a concentration spell drops
+  the tied buff; recasting any other cuts it loose (it was not ended by casting it on an ally). `runCall` says which effects ended and what moved.
+- Presets (`domain/buffs.ts`): one per spell at a time. A cast never adds one by itself (it cannot know the target): the panel offers "<spell> is on me". Only Aid raises
+  current hit points with the maximum (never for the dead).
+- Aura of Protection: Paladin 6+, Charisma modifier (at least 1) to saves, off while Incapacitated or at 0 hit points.
+- UI: `EffectsPanel` (right rail) with `BuffForm`; it also lists ability score effects.
 
 ## Conditions
 
@@ -197,8 +214,8 @@ schema, vitest for tests. See README.md for scripts and layout.
 
 ## Exhaustion and hand-marked concentration
 
-- `PlayState.exhaustion` (0 to 6, `.default()`), rules in `domain/exhaustion.ts`: −2 per level to d20 rolls, −5 ft Speed, 6 is death, a long rest takes one off. Shown numbers stay base numbers
-  (`ExhaustionNote` says so on Stats and Attacks); only the app's initiative roll and the concentration save it asks for include the penalty (`d20Modifier`). One writer, `setExhaustion` (`Call` `exhaustion` `{ delta }`); reaching 6 ends concentration.
+- `PlayState.exhaustion` (0 to 6, `.default()`), rules in `domain/exhaustion.ts`: −2 per level to d20 rolls, −5 ft Speed, 6 is death, a long rest takes one off. The penalty is in the shown d20 numbers
+  and Speed through `modifiers.ts` (`ExhaustionNote` says so on Stats and Attacks); save DCs and passive scores do not take it. One writer, `setExhaustion` (`Call` `exhaustion` `{ delta }`); reaching 6 ends concentration.
 - `markConcentration` (`Call` `concentrate`, the "Mark…" select in `TurnPanel`) sets concentration without casting: a catalog concentration spell (starts its timer) or `OTHER_CONCENTRATION`
   (`'other'`, which `catalog.nameOf` words and `reconcile` keeps). Spending an item charge in the resources panel does not set concentration; this is the way.
 - Both add strict log kinds (`exhaustion`, `concentrate`): rollback only.

@@ -4,6 +4,7 @@ import { previewHistoryChange } from './historyPreview'
 import { sameValue } from './equal'
 import { isReplayable, replay, stepsOf } from './replay'
 import { DIFF_KEYS, describeDifference } from './stateDiff'
+import * as buffing from './buffActions'
 import * as scoring from './scoreActions'
 import * as table from './tableActions'
 import { callWith, editorFor } from './stepEdit'
@@ -300,6 +301,9 @@ describe('what the code must keep in step with', () => {
       adjustCounter: 'counter',
       adjustHp: 'hp',
       setHp: 'hpSet',
+      setTempHp: 'tempHpSet',
+      addBuff: 'buffAdd',
+      endBuff: 'buffEnd',
       takeRest: 'rest',
       activateFeature: 'feature',
       setInitiative: 'initiative',
@@ -319,14 +323,14 @@ describe('what the code must keep in step with', () => {
       setScoreBase: 'scoreBase',
       setScoreItem: 'scoreItem'
     } as const satisfies Record<string, Call['type']>
-    const helpers = ['appendLog', 'appendCoalescedLog', 'isScoreValue']
-    const modules = { ...actions, ...table, ...scoring } as Record<string, unknown>
+    const helpers = ['appendLog', 'appendCoalescedLog', 'healHp', 'isScoreValue', 'vitalsChangeText', 'buffProblem']
+    const modules = { ...actions, ...table, ...scoring, ...buffing } as Record<string, unknown>
     const exported = Object.keys(modules).filter((k) => typeof modules[k] === 'function')
     for (const name of exported) expect(name in callOf || helpers.includes(name), `${name} has no Call kind`).toBe(true)
     const kinds = new Set<string>(Object.values(callOf))
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
-      counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
+      counter: true, hp: true, hpSet: true, tempHpSet: true, buffAdd: true, buffEnd: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
       exhaustion: true, concentrate: true,
       scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
     }

@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { attackRiders, attacksPerAttackAction, NO_RIDERS, unarmedStrike } from '@/domain/attacks'
 import { signed } from '@/domain/derived'
 import { plural } from '@/domain/describe'
+import { useModifiers } from '@/hooks/useModifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
+import { selectBless } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { ExhaustionNote } from './ExhaustionNote'
 import { FeatureCard } from './FeatureCard'
@@ -19,7 +21,9 @@ export function AttacksPage(): React.JSX.Element {
   const { weapons } = catalog
   const character = useScoredCharacter()
   const attacks = attacksPerAttackAction(character.level)
-  const unarmed = unarmedStrike(character)
+  const mods = useModifiers()
+  const unarmed = unarmedStrike(character, mods)
+  const bless = usePlayStore(selectBless)
   const riders = useMemo(() => (prepared ? attackRiders(catalog, { prepared }) : NO_RIDERS), [prepared])
   const anyRiders = riders.spells.length > 0 || riders.features.length > 0
 
@@ -35,7 +39,9 @@ export function AttacksPage(): React.JSX.Element {
           <strong>Unarmed Strike:</strong> {signed(unarmed.toHit)} to hit, {unarmed.flatDamage} {unarmed.damageType}. Grapple or Shove: DC{' '}
           {unarmed.grappleShoveDc}.
         </p>
-        <p className="muted">Base numbers: add Magic Weapon, Bless and any other bonus yourself. Hover a number for what it is made of.</p>
+        <p className="muted">
+          Numbers include the effects on you and exhaustion.{bless.held && ` Bless: add 1d${bless.die} to each attack roll.`} Hover a number for what it is made of.
+        </p>
       </section>
 
       <section className="spell-level" aria-label="Weapons">

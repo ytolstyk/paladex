@@ -4,6 +4,7 @@ import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
 import { settleDeathSaves } from './deathSaves'
 import { isChoosable } from './prepared'
+import { cleanBuffs } from './buffState'
 import { cleanScoreChanges, settleVitals } from './scoreState'
 import { clamp, clampUsed } from './slots'
 import { settleTimers } from './timers'
@@ -46,7 +47,8 @@ export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
   // The top of the range is `settleVitals`'s to hold: the maximum depends on the scores, not just the seed.
   const vitals = { ...saved.vitals, hp: Math.max(0, saved.vitals.hp), tempHp: Math.max(0, saved.vitals.tempHp) }
   const scoreChanges = cleanScoreChanges(saved.scoreChanges, catalog.character)
-  const settled = settleVitals({ ...saved, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals, scoreChanges }, catalog.character)
+  const buffs = cleanBuffs(saved.buffs, catalog)
+  const settled = settleVitals({ ...saved, buffs, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals, scoreChanges }, catalog.character)
 
   // Timers for a spell that is gone, a second one for the same spell, or a concentration spell no longer concentrated on, are dropped.
   // Death saves only exist at 0 hit points: a sheet with hit points and marks (hand-edited, or a re-seed that raised the hit points) loses them.

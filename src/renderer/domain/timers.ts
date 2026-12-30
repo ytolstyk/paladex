@@ -1,6 +1,7 @@
 import { MAX_TIMERS, SECONDS_PER, type SpellTimer } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Spell } from '@shared/types'
+import { settleBuffs } from './buffState'
 import type { Catalog } from './catalog'
 import { durationSeconds } from './duration'
 
@@ -27,7 +28,7 @@ export function startTimer(state: PlayState, spell: Spell): PlayState {
  * spell is in the catalog and, for a concentration spell, only while it is the one being concentrated on. Read from the catalog,
  * not from a flag on the timer, so it cannot go stale.
  */
-export function settleTimers(state: PlayState, catalog: Catalog): PlayState {
+function keptTimers(state: PlayState, catalog: Catalog): PlayState {
   const seen = new Set<string>()
   const kept: SpellTimer[] = []
   for (const timer of state.timers) {
@@ -39,6 +40,11 @@ export function settleTimers(state: PlayState, catalog: Catalog): PlayState {
   }
   const unchanged = kept.length === state.timers.length && kept.every((t, i) => t === state.timers[i])
   return unchanged ? state : { ...state, timers: kept }
+}
+
+/** Drop the timers that no longer stand, then whatever followed them (`settleBuffs`). Every writer of concentration or timers ends here. */
+export function settleTimers(state: PlayState, catalog: Catalog): PlayState {
+  return settleBuffs(keptTimers(state, catalog), catalog)
 }
 
 export interface Elapsed {

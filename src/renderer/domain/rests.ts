@@ -1,6 +1,9 @@
 import type { CounterDef, Restore } from '@shared/types'
 import type { Catalog } from './catalog'
 
+/** A long rest also ends what a short rest would. */
+export const endsAtRest = (endsOn: RestKind | null, rest: RestKind): boolean => endsOn === 'short' || (rest === 'long' && endsOn === 'long')
+
 export type RestKind = 'short' | 'long'
 
 /** How much of a counter a rest gives back. Rules live in the counter's data, never in a switch on its id. */

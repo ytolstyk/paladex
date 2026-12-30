@@ -1,3 +1,4 @@
+import { NO_MODIFIERS } from './modifiers'
 import { describe, expect, it } from 'vitest'
 import { attackRiders, attacksPerAttackAction, unarmedStrike, weaponAttack, weaponRangeText } from './attacks'
 import { freshState, smite, spell, testCatalog, weapon } from './testing'
@@ -10,7 +11,7 @@ const heavy = { name: 'Heavy', text: '' }
 
 describe('weaponAttack', () => {
   it('melee uses Strength: Warhammer is +7 for 1d8+4, 1d10+4 with two hands', () => {
-    const result = weaponAttack(weapon({ damage: { dice: '1d8', type: 'Bludgeoning', versatile: '1d10' } }), ctx(HAVEL))
+    const result = weaponAttack(weapon({ damage: { dice: '1d8', type: 'Bludgeoning', versatile: '1d10' } }), ctx(HAVEL), NO_MODIFIERS)
     expect(result).toMatchObject({ ability: 'str', toHit: 7, damage: '1d8+4', versatileDamage: '1d10+4' })
     expect(result.breakdown).toBe('STR +4, proficiency +3')
     expect(result.damageType).toBe('bludgeoning')
@@ -18,44 +19,44 @@ describe('weaponAttack', () => {
 
   it('ranged uses Dexterity: the Heavy Crossbow is +4 for 1d10+1', () => {
     const crossbow = weapon({ melee: false, damage: { dice: '1d10', type: 'Piercing' }, range: { normal: 100, long: 400 } })
-    expect(weaponAttack(crossbow, ctx(HAVEL))).toMatchObject({ ability: 'dex', toHit: 4, damage: '1d10+1' })
+    expect(weaponAttack(crossbow, ctx(HAVEL), NO_MODIFIERS)).toMatchObject({ ability: 'dex', toHit: 4, damage: '1d10+1' })
   })
 
   it('Finesse takes the better of Strength and Dexterity', () => {
     const finesse = weapon({ properties: [{ name: 'Finesse', text: '' }] })
-    expect(weaponAttack(finesse, ctx(HAVEL)).ability).toBe('str')
-    expect(weaponAttack(finesse, ctx({ ...HAVEL, str: 8, dex: 16 })).ability).toBe('dex')
+    expect(weaponAttack(finesse, ctx(HAVEL), NO_MODIFIERS).ability).toBe('str')
+    expect(weaponAttack(finesse, ctx({ ...HAVEL, str: 8, dex: 16 }), NO_MODIFIERS).ability).toBe('dex')
   })
 
   it('a Thrown melee weapon stays on Strength', () => {
-    expect(weaponAttack(weapon({ properties: [{ name: 'Thrown', text: '' }] }), ctx(HAVEL)).ability).toBe('str')
+    expect(weaponAttack(weapon({ properties: [{ name: 'Thrown', text: '' }] }), ctx(HAVEL), NO_MODIFIERS).ability).toBe('str')
   })
 
   it('shows a negative modifier signed and a zero modifier as plain dice', () => {
-    expect(weaponAttack(weapon(), ctx({ ...HAVEL, str: 8 })).damage).toBe('1d8-1')
-    expect(weaponAttack(weapon(), ctx({ ...HAVEL, str: 10 })).damage).toBe('1d8')
+    expect(weaponAttack(weapon(), ctx({ ...HAVEL, str: 8 }), NO_MODIFIERS).damage).toBe('1d8-1')
+    expect(weaponAttack(weapon(), ctx({ ...HAVEL, str: 10 }), NO_MODIFIERS).damage).toBe('1d8')
   })
 
   it('leaves out proficiency when not proficient, and says so', () => {
-    const result = weaponAttack(weapon({ proficient: false }), ctx(HAVEL))
+    const result = weaponAttack(weapon({ proficient: false }), ctx(HAVEL), NO_MODIFIERS)
     expect(result.toHit).toBe(4)
     expect(result.breakdown).toBe('STR +4, not proficient')
   })
 
   it('a Heavy ranged weapon is at Disadvantage below Dexterity 13: Havel (DEX 12) with the Heavy Crossbow', () => {
     const crossbow = weapon({ melee: false, properties: [heavy] })
-    expect(weaponAttack(crossbow, ctx(HAVEL)).disadvantage).toContain('DEX 12 is under 13')
-    expect(weaponAttack(crossbow, ctx({ ...HAVEL, dex: 13 })).disadvantage).toBeUndefined()
+    expect(weaponAttack(crossbow, ctx(HAVEL), NO_MODIFIERS).disadvantage).toContain('DEX 12 is under 13')
+    expect(weaponAttack(crossbow, ctx({ ...HAVEL, dex: 13 }), NO_MODIFIERS).disadvantage).toBeUndefined()
   })
 
   it('a Heavy melee weapon looks at Strength, not Dexterity', () => {
     const halberd = weapon({ properties: [heavy] })
-    expect(weaponAttack(halberd, ctx(HAVEL)).disadvantage).toBeUndefined()
-    expect(weaponAttack(halberd, ctx({ ...HAVEL, str: 12 })).disadvantage).toContain('STR 12 is under 13')
+    expect(weaponAttack(halberd, ctx(HAVEL), NO_MODIFIERS).disadvantage).toBeUndefined()
+    expect(weaponAttack(halberd, ctx({ ...HAVEL, str: 12 }), NO_MODIFIERS).disadvantage).toContain('STR 12 is under 13')
   })
 
   it('a weapon without Heavy never has it', () => {
-    expect(weaponAttack(weapon({ melee: false }), ctx({ ...HAVEL, dex: 6 })).disadvantage).toBeUndefined()
+    expect(weaponAttack(weapon({ melee: false }), ctx({ ...HAVEL, dex: 6 }), NO_MODIFIERS).disadvantage).toBeUndefined()
   })
 })
 
@@ -77,11 +78,11 @@ describe('weaponRangeText', () => {
 
 describe('unarmedStrike (2024: 1 + Strength modifier, proficient)', () => {
   it('Havel: +7 for 4 + 1 = 5, grapple or shove DC 15', () => {
-    expect(unarmedStrike(ctx())).toEqual({ toHit: 7, flatDamage: 5, damageType: 'bludgeoning', grappleShoveDc: 15 })
+    expect(unarmedStrike(ctx(), NO_MODIFIERS)).toEqual({ toHit: 7, flatDamage: 5, damageType: 'bludgeoning', grappleShoveDc: 15 })
   })
 
   it('never deals less than 0', () => {
-    expect(unarmedStrike(ctx({ ...HAVEL, str: 1 }, 2)).flatDamage).toBe(0)
+    expect(unarmedStrike(ctx({ ...HAVEL, str: 1 }, 2), NO_MODIFIERS).flatDamage).toBe(0)
   })
 })
 

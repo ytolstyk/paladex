@@ -3,6 +3,7 @@ import { weaponAttack, weaponRangeText } from './attacks'
 import type { Catalog } from './catalog'
 import { describeComponents } from './components'
 import { signed, withSaveDc } from './derived'
+import { sum, type Modifiers } from './modifiers'
 import {
   describeCastTime,
   describeFeatureCost,
@@ -54,19 +55,19 @@ type Fact = [label: string, text: string | false | null | undefined]
 type DetailParts = Omit<DetailModel, 'facts'> & { facts: Fact[] }
 
 /** Everything the drawer prints, as plain text. Nothing here is markup: the sheet's text is never rendered as HTML. */
-export function describeDetail(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter): DetailModel {
-  const parts = describeParts(entry, catalog, character)
+export function describeDetail(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter, mods: Modifiers): DetailModel {
+  const parts = describeParts(entry, catalog, character, mods)
   return { ...parts, facts: parts.facts.flatMap(([label, text]) => (text ? [{ label, text }] : [])) }
 }
 
-function describeParts(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter): DetailParts {
+function describeParts(entry: DetailEntry, catalog: Catalog, character: ScoredCharacter, mods: Modifiers): DetailParts {
   switch (entry.kind) {
     case 'spell':
       return describeSpell(entry.spell, catalog)
     case 'feature':
-      return describeFeature(withSaveDc(entry.feature, character), catalog)
+      return describeFeature(withSaveDc(entry.feature, character, sum(mods.spellDc)), catalog)
     case 'weapon':
-      return describeWeapon(entry.weapon, character)
+      return describeWeapon(entry.weapon, character, mods)
     case 'trait':
       return describeTrait(entry.trait, catalog)
   }
@@ -104,8 +105,8 @@ function describeFeature(feature: Feature, catalog: Catalog): DetailParts {
   }
 }
 
-function describeWeapon(weapon: Weapon, character: ScoredCharacter): DetailParts {
-  const attack = weaponAttack(weapon, character)
+function describeWeapon(weapon: Weapon, character: ScoredCharacter, mods: Modifiers): DetailParts {
+  const attack = weaponAttack(weapon, character, mods)
   const { mastery } = weapon
   const twoHanded = attack.versatileDamage ? `, ${attack.versatileDamage} with two hands` : ''
   return {

@@ -1,3 +1,4 @@
+import { NO_MODIFIERS } from './modifiers'
 import { describe, expect, it } from 'vitest'
 import { emptyScoreChanges } from '@shared/constants'
 import { describeDetail, detailEntry } from './detail'
@@ -30,7 +31,7 @@ describe('detailEntry', () => {
 })
 
 describe('describeDetail', () => {
-  const model = (id: string) => describeDetail(detailEntry(catalog, id)!, catalog, scoredCharacter(catalog.character, emptyScoreChanges()))
+  const model = (id: string) => describeDetail(detailEntry(catalog, id)!, catalog, scoredCharacter(catalog.character, emptyScoreChanges()), NO_MODIFIERS)
 
   it('a spell lists its facts and leaves out the ones it has nothing to say for', () => {
     const labels = model(bless.id).facts.map((f) => f.label)

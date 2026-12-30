@@ -52,14 +52,15 @@ Today: "Prepare" toggles on each card, a "Prepared 2 of 6" counter, and "Show al
 
 ## 4. Hit points and conditions
 
-Today: damage and heal from the HP popover. Temp HP is stored and absorbs damage, but there is no way to set it.
+Today: damage, heal, set and temporary HP from the HP popover; conditions, exhaustion, death saves and active effects.
 
-- [ ] **Set temp HP** (and the rule that it doesn't stack) from the same popover. **S**
+- [x] **Set temp HP** (it replaces, never stacks) from the same popover. *(done)*
+- [x] **Active effects** on AC, saves, attacks, speed and maximum HP, with a cause and an end; Aura of Protection from level 6. *(done; not modelled: Advantage and Disadvantage math, resistances, dice other than Bless)*
 - [x] **Conditions**: toggle chips for Prone, Frightened, Poisoned and so on, with the rules text one click away. *(done)* The 14 conditions of the 2024 rules; exhaustion is its own item below. Anything that makes you Incapacitated ends concentration.
-- [ ] **Death saves**: three success and three failure pips that appear at 0 HP and reset on healing. *(play state)* **S**
+- [x] **Death saves**: three success and three failure pips that appear at 0 HP and reset on healing. *(play state)* **S**
 - [ ] **Short rest dialog**: spend hit dice, roll or enter the result, and apply the healing. Today a short rest only gives back
       Channel Divinity. **M**
-- [ ] **Exhaustion and other long-term effects** (2024 exhaustion is a numeric level) as a vitals-bar badge. *(play state)* **S**
+- [x] **Exhaustion** (2024, a numeric level) as a vitals-bar badge. *(done)*
 
 ## 5. The rest of the character
 
@@ -67,7 +68,7 @@ Today: ability scores are stored but only used to compute spell save DC and atta
 outside spellcasting.
 
 - [x] **Weapons and attacks** view: to-hit, damage, reach and mastery per weapon, Extra Attack, Unarmed Strike and the spells that ride an attack. *(done; base numbers only, no magic bonus or Savage Attacker yet)*
-- [ ] **Abilities, saving throws and skills** panel with modifiers and proficiency markers. Needs skill data in the seed. **M**
+- [x] **Abilities, saving throws and skills** panel with modifiers and proficiency markers. *(done)*
 - [ ] **Quick numbers** in the banner or a tooltip: speed, passive Perception, and an initiative *modifier* (the initiative
       dial in the rail holds the rolled result, not the bonus). **S**
 - [ ] **Notes**: one free-text session scratchpad, plus an optional note per spell or feature ("Bless: Mira, Tor, me"). *(play state)* **M**

@@ -1,4 +1,5 @@
 import { INITIATIVE_MAX, INITIATIVE_MIN, INSPIRATION_DICE, type InspirationDie } from '@shared/constants'
+import { TEMP_HP_MAX } from './actions'
 import type { Catalog } from './catalog'
 import type { Call, CallOf, Step } from './calls'
 
@@ -40,6 +41,10 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
     // Held to the maximum of that moment when it runs. That maximum moves with Constitution, so no fixed one is offered here.
     editor: (step) => ({ kind: 'number', label: 'Hit points set to', value: step.call.value, min: 0, max: AMOUNT_LIMIT }),
     parse: (call, _text, integer) => (integer === null || integer < 0 || integer > AMOUNT_LIMIT ? null : { ...call, value: integer })
+  },
+  tempHpSet: {
+    editor: (step) => ({ kind: 'number', label: 'Temporary hit points set to', value: step.call.value, min: 0, max: TEMP_HP_MAX }),
+    parse: (call, _text, integer) => (integer === null || integer < 0 || integer > TEMP_HP_MAX ? null : { ...call, value: integer })
   },
   counter: {
     editor: (step, catalog) => ({
@@ -105,6 +110,8 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   carryDeathFailures: null,
   scoreEffect: null,
   scoreEffectEnd: null,
+  buffAdd: null,
+  buffEnd: null,
   scoreBase: null,
   scoreItem: null,
   dropConcentration: null

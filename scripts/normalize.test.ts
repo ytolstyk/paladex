@@ -1,3 +1,4 @@
+import { NO_MODIFIERS } from '../src/renderer/domain/modifiers'
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import type { SeedData } from '../src/shared/types'
@@ -47,7 +48,7 @@ describe('seed matches the DDB reference sheet', () => {
       saves: ['wis', 'cha'],
       skills: { athletics: 'proficient', intimidation: 'proficient', persuasion: 'proficient', religion: 'proficient' }
     })
-    expect(buildStats(scoredCharacter(seed.character, emptyScoreChanges())).passives.find((p) => p.id === 'perception')?.value).toBe(ref.rendered.passivePerception)
+    expect(buildStats(scoredCharacter(seed.character, emptyScoreChanges()), NO_MODIFIERS).passives.find((p) => p.id === 'perception')?.value).toBe(ref.rendered.passivePerception)
   })
 
   it('resource pools', () => {
@@ -284,7 +285,7 @@ describe('feature tiles', () => {
   })
 
   it('Breath Weapon names its save and DC from the sheet text and our numbers (8 + CON + proficiency)', () => {
-    expect(withSaveDc(feature('breath-weapon')!, scoredCharacter(seed.character, emptyScoreChanges())).tag).toBe(`DEX save, DC ${ref.derived.breathWeaponDc}`)
+    expect(withSaveDc(feature('breath-weapon')!, scoredCharacter(seed.character, emptyScoreChanges()), 0).tag).toBe(`DEX save, DC ${ref.derived.breathWeaponDc}`)
   })
 
   it('every feature has full text', () => {

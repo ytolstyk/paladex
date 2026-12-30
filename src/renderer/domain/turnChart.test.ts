@@ -4,7 +4,7 @@ import { stillAvailable } from './turn'
 import { buildTurnChart, type ChartNode } from './turnChart'
 import { NO_TURN_OPTIONS } from './turnOptions'
 
-const base = { attacksPerAction: 2, turn: emptyTurn(), concentrationName: null, options: NO_TURN_OPTIONS }
+const base = { speed: 30, attacksPerAction: 2, turn: emptyTurn(), concentrationName: null, options: NO_TURN_OPTIONS }
 const find = (nodes: ChartNode[], key: string): ChartNode => nodes.find((n) => n.key === key)!
 
 describe('buildTurnChart', () => {

@@ -5,6 +5,7 @@ import {
   type DeathSaveKind,
   type BlessDie,
   type InspirationDie,
+  type Buff,
   type ScoreEffect,
   type TurnStep
 } from '@shared/constants'
@@ -75,6 +76,11 @@ export interface PaladexStore {
   adjustHp(delta: number): void
   /** Hit points to exactly this number (a correction: no damage rules for temporary hit points or concentration saves). */
   setHp(value: number): void
+  /** Temporary hit points to exactly this number (they replace, never add; 0 ends them). */
+  setTempHp(value: number): void
+  /** Put an effect on the character (`domain/buffActions.ts`). False when it was refused. */
+  addBuff(buff: Omit<Buff, 'id'>): boolean
+  endBuff(id: string): void
   takeRest(rest: RestKind): void
   /** Set this combat's initiative (1 to 25), or clear it with null. */
   setInitiative(value: number | null): void
@@ -260,6 +266,10 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
         dispatch({ type: 'hpSet', value })
       },
 
+      setTempHp(value) {
+        dispatch({ type: 'tempHpSet', value })
+      },
+
       takeRest(rest) {
         dispatch({ type: 'rest', kind: rest })
       },
@@ -328,6 +338,14 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
 
       endScoreEffect(id) {
         dispatch({ type: 'scoreEffectEnd', id })
+      },
+
+      addBuff(buff) {
+        return dispatch({ type: 'buffAdd', buff: { ...buff, id: `${now().toString(36)}-${++effectSeq}` } })
+      },
+
+      endBuff(id) {
+        dispatch({ type: 'buffEnd', id })
       },
 
       setScoreBase(ability, value) {

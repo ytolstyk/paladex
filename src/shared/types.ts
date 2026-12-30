@@ -196,6 +196,8 @@ export interface Character {
   abilitySets: AbilitySet[]
   /** How much Dexterity the worn armor lets into AC: 0 for heavy, 2 for medium, null for light or none. */
   acDexCap: number | null
+  /** Walking speed in feet, before conditions, exhaustion and effects. */
+  speed: number
   proficiencyBonus: number
   proficiencies: Proficiencies
   spellcastingAbility: 'cha'

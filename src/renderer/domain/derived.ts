@@ -26,9 +26,15 @@ export function spellSaveDc(c: Pick<ScoredCharacter, 'abilities' | 'proficiencyB
 }
 
 /** A feature that forces a save prints its DC as `{dc}` in the seed: fill it from the current score. */
-export function withSaveDc(feature: Feature, c: Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus'>): Feature {
+export function withSaveDc(
+  feature: Feature,
+  c: Pick<ScoredCharacter, 'abilities' | 'proficiencyBonus' | 'spellcastingAbility'>,
+  spellDcBonus: number
+): Feature {
   if (!feature.saveDcAbility) return feature
-  const dc = String(SAVE_DC_BASE + c.proficiencyBonus + abilityMod(c.abilities[feature.saveDcAbility]))
+  // An effect on the spell save DC moves the features that use it, not ones saved against another score (Breath Weapon).
+  const bonus = feature.saveDcAbility === c.spellcastingAbility ? spellDcBonus : 0
+  const dc = String(SAVE_DC_BASE + c.proficiencyBonus + abilityMod(c.abilities[feature.saveDcAbility]) + bonus)
   const fill = (text: string): string => text.replaceAll(SAVE_DC_SLOT, dc)
   return {
     ...feature,

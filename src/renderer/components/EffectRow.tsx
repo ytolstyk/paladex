@@ -1,16 +1,20 @@
-import type { ScoreEffect } from '@shared/constants'
-import { effectText } from '@/domain/scoreText'
+interface EffectRowProps {
+  title: string
+  detail: string
+  /** A score effect's kind, which colors the rule beside it. */
+  kind?: string
+  onEnd(): void
+}
 
-/** One temporary effect on a score, with what ends it and the button that does. */
-export function EffectRow({ effect, onEnd }: { effect: ScoreEffect; onEnd(id: string): void }): React.JSX.Element {
-  const text = effectText(effect)
+/** One thing on the character, with what ends it and the button that does. */
+export function EffectRow({ title, detail, kind, onEnd }: EffectRowProps): React.JSX.Element {
   return (
-    <li className="effect" data-kind={effect.kind}>
+    <li className="effect" data-kind={kind}>
       <span className="effect__text">
-        <strong>{text}</strong>
-        {effect.until && <span className="muted">Until {effect.until}</span>}
+        <strong>{title}</strong>
+        {detail && <span className="muted">{detail}</span>}
       </span>
-      <button type="button" className="btn btn--action" aria-label={`End ${text}`} onClick={() => onEnd(effect.id)}>
+      <button type="button" className="btn btn--action" aria-label={`End ${title}`} onClick={onEnd}>
         End
       </button>
     </li>

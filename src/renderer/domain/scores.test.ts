@@ -1,3 +1,4 @@
+import { NO_MODIFIERS } from './modifiers'
 import { describe, expect, it } from 'vitest'
 import { emptyScoreChanges, type ScoreChanges, type ScoreEffect, type ScoreEffectKind } from '@shared/constants'
 import { parsePlayState } from '@shared/schema'
@@ -111,7 +112,7 @@ describe('what follows from the scores', () => {
   it('fills a save DC from the score in force', () => {
     const breath = { ...catalog.features[0]!, saveDcAbility: 'con' as const, tag: 'DEX save, DC {dc}', description: 'DC {dc}.' }
     const scored = scoredCharacter(natural.character, changes(['reduce', 4]))
-    expect(withSaveDc(breath, scored)).toMatchObject({ tag: 'DEX save, DC 13', description: 'DC 13.' })
+    expect(withSaveDc(breath, scored, 0)).toMatchObject({ tag: 'DEX save, DC 13', description: 'DC 13.' })
   })
 })
 

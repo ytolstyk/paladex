@@ -8,6 +8,7 @@ export function HpControl(): React.JSX.Element | null {
   const vitals = usePlayStore((s) => s.play?.vitals)
   const adjustHp = usePlayStore((s) => s.adjustHp)
   const setHp = usePlayStore((s) => s.setHp)
+  const setTempHp = usePlayStore((s) => s.setTempHp)
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -16,6 +17,10 @@ export function HpControl(): React.JSX.Element | null {
   useDismiss(open, box, close)
 
   if (!vitals) return null
+  const done = (): void => {
+    setAmount('')
+    setOpen(false)
+  }
   const hpPct = hpPercent(vitals.hp, vitals.hpMax)
   const low = hpPct <= LOW_HP_PERCENT
   const parsed = Number.parseInt(amount, 10)
@@ -26,15 +31,19 @@ export function HpControl(): React.JSX.Element | null {
   const apply = (sign: 1 | -1): void => {
     if (!valid) return
     adjustHp(sign * parsed)
-    setAmount('')
-    setOpen(false)
+    done()
   }
 
   const set = (): void => {
     if (!settable) return
     setHp(parsed)
-    setAmount('')
-    setOpen(false)
+    done()
+  }
+
+  const setTemp = (): void => {
+    if (!settable) return
+    setTempHp(parsed)
+    done()
   }
 
   return (
@@ -78,6 +87,15 @@ export function HpControl(): React.JSX.Element | null {
             </button>
             <button type="button" className="btn" disabled={!settable} title={`Set hit points to exactly this number (0 to ${vitals.hpMax})`} onClick={set}>
               Set to
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!settable}
+              title="Temporary hit points: this number replaces any you have (they never add up). 0 ends them"
+              onClick={setTemp}
+            >
+              Temp HP
             </button>
           </div>
         </div>

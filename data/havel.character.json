@@ -21,6 +21,7 @@
       }
     ],
     "acDexCap": 0,
+    "speed": 30,
     "proficiencyBonus": 3,
     "proficiencies": {
       "saves": [

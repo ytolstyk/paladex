@@ -2,12 +2,14 @@ import { memo, useMemo, useState } from 'react'
 import type { ScoreChanges } from '@shared/constants'
 import type { AbilityId, SkillProficiency } from '@shared/types'
 import { unarmedStrike } from '@/domain/attacks'
-import { signed, spellAttackBonus, spellSaveDc } from '@/domain/derived'
+import { signed } from '@/domain/derived'
 import { buildStats, PASSIVE_BASE, type AbilityStat } from '@/domain/stats'
+import { partsText, saveTag, spellNumbers, type Part, type SaveTag } from '@/domain/modifiers'
 import { breakdownOf } from '@/domain/scores'
 import { isScoreAltered, scoreLayers } from '@/domain/scoreText'
+import { useModifiers } from '@/hooks/useModifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
-import { selectScoreChanges } from '@/state/selectors'
+import { selectBless, selectConditions, selectScoreChanges } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { ExhaustionNote } from './ExhaustionNote'
 import { PaintingStrip } from './PaintingStrip'
@@ -27,10 +29,13 @@ interface AbilityCardProps {
   proficiency: string
   editing: boolean
   onAdjust(): void
+  /** What is added to the saving throw right now. */
+  parts: readonly Part[]
+  tag: SaveTag | null
 }
 
 /** One ability: its modifier and score, what makes the score when that needs saying, and its saving throw. */
-function AbilityCard({ ability, changes, proficiency, editing, onAdjust }: AbilityCardProps): React.JSX.Element {
+function AbilityCard({ ability, changes, proficiency, editing, onAdjust, parts, tag }: AbilityCardProps): React.JSX.Element {
   const breakdown = breakdownOf(catalog.character, changes, ability.id)
   const altered = isScoreAltered(breakdown)
   // A plain sheet score needs no explanation; an item or a change does.
@@ -54,12 +59,17 @@ function AbilityCard({ ability, changes, proficiency, editing, onAdjust }: Abili
       )}
       <p
         className="stat-card__save"
-        title={ability.save.proficient ? `${signed(ability.modifier)} modifier, ${proficiency} proficiency` : `${signed(ability.modifier)} modifier, not proficient`}
+        title={[`${signed(ability.modifier)} modifier`, ability.save.proficient ? `${proficiency} proficiency` : 'not proficient', partsText(parts)].filter(Boolean).join(', ')}
       >
         <Mark level={ability.save.proficient ? 'proficient' : 'none'} />
         <span className="stat-card__save-label">Saving throw</span>
         <span className="stat-card__save-value">{signed(ability.save.modifier)}</span>
       </p>
+      {tag && (
+        <p className="stat-card__tag" title={tag.cause}>
+          {tag.kind === 'auto-fail' ? 'Fails automatically' : 'Disadvantage'}: {tag.cause}
+        </p>
+      )}
       <button type="button" className="link-button stat-card__adjust" aria-expanded={editing} aria-label={`Adjust ${ability.name}`} onClick={onAdjust}>
         Adjust
       </button>
@@ -88,17 +98,21 @@ function NumberCard({ name, value, note, title }: { name: string; value: string 
 export const StatsPage = memo(function StatsPage(): React.JSX.Element {
   const character = useScoredCharacter()
   const changes = usePlayStore(selectScoreChanges)
-  const stats = useMemo(() => buildStats(character), [character])
+  const mods = useModifiers()
+  const stats = useMemo(() => buildStats(character, mods), [character, mods])
+  const conditions = usePlayStore(selectConditions)
+  const bless = usePlayStore(selectBless)
+  const { dc: saveDc, attack: attackBonus } = spellNumbers(character, mods)
   const [editing, setEditing] = useState<AbilityId | null>(null)
   const bonus = signed(character.proficiencyBonus)
-  const unarmed = unarmedStrike(character)
+  const unarmed = unarmedStrike(character, mods)
 
   return (
     <div className="spell-grid stats">
       <PaintingStrip />
       <p className="attack-strip muted">
-        Numbers from your ability scores: add an aura, Bless or any other bonus yourself. A lit diamond means proficiency ({bonus}); a ringed one,
-        expertise ({signed(character.proficiencyBonus * 2)}).
+        Numbers include the effects on you, your aura and exhaustion; passive scores are base numbers. A lit diamond means proficiency ({bonus}); a
+        ringed one, expertise ({signed(character.proficiencyBonus * 2)}).{bless.held && ` Bless: add 1d${bless.die} to saves and attack rolls.`}
       </p>
 
       <ExhaustionNote />
@@ -106,10 +120,11 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
       <section className="spell-level" aria-label="Attacks and spellcasting">
         <h2 className="spell-level__title">Attacks &amp; spellcasting</h2>
         <div className="spell-level__cards stat-cards stat-cards--passive">
-          <NumberCard name="Spell attack" value={signed(spellAttackBonus(character))} title={`${character.spellcastingAbility.toUpperCase()} modifier, ${bonus} proficiency`} />
-          <NumberCard name="Spell save DC" value={spellSaveDc(character)} />
-          <NumberCard name="Unarmed Strike" value={signed(unarmed.toHit)} title={`STR modifier, ${bonus} proficiency`} note={`to hit, ${unarmed.flatDamage} ${unarmed.damageType}`} />
+          <NumberCard name="Spell attack" value={signed(attackBonus)} title={[`${character.spellcastingAbility.toUpperCase()} modifier, ${bonus} proficiency`, partsText(mods.spellAttack)].filter(Boolean).join(', ')} />
+          <NumberCard name="Spell save DC" value={saveDc} title={partsText(mods.spellDc) || undefined} />
+          <NumberCard name="Unarmed Strike" value={signed(unarmed.toHit)} title={[`STR modifier, ${bonus} proficiency`, partsText(mods.unarmed)].filter(Boolean).join(', ')} note={`to hit, ${unarmed.flatDamage} ${unarmed.damageType}`} />
           <NumberCard name="Grapple / Shove" value={unarmed.grappleShoveDc} note="save DC" />
+          <NumberCard name="Speed" value={`${mods.speed.total} ft`} title={partsText(mods.speed.parts) || undefined} note={mods.speed.stoppedBy ?? undefined} />
         </div>
       </section>
 
@@ -122,6 +137,8 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
               ability={ability}
               changes={changes}
               proficiency={bonus}
+              parts={mods.saves[ability.id]}
+              tag={saveTag(ability.id, conditions)}
               editing={editing === ability.id}
               onAdjust={() => setEditing((open) => (open === ability.id ? null : ability.id))}
             />

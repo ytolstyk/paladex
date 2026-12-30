@@ -23,6 +23,8 @@ export const selectBless = (s: PaladexStore): PlayState['bless'] => s.play?.bles
 export const selectInspiration = (s: PaladexStore): PlayState['inspiration'] => s.play?.inspiration ?? NOT_HELD
 /** Whether Heroic Inspiration is held. */
 export const selectHeroicInspiration = (s: PaladexStore): boolean => s.play?.heroicInspiration ?? false
+const NO_BUFFS: PlayState['buffs'] = []
+export const selectBuffs = (s: PaladexStore): PlayState['buffs'] => s.play?.buffs ?? NO_BUFFS
 export const selectExhaustion = (s: PaladexStore): number => s.play?.exhaustion ?? 0
 /** The same array until conditions themselves change. */
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS

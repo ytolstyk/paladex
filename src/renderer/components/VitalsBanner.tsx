@@ -3,8 +3,10 @@ import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/
 import { exhaustionEffect } from '@/domain/exhaustion'
 import { sheetScores } from '@/domain/scores'
 import { healthState } from '@/domain/vitals'
+import { buffParts, partsText, spellNumbers, type Part } from '@/domain/modifiers'
+import { useModifiers } from '@/hooks/useModifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
-import { selectConditions, selectExhaustion, selectInitiative } from '@/state/selectors'
+import { selectBuffs, selectConditions, selectExhaustion, selectInitiative } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { HeroicInspiration } from './HeroicInspiration'
@@ -21,11 +23,17 @@ export function VitalsBanner(): React.JSX.Element {
   const view = useUiStore((s) => s.view)
   const toggleSettings = useUiStore((s) => s.toggleSettings)
   const character = useScoredCharacter()
+  const mods = useModifiers()
+  const buffs = usePlayStore(selectBuffs)
   if (!vitals) return <header className="banner" />
   // The same numbers as the sheet's own scores give, so a changed one can be marked.
   const sheetCharacter = { ...catalog.character, abilities: sheetScores(catalog.character) }
-  const alteredProps = (now: number, sheet: number): { 'data-altered'?: true; title?: string } =>
-    now === sheet ? {} : { 'data-altered': true, title: `${sheet} without your ability score changes` }
+  // Marked when it is not the sheet's own number, saying what moved it.
+  const alteredProps = (now: number, sheet: number, parts: readonly Part[]): { 'data-altered'?: true; title?: string } =>
+    now === sheet && parts.length === 0
+      ? {}
+      : { 'data-altered': true, title: [`Sheet: ${sheet}`, partsText(parts)].filter(Boolean).join('. ') }
+  const { dc: saveDc, attack: attackBonus } = spellNumbers(character, mods)
 
   return (
     <header className="banner">
@@ -65,16 +73,16 @@ export function VitalsBanner(): React.JSX.Element {
       <HeroicInspiration />
       <HpControl />
 
-      <div className="vital" {...alteredProps(vitals.ac, catalog.character.ac)}>
+      <div className="vital" {...alteredProps(vitals.ac, catalog.character.ac, buffParts(buffs, 'ac'))}>
         <span className="vital__value">{vitals.ac}</span>
         <span className="vital__label">Armor</span>
       </div>
-      <div className="vital" {...alteredProps(spellSaveDc(character), spellSaveDc(sheetCharacter))}>
-        <span className="vital__value">{spellSaveDc(character)}</span>
+      <div className="vital" {...alteredProps(saveDc, spellSaveDc(sheetCharacter), mods.spellDc)}>
+        <span className="vital__value">{saveDc}</span>
         <span className="vital__label">Spell save</span>
       </div>
-      <div className="vital" {...alteredProps(spellAttackBonus(character), spellAttackBonus(sheetCharacter))}>
-        <span className="vital__value">{signed(spellAttackBonus(character))}</span>
+      <div className="vital" {...alteredProps(attackBonus, spellAttackBonus(sheetCharacter), mods.spellAttack)}>
+        <span className="vital__value">{signed(attackBonus)}</span>
         <span className="vital__label">Spell attack</span>
       </div>
       <div className="vital">

@@ -9,7 +9,7 @@ import { DetailDrawer } from './components/DetailDrawer'
 import { DiceTray } from './components/DiceTray'
 import { Footer } from './components/Footer'
 import { ResourcePanel } from './components/ResourcePanel'
-import { ScoreEffectsPanel } from './components/ScoreEffectsPanel'
+import { EffectsPanel } from './components/EffectsPanel'
 import { PortraitViewer } from './components/PortraitViewer'
 import { RecentCasts } from './components/RecentCasts'
 import { RestGlow } from './components/RestGlow'
@@ -79,7 +79,7 @@ export function App(): React.JSX.Element {
             <aside className="rail rail--you" aria-label="On you">
               <TablePanel />
               <ConditionsPanel />
-              <ScoreEffectsPanel />
+              <EffectsPanel />
               <CarriedSavesPanel />
             </aside>
           </div>

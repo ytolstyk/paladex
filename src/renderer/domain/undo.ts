@@ -12,6 +12,7 @@ export const undoKey = {
   slot: (level: number): string => `slot:${level}`,
   counter: (id: string): string => `counter:${id}`,
   hp: 'hp',
+  tempHp: 'temp-hp',
   initiative: 'initiative',
   inspirationDie: 'inspiration-die',
   blessDie: 'bless-die',

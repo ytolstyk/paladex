@@ -1,6 +1,7 @@
 import { ABILITIES, ABILITY_NAMES } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
+import { buffName } from './buffs'
 import { conditionName } from './conditions'
 import { sameValue } from './equal'
 import { scoresOf } from './scores'
@@ -67,6 +68,16 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
       const before = timersByName(from)
       const after = timersByName(to)
       return differingKeys(before, after).map((id) => `${catalog.nameOf(id)} timer: ${timerText(before[id])} → ${timerText(after[id])}`)
+    }
+  },
+  {
+    keys: ['buffs'],
+    describe: (from, to) => {
+      if (sameValue(from.buffs, to.buffs)) return []
+      const ids = (state: PlayState): string[] => state.buffs.map((b) => b.id)
+      const nameOf = (id: string): string => buffName([...from.buffs, ...to.buffs].find((b) => b.id === id) ?? { label: '' })
+      const changed = describeSetChange('Effects', ids(from), ids(to), nameOf)
+      return changed.length > 0 ? changed : ['Effects change how they end']
     }
   },
   { keys: ['prepared'], describe: (from, to, catalog) => describeSetChange('Prepared', from.prepared, to.prepared, catalog.nameOf) },

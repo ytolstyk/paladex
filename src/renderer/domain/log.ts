@@ -1,5 +1,6 @@
 import { ABILITY_NAMES, DEATH_SAVE_LIMIT, EXHAUSTION_MAX } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
+import { buffName } from './buffs'
 import { CONDITION_INFO } from './conditions'
 import { TURN_STEP_LABEL } from './labels'
 import { effectText } from './scoreText'
@@ -95,6 +96,12 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
     }
     case 'hp':
       return (entry.amount ?? 0) < 0 ? `Took ${amountOf(entry)} damage` : `Healed ${amountOf(entry)}`
+    case 'buff': {
+      const what = buffName({ label: entry.label ?? '' })
+      return entry.on === false ? `${what} ended` : `${what} is on you`
+    }
+    case 'temp-hp':
+      return entry.amount ? `Temporary hit points set to ${entry.amount}` : 'Temporary hit points ended'
     case 'feature': {
       const used = entry.featureId ? nameOf(entry.featureId) : 'a feature'
       return (entry.amount ?? 1) > 1 ? `Used ${used} (${entry.amount})` : `Used ${used}`

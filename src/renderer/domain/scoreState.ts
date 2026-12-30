@@ -1,18 +1,20 @@
 import { ABILITIES, type ScoreChanges, type ScoreEffect } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Character } from '@shared/types'
-import type { RestKind } from './rests'
+import { endsAtRest, type RestKind } from './rests'
+import { buffParts, sum } from './modifiers'
 import { derivedAc, derivedHpMax, itemKey } from './scores'
 
 /** What the score changes mean for the play state. The arithmetic is `scores.ts`; the player's actions are `scoreActions.ts`. */
 
 /**
- * The one owner of "maximum hit points and armor class follow the scores". Current hit points are held to the new maximum and
+ * The one owner of "maximum hit points and armor class follow the scores and the active effects" (held to what a save can
+ * hold: AC at least 0, a maximum at least 1). Current hit points are held to the new maximum and
  * are never raised when it goes up: getting a maximum back is not healing. Returns the same state when nothing moves.
  */
 export function settleVitals(state: PlayState, character: Character): PlayState {
-  const hpMax = derivedHpMax(character, state.scoreChanges)
-  const ac = derivedAc(character, state.scoreChanges)
+  const hpMax = Math.max(1, derivedHpMax(character, state.scoreChanges) + sum(buffParts(state.buffs, 'hpMax')))
+  const ac = Math.max(0, derivedAc(character, state.scoreChanges) + sum(buffParts(state.buffs, 'ac')))
   const hp = Math.min(state.vitals.hp, hpMax)
   const { vitals } = state
   if (hpMax === vitals.hpMax && ac === vitals.ac && hp === vitals.hp) return state
@@ -33,9 +35,6 @@ export function cleanScoreChanges(changes: ScoreChanges, character: Pick<Charact
   return { base, itemsOff, effects }
 }
 
-/** A long rest also ends what a short rest would. */
-const endsWithRest = ({ endsOn }: ScoreEffect, rest: RestKind): boolean => endsOn === 'short' || (rest === 'long' && endsOn === 'long')
-
 export interface Expiry {
   /** The same object when nothing expired, so the score cache keeps its key. */
   changes: ScoreChanges
@@ -45,7 +44,7 @@ export interface Expiry {
 
 /** Which effects a rest ends by itself. */
 export function expireScoreEffects(changes: ScoreChanges, rest: RestKind): Expiry {
-  const expired = changes.effects.filter((e) => endsWithRest(e, rest))
-  const lasting = changes.effects.filter((e) => !endsWithRest(e, rest))
+  const expired = changes.effects.filter((e) => endsAtRest(e.endsOn, rest))
+  const lasting = changes.effects.filter((e) => !endsAtRest(e.endsOn, rest))
   return { changes: expired.length > 0 ? { ...changes, effects: lasting } : changes, expired, lasting }
 }

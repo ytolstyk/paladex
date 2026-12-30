@@ -2,7 +2,7 @@ import { OTHER_CONCENTRATION } from '@shared/constants'
 import { parsePlayState } from '@shared/schema'
 import { describe, expect, it } from 'vitest'
 import { adjustHp, markConcentration, takeRest } from './actions'
-import { d20Modifier, exhaustionEffect } from './exhaustion'
+import { exhaustionEffect } from './exhaustion'
 import { reconcile } from './hydrate'
 import { formatLog } from './log'
 import { setExhaustion } from './tableActions'
@@ -18,8 +18,6 @@ describe('exhaustion', () => {
   })
 
   it('comes off a roll the app makes or asks for', () => {
-    expect(d20Modifier(2, 0)).toBe(2)
-    expect(d20Modifier(2, 2)).toBe(-2)
     const held = { ...freshState(catalog), concentration: bless.id }
     const saveText = (exhaustion: number): string => adjustHp({ ...held, exhaustion }, catalog, -4, 1)?.toast ?? ''
     const bonus = (text: string): number => Number(/\(([+-]\d+)\)/.exec(text)?.[1])

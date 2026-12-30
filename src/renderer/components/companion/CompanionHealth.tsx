@@ -66,8 +66,8 @@ export function FocusPanel({ concentration, effects }: Pick<CompanionView, 'conc
 }
 
 /** Only drawn while something is wrong: a quiet table has no "Conditions: none" to read. */
-export function ConditionsPanel({ conditions, exhaustion }: Pick<CompanionView, 'conditions' | 'exhaustion'>): React.JSX.Element | null {
-  if (conditions.length === 0 && exhaustion === 0) return null
+export function ConditionsPanel({ conditions, exhaustion, buffs }: Pick<CompanionView, 'conditions' | 'exhaustion' | 'buffs'>): React.JSX.Element | null {
+  if (conditions.length === 0 && exhaustion === 0 && buffs.length === 0) return null
   return (
     <section className="panel cp-conditions" aria-label="Conditions">
       <ul>
@@ -75,6 +75,11 @@ export function ConditionsPanel({ conditions, exhaustion }: Pick<CompanionView, 
         {conditions.map((c) => (
           <li key={c.id} className="cp-condition" title={c.summary}>
             {c.name}
+          </li>
+        ))}
+        {buffs.map((b) => (
+          <li key={b.id} className="cp-condition cp-condition--effect" title={b.detail}>
+            {b.name}
           </li>
         ))}
       </ul>

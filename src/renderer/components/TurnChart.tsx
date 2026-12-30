@@ -1,3 +1,4 @@
+import { useModifiers } from '@/hooks/useModifiers'
 import { useEffect, useMemo, useRef } from 'react'
 import { attacksPerAttackAction } from '@/domain/attacks'
 import { buildTurnChart, type ChartLeaf, type ChartNode } from '@/domain/turnChart'
@@ -72,6 +73,7 @@ export function TurnChart({ hidden }: { hidden: boolean }): React.JSX.Element {
   const slotsUsed = usePlayStore((s) => s.play?.slotsUsed)
   const counters = usePlayStore((s) => s.play?.counters)
   const concentration = usePlayStore(selectConcentration)
+  const speed = useModifiers().speed.total
   const detailOpen = useUiStore((s) => s.detailId !== null)
   const closeChart = useUiStore((s) => s.closeChart)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -86,12 +88,13 @@ export function TurnChart({ hidden }: { hidden: boolean }): React.JSX.Element {
       turn
         ? buildTurnChart({
             attacksPerAction: attacksPerAttackAction(catalog.character.level),
+            speed,
             turn,
             concentrationName: concentration ? catalog.nameOf(concentration) : null,
             options
           })
         : [],
-    [turn, concentration, options]
+    [turn, concentration, options, speed]
   )
 
   // Opening moves focus in, so Esc works at once; closing hands it back to the button that opens the chart.

@@ -3,7 +3,7 @@ import { ABILITY_NAMES, MAX_SCORE_EFFECTS, SCORE_EFFECT_KINDS, SCORE_LABEL_MAX, 
 import type { AbilityId } from '@shared/types'
 import { isScoreValue } from '@/domain/scoreActions'
 import { breakdownOf } from '@/domain/scores'
-import { DEFAULT_ENDING, SCORE_ENDINGS, SCORE_KIND_LABEL, type ScoreEndingId } from '@/domain/scoreText'
+import { DEFAULT_ENDING, effectText, SCORE_ENDINGS, SCORE_KIND_LABEL, type ScoreEndingId } from '@/domain/scoreText'
 import { selectScoreChanges } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { Chip } from './Chip'
@@ -123,7 +123,7 @@ export function ScoreEditor({ ability, onClose }: { ability: AbilityId; onClose(
       {effects.length > 0 && (
         <ul className="effect-list">
           {effects.map((effect) => (
-            <EffectRow key={effect.id} effect={effect} onEnd={end} />
+            <EffectRow key={effect.id} title={effectText(effect)} detail={effect.until ? `Until ${effect.until}` : ''} kind={effect.kind} onEnd={() => end(effect.id)} />
           ))}
         </ul>
       )}

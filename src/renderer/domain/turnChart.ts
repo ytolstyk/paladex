@@ -38,6 +38,8 @@ export interface ChartNode {
 }
 
 export interface TurnChartInput {
+  /** Feet, after conditions, exhaustion and effects. */
+  speed: number
   attacksPerAction: number
   turn: TurnState
   /** The spell being concentrated on, if any. */
@@ -55,7 +57,7 @@ function stepStatus(turn: TurnState, step: TurnStep): ChartStatus {
 
 const toLeaves = (options: TurnOption[]): ChartLeaf[] => options.map((o) => ({ text: o.name, id: o.id, ready: o.ready }))
 
-export function buildTurnChart({ attacksPerAction, turn, concentrationName, options }: TurnChartInput): ChartNode[] {
+export function buildTurnChart({ attacksPerAction, speed, turn, concentrationName, options }: TurnChartInput): ChartNode[] {
   const leaf = (text: string): ChartLeaf => ({ text })
   const left = stillAvailable(turn, options)
   return [
@@ -70,7 +72,7 @@ export function buildTurnChart({ attacksPerAction, turn, concentrationName, opti
       key: 'move',
       step: 'move',
       label: 'Move',
-      hint: 'Up to your speed. You can split it around your action.',
+      hint: speed === 0 ? 'Your Speed is 0: you cannot move.' : `Up to ${speed} ft. You can split it around your action.`,
       status: stepStatus(turn, 'move'),
       leaves: [],
       children: []

@@ -1,3 +1,6 @@
+import { signed } from '@/domain/derived'
+import { partsText, sum } from '@/domain/modifiers'
+import { useModifiers } from '@/hooks/useModifiers'
 import { DEATH_SAVE_LIMIT, REMEMBERED_FAILURES_LIMIT, type DeathSaveKind } from '@shared/constants'
 import { DEATH_STATUS_LABEL, PIP_NUMERALS, deathStatus, tallyOf } from '@/domain/deathSaves'
 import { selectCarryDeathFailures, selectDeathSaves, selectHp, selectRememberedFailures } from '@/state/selectors'
@@ -73,6 +76,7 @@ export function DeathSavesPanel(): React.JSX.Element | null {
   const saves = usePlayStore(selectDeathSaves)
   const adjustHp = usePlayStore((s) => s.adjustHp)
   const mark = usePlayStore((s) => s.markDeathSave)
+  const parts = useModifiers().deathSave
   if (hp !== 0) return null
   const status = deathStatus(hp, saves)
   if (status === 'up') return null
@@ -100,6 +104,11 @@ export function DeathSavesPanel(): React.JSX.Element | null {
       )}
       <CarryToggle />
       <p className="deathsaves__rules">10 or more is a success, less is a failure. A natural 1 is two failures.</p>
+      {parts.length > 0 && (
+        <p className="deathsaves__rules">
+          Add {signed(sum(parts))} to each roll: {partsText(parts)}.
+        </p>
+      )}
     </section>
   )
 }

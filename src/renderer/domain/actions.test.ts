@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyTurn, LOG_CAP } from '@shared/constants'
-import { activateFeature, adjustSlot, castSpell, dropConcentration, setHp, startNewTurn, toggleFavorite, togglePrepared, toggleTurnStep } from './actions'
+import { activateFeature, adjustSlot, castSpell, dropConcentration, setHp, setTempHp, startNewTurn, toggleFavorite, togglePrepared, toggleTurnStep } from './actions'
 import { formatLog } from './log'
 import { bless, cure, mistyStep, cappedPool, freshState, guidance, holdPerson, layOnHands, protection, smite, spell, testCatalog, vowOfEnmity } from './testing'
 
@@ -403,6 +403,15 @@ describe('setHp', () => {
     expect(setHp(withHp(3), catalog, max + 40, 1)!.state.vitals.hp).toBe(max)
     expect(setHp(state0, catalog, 1.5, 1)).toBeNull()
     expect(setHp(state0, catalog, Number.NaN, 1)).toBeNull()
+  })
+
+  it('temporary hit points replace, never add, and 0 ends them', () => {
+    const granted = setTempHp(withHp(30, 8), 5, 1)!
+    expect(granted.state.vitals).toMatchObject({ hp: 30, tempHp: 5 })
+    expect(granted.entry).toMatchObject({ kind: 'temp-hp', amount: 5 })
+    expect(setTempHp(granted.state, 5, 2)).toBeNull()
+    expect(setTempHp(granted.state, 0, 2)!.state.vitals.tempHp).toBe(0)
+    expect(setTempHp(state0, Number.NaN, 1)).toBeNull()
   })
 
   it('lowering it leaves temporary hit points alone and gives no concentration save', () => {

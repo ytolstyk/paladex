@@ -240,6 +240,14 @@ export function hitPointMax(data: Json, abilities: Record<Ability, number>, leve
   return data.baseHitPoints + (data.bonusHitPoints ?? 0) + (abilityMod(abilities.con) + perLevel) * level
 }
 
+/** The race's walking speed, plus flat speed bonuses from the sheet. */
+export function walkingSpeed(data: Json): number {
+  const bonus = activeModifiers(data)
+    .filter((m) => m.type === 'bonus' && m.subType === 'speed')
+    .reduce((n, m) => n + (m.value ?? 0), 0)
+  return (data.race?.weightSpeeds?.normal?.walk ?? 30) + bonus
+}
+
 /** DDB's `armorTypeId`: how much Dexterity each kind lets into AC. */
 const ARMOR_DEX_CAP: Record<number, number | null> = { 1: null, 2: 2, 3: 0 }
 
@@ -764,6 +772,7 @@ export function normalizeDdb(payload: Json): NormalizeResult {
     baseAbilities,
     abilitySets,
     acDexCap: armorDexCap(data),
+    speed: walkingSpeed(data),
     proficiencyBonus: proficiency,
     proficiencies: buildProficiencies(data),
     spellcastingAbility: 'cha',

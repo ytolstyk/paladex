@@ -147,6 +147,7 @@ export function testCatalog(
       baseAbilities: { str: 16, dex: 11, con: 14, int: 10, wis: 14, cha: 15 },
       abilitySets: [],
       acDexCap: 0,
+      speed: 30,
       proficiencyBonus: 3,
       proficiencies: { saves: ['wis', 'cha'], skills: { athletics: 'proficient' } },
       spellcastingAbility: 'cha',

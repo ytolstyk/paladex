@@ -60,7 +60,8 @@ the app shows the shield emblem and leaves the rest out. To build them, put the 
 
 The **Stats & saves** tab shows each ability's score and modifier with its saving throw, the passive Perception, Insight
 and Investigation, and all 18 skills. A lit diamond marks a saving throw or skill the sheet lists as proficient (a ringed one,
-expertise). The numbers come from your ability scores, so they do not include an aura, Bless or a flat item bonus to a roll.
+expertise). Saves and skills include the effects on you, exhaustion and (from Paladin 6) your Aura of Protection. Passive
+scores are base numbers, and Bless stays a die you add yourself.
 
 ### Curses, items and other changes to a score
 
@@ -118,6 +119,14 @@ The top of the left rail holds two things you carry from the table into your own
   and 10 minutes for exploring, or type your own. A running timer keeps its time when you change it. The countdown uses each
   spell's printed duration: a longer duration from a higher slot is not worked out, so End or recast it if your table says so.
 
+- **Temporary hit points.** Press the hit points, type the number and press **Temp HP**. It replaces what you have (they never
+  add up), and 0 ends them.
+- **Effects.** The **Effects** panel holds what is on you: a spell, a curse, a blessing. **Add effect** takes a name, what it
+  changes (AC, saves, weapon attack or damage, spell attack or DC, Speed, maximum hit points) and what ends it. Leave the amount
+  empty to note something a number cannot say, such as Disadvantage. Shield of Faith, Warding Bond, Magic Weapon and Aid are
+  ready made. When you cast one that can be on you, the panel offers "… is on me"; that one ends by itself with the spell. The
+  numbers on the sheet include all of it, and a marked number says why when you hover it.
+
 ## Weapons and attacks
 
 The strip above the stage has three tabs: **Spells & features**, **Weapons & attacks** and **Feats & traits**. The spell search bar, sort and
@@ -125,7 +134,7 @@ filters belong to the spells tab only, and the tab you are on is not remembered 
 
 - **Weapons.** Every weapon on the D&D Beyond sheet, magic first, each with its to-hit, damage, reach or range, properties and
   weapon mastery. Click one for the rules text of each property. The numbers come from your ability scores and proficiency (hover
-  one for what it is made of) and are **base numbers**: add Magic Weapon, Bless or a magic bonus yourself. A Heavy weapon you
+  one for what it is made of), with the effects on you and exhaustion included; add Bless or a magic weapon's own bonus yourself. A Heavy weapon you
   are too weak or clumsy for (Strength 13 for melee, Dexterity 13 for ranged) is flagged "Disadvantage". Reach counts the Reach
   property (a Halberd reaches 10 ft).
 - **Mastery.** The mastery property is lit when the sheet says you chose it for that kind of weapon ("Cleave (Halberd)" covers the

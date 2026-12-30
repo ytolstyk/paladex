@@ -470,6 +470,10 @@ html[data-ambient='off'] .cp-bar__fill {
   padding: 0;
   list-style: none;
 }
+.cp-condition.cp-condition--effect {
+  background: transparent;
+  color: var(--third-lit);
+}
 .cp-condition {
   padding: 0 1.1rem;
   background: var(--third);

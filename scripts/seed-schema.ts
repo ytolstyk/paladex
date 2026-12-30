@@ -151,6 +151,7 @@ const character = z
     baseAbilities: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }).strict(),
     abilitySets: z.array(z.object({ ability: z.enum(ABILITIES), value: score, source: z.string().min(1) }).strict()),
     acDexCap: z.number().int().min(0).nullable(),
+    speed: z.number().int().positive(),
     proficiencyBonus: z.number().int().min(2).max(6),
     proficiencies,
     spellcastingAbility: z.literal('cha'),

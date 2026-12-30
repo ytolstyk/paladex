@@ -6,8 +6,11 @@ import { availableCosts, featureSpendCap, samePayment } from './cost'
 import { carriedFailures, damageOutcome, failuresText, isClearSaves, settleDeathSaves, toRemember } from './deathSaves'
 import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
-import { d20Modifier } from './exhaustion'
 import { scoredCharacter } from './scores'
+import { buffName } from './buffs'
+import { buffEntry, expireBuffs, releaseOnRecast } from './buffState'
+import { modifiersOf } from './modifiers'
+import { saveModifier } from './stats'
 import { expireScoreEffects, settleVitals } from './scoreState'
 import { effectEntry, effectText } from './scoreText'
 import { usedAfterRest, type RestKind } from './rests'
@@ -103,7 +106,8 @@ export function castSpell(
   if (!payment) return null
 
   const concentration = swapConcentration(pay(state, payment), spell)
-  const withTimer = settleTimers(startTimer(concentration.state, spell), catalog)
+  const released = releaseOnRecast(concentration.state.buffs, spell.id, spell.concentration)
+  const withTimer = settleTimers(startTimer({ ...concentration.state, buffs: released }, spell), catalog)
   const entry: LogEntry = {
     t: now,
     kind: 'cast',
@@ -266,6 +270,9 @@ export function adjustCounter(state: PlayState, catalog: Catalog, counterId: str
   }
 }
 
+/** Far beyond any real grant, and safe to save. */
+export const TEMP_HP_MAX = 999
+
 /** What one hit point change did, before it is written to the sheet. */
 interface HpChange {
   vitals: PlayState['vitals']
@@ -293,7 +300,7 @@ function goingDownNote(endsConcentration: boolean, carried: number): string {
 }
 
 /** Healing, capped at the maximum. Any hit point above 0 clears the death saves. Null at full health. */
-function healHp(state: PlayState, heal: number): HpChange | null {
+export function healHp(state: PlayState, heal: number): HpChange | null {
   const { hp, hpMax } = state.vitals
   const healed = Math.min(hpMax, hp + heal)
   if (healed === hp) return null
@@ -328,7 +335,8 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
     if (endsConcentration) {
       notes.push(`Down to 0 hit points: concentration on ${name} ends`)
     } else {
-      const con = signed(d20Modifier(abilityMod(scoredCharacter(catalog.character, state.scoreChanges).abilities.con), state.exhaustion))
+      const character = scoredCharacter(catalog.character, state.scoreChanges)
+      const con = signed(saveModifier(character, 'con', modifiersOf(character, state)))
       const bless = state.bless.held ? ` + Bless d${state.bless.die}` : ''
       notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con}${bless})`)
     }
@@ -404,6 +412,22 @@ export function setHp(state: PlayState, catalog: Catalog, value: number, now: nu
 }
 
 /**
+ * Temporary hit points to exactly `value`. They replace whatever is there, never add to it (2024 rules: you keep one pool or the other),
+ * and 0 ends them. Damage spends them first (`damageHp`); a long rest clears them. Null when nothing changes.
+ */
+export function setTempHp(state: PlayState, value: number, now: number): ActionResult | null {
+  if (!Number.isSafeInteger(value)) return null
+  const tempHp = clamp(value, 0, TEMP_HP_MAX)
+  if (tempHp === state.vitals.tempHp) return null
+  const entry: LogEntry = { t: now, kind: 'temp-hp', amount: tempHp }
+  return {
+    state: appendLog({ ...state, vitals: { ...state.vitals, tempHp } }, entry),
+    undo: { kind: 'edit', key: undoKey.tempHp },
+    entry
+  }
+}
+
+/**
  * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn,
  * and one level of exhaustion goes. Either rest is at least an hour, which outlasts Bardic Inspiration and Bless, so neither is left after one.
  */
@@ -413,7 +437,8 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const restToast = rest === 'long' ? 'Long rest: slots, resources and hit points restored' : 'Short rest taken'
   const { changes: scoreChanges, expired, lasting } = expireScoreEffects(state.scoreChanges, rest)
   // Scores are settled first, so a long rest that ends a Constitution curse heals to the restored maximum.
-  const settled = settleVitals({ ...state, counters, scoreChanges, inspiration: { ...state.inspiration, held: false }, bless: { ...state.bless, held: false } }, catalog.character)
+  const { buffs, expired: endedBuffs } = expireBuffs(state.buffs, rest)
+  const settled = settleVitals({ ...state, counters, scoreChanges, buffs, inspiration: { ...state.inspiration, held: false }, bless: { ...state.bless, held: false } }, catalog.character)
   const rested: PlayState =
     rest === 'long'
       ? {
@@ -430,16 +455,20 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const { state: next, ended } = elapse(settleDeathSaves(rested), catalog, REST_SECONDS[rest])
   // A long rest is when a player expects to be rid of a curse, so name what it did not lift (a forced score is one too).
   const stillOn = rest === 'long' ? lasting.filter((e) => e.kind === 'reduce' || e.kind === 'exact') : []
+  // A curse that only an effect records (a penalty with a cause and no rest to end it) is named too.
+  const stillCursed = rest === 'long' ? buffs.filter((b) => b.spellId === null && b.mods.some((m) => m.value < 0)) : []
+  const still = [...stillOn.map(effectText), ...stillCursed.map(buffName)]
   const notes = [
     restToast,
     state.inspiration.held ? 'Bardic Inspiration has run out' : '',
     state.bless.held ? 'Bless has ended' : '',
     rest === 'long' && state.exhaustion > 0 ? `Exhaustion down to ${rested.exhaustion}` : '',
     rest === 'long' && state.rememberedFailures > 0 ? 'Death save failures cleared' : '',
-    endedText([...expired.map(effectText), ...ended.map((id) => catalog.nameOf(id))]),
-    stillOn.length > 0 ? `Still on you: ${stillOn.map(effectText).join(', ')}` : ''
+    endedText([...expired.map(effectText), ...endedBuffs.map(buffName), ...ended.map((id) => catalog.nameOf(id))]),
+    still.length > 0 ? `Still on you: ${still.join(', ')}` : ''
   ]
-  const logged = expired.reduce((s, effect) => appendLog(s, effectEntry(effect, false, now)), appendLog(next, entry))
+  const afterScores = expired.reduce((s, effect) => appendLog(s, effectEntry(effect, false, now)), appendLog(next, entry))
+  const logged = endedBuffs.reduce((s, buff) => appendLog(s, buffEntry(buff, false, now)), afterScores)
   return {
     state: appendEnded(logged, ended, now),
     undo: { kind: 'rest' },

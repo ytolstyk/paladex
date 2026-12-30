@@ -1,8 +1,8 @@
 import { initiativeModifier } from '@/domain/derived'
-import { d20Modifier } from '@/domain/exhaustion'
+import { modifiersOf, sum } from '@/domain/modifiers'
 import { scoredCharacter } from '@/domain/scores'
 import { rollInitiative, rollInspiration, type D20Mode, type DiceRoll } from '@/domain/dice'
-import { selectExhaustion, selectScoreChanges } from './selectors'
+import { selectScoreChanges } from './selectors'
 import { catalog, usePlayStore } from './session'
 import { useUiStore } from './uiStore'
 
@@ -38,7 +38,8 @@ function perform(roll: DiceRoll): void {
 export function startInitiativeRoll(mode: D20Mode = 'normal'): void {
   const state = usePlayStore.getState()
   if (!state.play) return
-  const modifier = d20Modifier(initiativeModifier(scoredCharacter(catalog.character, selectScoreChanges(state))), selectExhaustion(state))
+  const character = scoredCharacter(catalog.character, selectScoreChanges(state))
+  const modifier = initiativeModifier(character) + sum(modifiersOf(character, state.play).checks)
   perform(rollInitiative(modifier, mode))
 }
 

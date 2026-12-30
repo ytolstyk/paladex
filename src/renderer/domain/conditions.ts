@@ -12,6 +12,12 @@ export interface ConditionInfo {
   effects: readonly string[]
   /** It gives the Incapacitated condition (itself, or by including it), and Incapacitated breaks concentration. */
   incapacitating: boolean
+  /** Speed becomes 0. */
+  stopsSpeed?: true
+  /** Strength and Dexterity saves fail by themselves. */
+  failsStrDexSaves?: true
+  /** Disadvantage on Dexterity saves. */
+  hindersDexSaves?: true
   /** The log's wording: "Became Prone" / "No longer Prone". */
   began: string
   ended: string
@@ -66,6 +72,7 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Frightened'
   },
   grappled: {
+    stopsSpeed: true,
     name: 'Grappled',
     summary: 'Speed 0. Disadvantage on attacks against anyone but the grappler.',
     effects: [
@@ -103,6 +110,8 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Invisible'
   },
   paralyzed: {
+    stopsSpeed: true,
+    failsStrDexSaves: true,
     name: 'Paralyzed',
     summary: 'Incapacitated, Speed 0. Fail Strength and Dexterity saves. Attacks against you have Advantage, and crit within 5 feet.',
     effects: [INCAPACITATED_INCLUDED, SPEED_ZERO, FAILS_STR_DEX, ATTACKS_AGAINST_ADVANTAGE, CRIT_WITHIN_5],
@@ -111,6 +120,8 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Paralyzed'
   },
   petrified: {
+    stopsSpeed: true,
+    failsStrDexSaves: true,
     name: 'Petrified',
     summary: 'Turned to stone: Incapacitated, Speed 0, Resistance to all damage, immune to Poisoned.',
     effects: [
@@ -147,6 +158,8 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Prone'
   },
   restrained: {
+    stopsSpeed: true,
+    hindersDexSaves: true,
     name: 'Restrained',
     summary: 'Speed 0. Attacks against you have Advantage, yours have Disadvantage. Disadvantage on Dexterity saves.',
     effects: [
@@ -159,6 +172,7 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Restrained'
   },
   stunned: {
+    failsStrDexSaves: true,
     name: 'Stunned',
     summary: 'Incapacitated. Fail Strength and Dexterity saves. Attacks against you have Advantage.',
     effects: [INCAPACITATED_INCLUDED, FAILS_STR_DEX, ATTACKS_AGAINST_ADVANTAGE],
@@ -167,6 +181,8 @@ export const CONDITION_INFO: Record<ConditionId, ConditionInfo> = {
     ended: 'No longer Stunned'
   },
   unconscious: {
+    stopsSpeed: true,
+    failsStrDexSaves: true,
     name: 'Unconscious',
     summary: 'Incapacitated and Prone, Speed 0, unaware. Attacks against you have Advantage, and crit within 5 feet.',
     effects: [

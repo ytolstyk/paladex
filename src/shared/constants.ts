@@ -132,6 +132,8 @@ export const LOG_KINDS = [
   'long-rest',
   'counter',
   'hp',
+  'temp-hp',
+  'buff',
   'feature',
   'initiative',
   'inspiration-gain',
@@ -269,3 +271,71 @@ export interface SpellTimer {
 
 /** The URL hash that makes the page render the companion (second-screen) view instead of the sheet. `public/theme-boot.js` repeats it as a literal: change both. */
 export const COMPANION_HASH = 'companion'
+
+/**
+ * Active effects on the character (a spell on them, a curse, a blessing from the DM): flat changes to numbers, with a cause and an end.
+ * Ability scores have their own (`ScoreEffect`). "Buff" in code, since `effects` already means the cast animations.
+ */
+export const BUFF_STATS = [
+  'ac',
+  'saves',
+  'save-str',
+  'save-dex',
+  'save-con',
+  'save-int',
+  'save-wis',
+  'save-cha',
+  'attack',
+  'damage',
+  'spellAttack',
+  'spellDc',
+  'speed',
+  'hpMax'
+] as const
+export type BuffStat = (typeof BUFF_STATS)[number]
+/** The furthest one effect moves a number. Hit points and speed (feet) have more room than a roll. */
+export const BUFF_VALUE_LIMIT: Record<BuffStat, number> = {
+  ac: 20,
+  saves: 20,
+  'save-str': 20,
+  'save-dex': 20,
+  'save-con': 20,
+  'save-int': 20,
+  'save-wis': 20,
+  'save-cha': 20,
+  attack: 20,
+  damage: 20,
+  spellAttack: 20,
+  spellDc: 20,
+  speed: 120,
+  hpMax: 999
+}
+/** A whole number, not zero, within what its stat allows. */
+export const isBuffMod = (mod: { stat: BuffStat; value: number }): boolean =>
+  BUFF_STATS.includes(mod.stat) && Number.isInteger(mod.value) && mod.value !== 0 && Math.abs(mod.value) <= BUFF_VALUE_LIMIT[mod.stat]
+export const BUFF_PRESET_IDS = ['shield-of-faith', 'warding-bond', 'magic-weapon', 'aid'] as const
+export type BuffPresetId = (typeof BUFF_PRESET_IDS)[number]
+export const MAX_BUFFS = 30
+export const MAX_BUFF_MODS = 6
+
+export interface BuffMod {
+  stat: BuffStat
+  /** Signed, never 0. */
+  value: number
+}
+
+export interface Buff {
+  id: string
+  /** What it is ("Shield of Faith", "Mummy's curse"). */
+  label: string
+  until: string
+  /** The rest that ends it by itself, if any. */
+  endsOn: ScoreEffectRest | null
+  preset: BuffPresetId | null
+  /** Set when it is the player's own casting: it lasts only as long as that spell's timer. */
+  spellId: string | null
+  /** The one weapon `attack` and `damage` apply to; null is every weapon. Never the Unarmed Strike. */
+  weaponId: string | null
+  /** May be empty: a named note for what a flat number cannot say (Disadvantage, a halved Speed). */
+  mods: BuffMod[]
+}

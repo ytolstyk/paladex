@@ -2,6 +2,9 @@ import type { PlayState } from '@shared/schema'
 import type { Payment } from '@shared/types'
 import type { ConditionId, DeathSaveKind, TurnStep } from '@shared/constants'
 import * as actions from './actions'
+import * as buffing from './buffActions'
+import { buffName } from './buffs'
+import { buffEntry } from './buffState'
 import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
 import * as table from './tableActions'
@@ -32,6 +35,7 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   counter: (state, catalog, call, t) => actions.adjustCounter(state, catalog, call.counterId, call.delta, t),
   hp: (state, catalog, call, t) => actions.adjustHp(state, catalog, call.delta, t),
   hpSet: (state, catalog, call, t) => actions.setHp(state, catalog, call.value, t),
+  tempHpSet: (state, _catalog, call, t) => actions.setTempHp(state, call.value, t),
   rest: (state, catalog, call, t) => actions.takeRest(state, catalog, call.kind, t),
   initiative: (state, _catalog, call, t) => table.setInitiative(state, call.value, t),
   inspirationHeld: (state, _catalog, call, t) => table.setInspirationHeld(state, call.held, t),
@@ -47,6 +51,8 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   carryDeathFailures: (state, _catalog, call, t) => table.setCarryDeathFailures(state, call.on, t),
   scoreEffect: (state, catalog, call, t) => scoring.addScoreEffect(state, catalog, call.effect, t),
   scoreEffectEnd: (state, catalog, call, t) => scoring.endScoreEffect(state, catalog, call.id, t),
+  buffAdd: (state, catalog, call, t) => buffing.addBuff(state, catalog, call.buff, t),
+  buffEnd: (state, catalog, call, t) => buffing.endBuff(state, catalog, call.id, t),
   scoreBase: (state, catalog, call, t) => scoring.setScoreBase(state, catalog, call.ability, call.value, t),
   scoreItem: (state, catalog, call, t) => scoring.setScoreItem(state, catalog, call.key, call.on, t),
   dropConcentration: (state, catalog, call, t) => (state.concentration === call.spellId ? actions.dropConcentration(state, catalog, t) : null)
@@ -55,7 +61,21 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
 export function runCall(state: PlayState, catalog: Catalog, call: Call, t: number): actions.ActionResult | null {
   // The table is keyed by kind, so the runner for `call.type` takes exactly this call; TypeScript cannot see that through the lookup.
   const result = (RUNNERS[call.type] as Runner<Call['type']>)(state, catalog, call, t)
-  return result && remindOfBless(state, result)
+  if (!result) return null
+  const noted = remindOfBless(state, result)
+  return call.type === 'buffEnd' ? noted : noteEndedBuffs(state, noted, call, t)
+}
+
+/** An effect can end as a side effect (a spell dropped, a timer run out): say so, with the numbers it moved. */
+function noteEndedBuffs(before: PlayState, result: actions.ActionResult, call: Call, t: number): actions.ActionResult {
+  const gone = before.buffs.filter((b) => !result.state.buffs.some((kept) => kept.id === b.id))
+  // A rest has already named and logged the ones it expires; the rest of them went with a spell's timer.
+  const lost = call.type === 'rest' ? gone.filter((b) => b.spellId !== null) : gone
+  if (lost.length === 0) return result
+  const moved = buffing.vitalsChangeText(before.vitals, result.state.vitals)
+  const note = `${lost.map(buffName).join(', ')} ended${moved ? ` (${moved})` : ''}`
+  const state = lost.reduce((s, b) => actions.appendLog(s, buffEntry(b, false, t)), result.state)
+  return { ...result, state, notes: [...(result.notes ?? []), note] }
 }
 
 /**
@@ -84,6 +104,7 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   counter: 'no-longer-possible',
   hp: 'no-longer-possible',
   hpSet: 'no-longer-needed',
+  tempHpSet: 'no-longer-needed',
   rest: 'no-longer-possible',
   initiative: 'no-longer-needed',
   inspirationHeld: 'no-longer-needed',
@@ -99,6 +120,8 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   carryDeathFailures: 'no-longer-needed',
   scoreEffect: 'no-longer-possible',
   scoreEffectEnd: 'no-longer-needed',
+  buffAdd: 'no-longer-possible',
+  buffEnd: 'no-longer-needed',
   scoreBase: 'no-longer-needed',
   scoreItem: 'no-longer-needed',
   dropConcentration: 'no-longer-needed'

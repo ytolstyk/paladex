@@ -15,6 +15,11 @@ import {
   INITIATIVE_MIN,
   LOG_CAP,
   MAX_SCORE_EFFECTS,
+  MAX_BUFFS,
+  MAX_BUFF_MODS,
+  BUFF_STATS,
+  isBuffMod,
+  BUFF_PRESET_IDS,
   MAX_TIMERS,
   LOG_KINDS,
   PAYMENT_KINDS,
@@ -107,6 +112,23 @@ const ScoreEffectSchema = z.object({
   until: z.string().max(SCORE_UNTIL_MAX).catch(''),
   endsOn: z.enum(SCORE_EFFECT_RESTS).nullable().catch(null)
 })
+
+const BuffModSchema = z
+  .object({ stat: z.enum(BUFF_STATS), value: z.number().int() })
+  .refine(isBuffMod)
+
+const BuffSchema = z.object({
+  id: z.string().min(1).max(60),
+  label: z.string().max(SCORE_LABEL_MAX).catch(''),
+  until: z.string().max(SCORE_UNTIL_MAX).catch(''),
+  endsOn: z.enum(SCORE_EFFECT_RESTS).nullable().catch(null),
+  preset: z.enum(BUFF_PRESET_IDS).nullable().catch(null),
+  spellId: z.string().max(100).nullable().catch(null),
+  weaponId: z.string().max(100).nullable().catch(null),
+  mods: eachValid(BuffModSchema, MAX_BUFF_MODS)
+})
+  // Neither a name nor a number: not an effect.
+  .refine((b) => b.label !== '' || b.mods.length > 0)
 
 const BaseOverrideSchema = z.object({ value: ScoreSchema, sheetWas: z.number().int().min(0).max(SCORE_MAX) })
 
@@ -205,6 +227,8 @@ export const PlayStateSchema = z.object({
   rememberedFailures: z.number().int().min(0).max(REMEMBERED_FAILURES_LIMIT).catch(0).default(0),
   /** What the player has changed about the ability scores (curses, items, a corrected base). See `domain/scores.ts`. */
   scoreChanges: ScoreChangesSchema,
+  /** Effects on the character that change numbers other than ability scores (`domain/modifiers.ts`). Read entry by entry. */
+  buffs: eachValid(BuffSchema, MAX_BUFFS).default([]),
   /**
    * Running duration timers, ticked by "New turn". Read entry by entry: one damaged timer is dropped, it does not make the whole
    * save unreadable. A timer for an unknown spell, or a second one for the same spell, is dropped by `reconcile`.
