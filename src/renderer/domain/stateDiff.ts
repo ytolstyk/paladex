@@ -67,7 +67,14 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     describe: (from, to, catalog) => {
       const before = timersByName(from)
       const after = timersByName(to)
-      return differingKeys(before, after).map((id) => `${catalog.nameOf(id)} timer: ${timerText(before[id])} → ${timerText(after[id])}`)
+      const onWhom = (state: PlayState, id: string): string | undefined => state.timers.find((t) => t.spellId === id)?.target
+      return [
+        ...differingKeys(before, after).map((id) => `${catalog.nameOf(id)} timer: ${timerText(before[id])} → ${timerText(after[id])}`),
+        // Only for a spell running on both sides: a timer that starts or stops has said so above.
+        ...from.timers
+          .filter((t) => t.spellId in after && onWhom(from, t.spellId) !== onWhom(to, t.spellId))
+          .map((t) => `${catalog.nameOf(t.spellId)} is on: ${orNone(onWhom(from, t.spellId))} → ${orNone(onWhom(to, t.spellId))}`)
+      ]
     }
   },
   {

@@ -15,6 +15,8 @@ export interface UseRecord {
   /** The slot level a slotted cast was paid with. */
   level?: number
   via?: LogEntry['via']
+  /** Who a cast was on. */
+  target?: string
   /** A pool feature's amount (Lay On Hands). */
   amount?: number
 }
@@ -26,7 +28,8 @@ function asUse(entry: LogEntry): UseRecord | null {
       kind: 'cast',
       t: entry.t,
       ...(entry.level === undefined ? {} : { level: entry.level }),
-      ...(entry.via === undefined ? {} : { via: entry.via })
+      ...(entry.via === undefined ? {} : { via: entry.via }),
+      ...(entry.target ? { target: entry.target } : {})
     }
   }
   if (entry.kind === 'feature' && entry.featureId) {

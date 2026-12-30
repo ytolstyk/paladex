@@ -25,6 +25,7 @@ export const undoKey = {
   /** A mis-tap on a death save pip and its correction are one history step; successes and failures never merge. */
   deathSave: (save: DeathSaveKind): string => `death-save:${save}`,
   exhaustion: 'exhaustion',
+  target: (spellId: string, at: number | null): string => `target:${spellId}:${at}`,
   deathSaveCarry: 'death-save-carry',
   rememberedFailures: 'remembered-failures'
 }

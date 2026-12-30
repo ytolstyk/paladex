@@ -107,7 +107,7 @@ export function castSpell(
 
   const concentration = swapConcentration(pay(state, payment), spell)
   const released = releaseOnRecast(concentration.state.buffs, spell.id, spell.concentration)
-  const withTimer = settleTimers(startTimer({ ...concentration.state, buffs: released }, spell), catalog)
+  const withTimer = settleTimers(startTimer({ ...concentration.state, buffs: released }, spell, now), catalog)
   const entry: LogEntry = {
     t: now,
     kind: 'cast',
@@ -235,7 +235,7 @@ export function markConcentration(state: PlayState, catalog: Catalog, spellId: s
   if (state.concentration === spellId) return null
   const ended = state.concentration
   const held = { ...state, concentration: spellId }
-  const next = settleTimers(spell ? startTimer(held, spell) : held, catalog)
+  const next = settleTimers(spell ? startTimer(held, spell, now) : held, catalog)
   const entry: LogEntry = { t: now, kind: 'concentrate', spellId, ...(ended ? { endedSpellId: ended } : {}) }
   return {
     state: appendLog(next, entry),

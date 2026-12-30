@@ -56,6 +56,8 @@ export interface PaladexStore {
    * as a fixed payment when the history is corrected, so a default cast pays the way the card would after the correction.
    */
   cast(spellId: string, payment?: Payment, options?: { picked?: boolean }): boolean
+  /** Say who one casting is on (`at`: when it was cast or marked); '' clears it. */
+  setTarget(spellId: string, at: number | null, target: string): void
   /** Manual gem correction: spend or restore one slot. */
   adjustSlot(level: number, direction: 'spend' | 'restore'): void
   /** Start a new turn: clears it, and takes one turn length off every spell timer. */
@@ -167,7 +169,10 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       const result = runCall(play, catalog, call, t)
       if (!result) return false
       const step: Step = { id: ++stepSeq, call: replayAs, t, entry: result.entry }
-      commit({ play: result.state, undo: pushUndo(undo, play, result.undo, step, result.entry.t), toast: toastFor(result) })
+      // Naming a target says nothing of its own, so a cast's warnings stay up; but its Undo would now remove the name, so it goes.
+      const { toast } = get()
+      const nextToast = call.type !== 'target' ? toastFor(result) : toast?.undoable ? { ...toast, undoable: false } : toast
+      commit({ play: result.state, undo: pushUndo(undo, play, result.undo, step, result.entry.t), toast: nextToast })
       return true
     }
 
@@ -222,6 +227,10 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       cast(spellId, payment, { picked = false } = {}) {
         const { live, replayAs } = callFor.cast(spellId, payment, picked)
         return dispatch(live, replayAs)
+      },
+
+      setTarget(spellId, at, target) {
+        dispatch({ type: 'target', spellId, at, target })
       },
 
       adjustSlot(level, direction) {

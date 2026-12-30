@@ -324,3 +324,28 @@ describe('death saves', () => {
     expect(store.getState().play?.deathSaves).toEqual({ successes: 0, failures: 1 })
   })
 })
+
+describe('naming a target', () => {
+  it('keeps the cast toast, without its Undo, and lets Undo take the name back first', async () => {
+    const { store } = await readyStore()
+    store.getState().cast(bless.id)
+    const before = store.getState().toast
+    const at = store.getState().play!.log.at(-1)!.t
+    store.getState().setTarget(bless.id, at, 'Aria')
+    expect(store.getState().toast).toMatchObject({ msg: before!.msg, undoable: false })
+    store.getState().undoLast()
+    expect(store.getState().play?.timers[0]?.target).toBeUndefined()
+    expect(store.getState().play?.concentration).toBe(bless.id)
+  })
+
+  it('name, then cast again: one Undo removes the new cast and keeps the name', async () => {
+    const { store } = await readyStore()
+    store.getState().cast(smite.id)
+    const at = store.getState().play!.log.at(-1)!.t
+    store.getState().setTarget(smite.id, at, 'Goblin')
+    store.getState().cast(bless.id)
+    store.getState().undoLast()
+    expect(store.getState().play?.concentration).toBeNull()
+    expect(store.getState().play?.log.find((e) => e.kind === 'cast')?.target).toBe('Goblin')
+  })
+})

@@ -41,6 +41,7 @@ export function FocusPanel({ concentration, effects }: Pick<CompanionView, 'conc
           <div className="cp-focus__text">
             <p className="cp-label">Concentrating on</p>
             <p className="cp-focus__name">{concentration.name}</p>
+            {concentration.target && <p className="cp-focus__target">on {concentration.target}</p>}
           </div>
           {concentration.timer && (
             <span className="cp-focus__timer" data-soon={concentration.timer.soon || undefined}>
@@ -55,7 +56,10 @@ export function FocusPanel({ concentration, effects }: Pick<CompanionView, 'conc
         <ul className="cp-effects" aria-label="Other running spells">
           {effects.map((effect) => (
             <li key={effect.id} className="cp-effect" data-soon={effect.soon || undefined}>
-              <span>{effect.name}</span>
+              <span className="cp-effect__name">
+                {effect.name}
+                {effect.target && <span className="cp-effect__target"> on {effect.target}</span>}
+              </span>
               <span className="cp-effect__left">{effect.text}</span>
             </li>
           ))}

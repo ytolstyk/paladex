@@ -22,6 +22,7 @@ describe('replaying the whole history with no change', () => {
     { type: 'prepared', spellId: 'spell:cure-wounds', on: false },
     { type: 'favorite', spellId: bless.id, on: true },
     { type: 'cast', spellId: bless.id },
+    { type: 'target', spellId: bless.id, at: 30_000, target: 'Aria, Borin' },
     { type: 'cast', spellId: smite.id },
     { type: 'cast', spellId: smite.id, requested: { kind: 'slot', level: 2 } },
     { type: 'slot', level: 1, direction: 'spend' },
@@ -315,6 +316,7 @@ describe('what the code must keep in step with', () => {
       setCondition: 'condition',
       setExhaustion: 'exhaustion',
       markConcentration: 'concentrate',
+      setTarget: 'target',
       setDeathSave: 'deathSave',
       setCarryDeathFailures: 'carryDeathFailures',
       setRememberedFailures: 'rememberedFailures',
@@ -332,7 +334,7 @@ describe('what the code must keep in step with', () => {
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
       counter: true, hp: true, hpSet: true, tempHpSet: true, buffAdd: true, buffEnd: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
-      exhaustion: true, concentrate: true,
+      exhaustion: true, concentrate: true, target: true,
       scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true, scoreOrder: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())

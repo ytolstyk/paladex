@@ -33,6 +33,8 @@ export interface TimerRow {
   text: string
   /** Close to the end: drawn in the accent colour. */
   soon: boolean
+  /** Who it is on, or '' when not said. */
+  target: string
 }
 
 export interface CastItem {
@@ -84,7 +86,7 @@ export interface CompanionView {
   /** Death saving throws: only while at 0 hit points, null otherwise (a quiet table has no empty tally to read). */
   death: { status: Exclude<DeathStatus, 'up'>; successes: number; failures: number } | null
   /** The spell being concentrated on, with its timer when it has one. */
-  concentration: { id: string; name: string; timer: Pick<TimerRow, 'text' | 'soon'> | null } | null
+  concentration: { id: string; name: string; target: string; timer: Pick<TimerRow, 'text' | 'soon'> | null } | null
   /** Running timers other than the concentration spell's own. */
   effects: TimerRow[]
   conditions: { id: ConditionId; name: string; summary: string }[]
@@ -163,6 +165,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
   const timerRow = (timer: PlayState['timers'][number]): TimerRow => ({
     id: timer.spellId,
     name: catalog.nameOf(timer.spellId),
+    target: timer.target ?? '',
     ...timerView(timer.remaining, turnSeconds)
   })
   const concentrationTimer = play.concentration ? play.timers.find((t) => t.spellId === play.concentration) : undefined
@@ -188,6 +191,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
       ? {
           id: play.concentration,
           name: catalog.nameOf(play.concentration),
+          target: concentrationTimer?.target ?? '',
           timer: concentrationTimer ? timerView(concentrationTimer.remaining, turnSeconds) : null
         }
       : null,

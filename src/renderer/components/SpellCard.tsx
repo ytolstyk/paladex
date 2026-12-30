@@ -8,6 +8,7 @@ import { spellFoundBeyondCard, searchTokens } from '@/domain/search'
 import { NO_WARNINGS, turnActionOf, turnWarnings, warningText } from '@/domain/turn'
 import { timerView } from '@/domain/duration'
 import { catalog, usePlayStore } from '@/state/session'
+import { castAndAskWho } from '@/state/namePrompt'
 import { useTimerPrefs } from '@/state/timerPrefsStore'
 import { selectEffectFor, useEffectsStore } from '@/state/effectsStore'
 import { useUiStore } from '@/state/uiStore'
@@ -137,7 +138,7 @@ export const SpellCard = memo(function SpellCard({ spell }: { spell: Spell }): R
               // A refused cast (the store moved on since this render) must not look like a cast.
               // Only a payment the player picked is kept fixed if the history is later corrected; the default is paid afresh.
               const deliberate = picked !== null && payment !== null && samePayment(picked, payment)
-              if (cast(spell.id, payment ?? undefined, { picked: deliberate })) fx.current?.play(effect)
+              if (castAndAskWho(spell, () => cast(spell.id, payment ?? undefined, { picked: deliberate }))) fx.current?.play(effect)
             }}
           />
           {(lower || higher) && <PaymentStepper lower={lower} higher={higher} onPick={setPicked} />}

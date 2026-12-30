@@ -1,8 +1,10 @@
 import { findKey } from '@/domain/findKeys'
 import { formatSpan, timerView } from '@/domain/duration'
+import { affectsOthers } from '@/domain/targets'
 import { catalog, usePlayStore } from '@/state/session'
 import { useTimerPrefs } from '@/state/timerPrefsStore'
 import { HourglassIcon } from './Ornaments'
+import { TargetField } from './TargetField'
 
 /**
  * The spells that are counting down, with the turns each has left. "New turn" is the tick. Rendered only while something runs, so a
@@ -23,10 +25,16 @@ export function TimerPanel(): React.JSX.Element | null {
       <ul className="timer-list">
         {timers.map((timer) => {
           const name = catalog.nameOf(timer.spellId)
+          const spell = catalog.spellById(timer.spellId)
           const { text, soon } = timerView(timer.remaining, turnSeconds)
           return (
             <li key={timer.spellId} className="timer" data-soon={soon || undefined}>
-              <span className="timer__name">{name}</span>
+              <span className="timer__name">
+                {name}
+                {spell && affectsOthers(spell) && (
+                  <TargetField key={`${timer.spellId}:${timer.at}`} spellId={timer.spellId} at={timer.at ?? null} target={timer.target ?? ''} />
+                )}
+              </span>
               <span className="timer__left" title={`${formatSpan(timer.remaining)} left of ${formatSpan(timer.total)}`}>
                 {text}
               </span>

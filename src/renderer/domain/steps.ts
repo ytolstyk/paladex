@@ -8,6 +8,7 @@ import { buffEntry } from './buffState'
 import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
 import * as table from './tableActions'
+import { setTarget } from './targets'
 import { countAfterPip, tallyOf } from './deathSaves'
 import * as scoring from './scoreActions'
 import { TURN_STEP_FLAG } from './turn'
@@ -46,6 +47,7 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
   exhaustion: (state, catalog, call, t) => table.setExhaustion(state, catalog, call.delta, t),
   concentrate: (state, catalog, call, t) => actions.markConcentration(state, catalog, call.spellId, t),
+  target: (state, _catalog, call, t) => setTarget(state, call.spellId, call.at, call.target, t),
   deathSave: (state, _catalog, call, t) => table.setDeathSave(state, call.save, call.delta, t),
   rememberedFailures: (state, _catalog, call, t) => table.setRememberedFailures(state, call.delta, t),
   carryDeathFailures: (state, _catalog, call, t) => table.setCarryDeathFailures(state, call.on, t),
@@ -116,6 +118,7 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   condition: 'no-longer-needed',
   exhaustion: 'no-longer-needed',
   concentrate: 'no-longer-needed',
+  target: 'no-longer-needed',
   deathSave: 'no-longer-needed',
   rememberedFailures: 'no-longer-needed',
   carryDeathFailures: 'no-longer-needed',

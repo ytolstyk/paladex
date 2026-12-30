@@ -473,7 +473,7 @@ button {
 }
 .timer {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 2px var(--space-2);
   padding-left: 10px;
@@ -484,7 +484,8 @@ button {
 }
 .timer__name {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  /* `break-word`, not `anywhere`: the name must not shrink to a letter a line to make room for who it is on */
+  overflow-wrap: break-word;
 }
 .timer__left {
   font-variant-numeric: tabular-nums;
@@ -607,7 +608,7 @@ button {
 }
 .history__use {
   display: grid;
-  grid-template-columns: 5.5em 1fr auto;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: baseline;
 }
@@ -767,8 +768,15 @@ button {
   color: var(--bone-dim);
   font-family: var(--font-display);
   font-size: var(--step-0);
-  white-space: nowrap;
+  /* In a narrow stage a label takes two lines rather than pushing the last tab out of the window */
+  line-height: 1.05;
   cursor: pointer;
+}
+@media (max-width: 1179px) {
+  .stage-tab {
+    padding: 0 var(--space-2);
+    font-size: var(--step--1);
+  }
 }
 .stage-tab:hover {
   color: var(--bone);
@@ -1377,6 +1385,9 @@ button {
 .footer__actions {
   display: flex;
   gap: var(--space-2);
+  /* The last-action line is what gives way (it has an ellipsis), never the buttons */
+  flex: none;
+  white-space: nowrap;
 }
 .btn {
   padding: 5px 14px;
@@ -1514,15 +1525,25 @@ button {
 }
 
 /* ───────── Toast and blocker ───────── */
-.toast {
+.notices {
   position: fixed;
   left: 50%;
   bottom: calc(var(--footer-height) + var(--space-4));
   transform: translateX(-50%);
+  z-index: 7; /* over the detail drawer, like the edit steps list */
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-3);
+  width: max-content;
+  max-width: min(40rem, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none; /* the empty space between and beside them stays the sheet's */
+}
+.notices > * {
+  pointer-events: auto;
+}
+.toast,
+.target-prompt {
   background: var(--vellum-raised);
   border: 1px solid var(--gold);
   animation: toast-in 0.18s ease-out;
@@ -1531,10 +1552,75 @@ button {
     0 0 0 3px var(--vellum-raised),
     0 0 0 4px var(--rule-strong);
 }
+.target-prompt {
+  display: grid;
+  gap: var(--space-2);
+  width: min(30rem, 100%);
+  padding: var(--space-2) var(--space-3);
+}
+.target-prompt__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.target-prompt__label {
+  min-width: 0;
+  color: var(--second-lit);
+}
+.target-prompt__input {
+  flex: 1;
+  min-width: 8rem;
+}
+.target-prompt__chips .chip {
+  overflow-wrap: anywhere;
+}
+/* The name on a casting, inside a timer row or a history line: it takes the room left and is cut off, never wraps the row */
+.timer__name,
+.history__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.target-field {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--gold-dim);
+  color: var(--bone-dim);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+.target-field:hover {
+  color: var(--second-lit);
+}
+.target-field__input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.turn-line__target {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* a long list of names must not push the turn column past the window */
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+}
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translateY(8px);
   }
 }
 .blocker {
@@ -2236,28 +2322,26 @@ button.vital:hover .vital__value {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 3px;
   width: 100%;
 }
 .dial__caption {
-  display: grid;
-  justify-items: center;
-  line-height: 1.1;
   color: var(--second-lit);
   font-family: var(--font-display);
   font-size: 0.82rem;
-}
-.dial__buttons {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  font-weight: 500;
+  line-height: 1.1;
 }
 .dial__roll {
-  flex: 1;
+  width: 100%;
 }
-/* Nothing to clear: keep the button's space so the card does not change height as the dial is set */
-.dial__buttons .btn--action:disabled {
+.dial__controls .dial__clear {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 6px;
+}
+/* Nothing to clear: keep the button's space so the steppers stay put */
+.dial__controls .dial__clear:disabled {
   visibility: hidden;
 }
 

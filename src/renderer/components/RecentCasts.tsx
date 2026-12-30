@@ -1,8 +1,10 @@
 import { memo, useMemo, useState } from 'react'
 import { castHistory, recentUses, type HistoryRow, type UseRecord } from '@/domain/recent'
 import { paymentLabel } from '@/domain/labels'
+import { affectsOthers } from '@/domain/targets'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
+import { TargetField } from './TargetField'
 
 const RECENT_COUNT = 6
 const HISTORY_COUNT = 40
@@ -30,12 +32,16 @@ const HistoryItem = memo(function HistoryItem({ row }: { row: HistoryRow }): Rea
   const when = new Date(row.t)
   if (Number.isNaN(when.getTime())) return null
   const how = howText(row.use)
+  const spell = row.use.kind === 'cast' ? catalog.spellById(row.use.id) : undefined
   return (
     <li className="history__use">
       <time className="muted history__time" dateTime={when.toISOString()}>
         {clock.format(when)}
       </time>
-      <span className="history__name">{catalog.nameOf(row.use.id)}</span>
+      <span className="history__name">
+        {catalog.nameOf(row.use.id)}
+        {spell && affectsOthers(spell) && <TargetField key={`${row.use.id}:${row.t}`} spellId={row.use.id} at={row.t} target={row.use.target ?? ''} />}
+      </span>
       {how && <span className="muted history__how">{how}</span>}
     </li>
   )

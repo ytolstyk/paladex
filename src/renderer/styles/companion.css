@@ -361,6 +361,22 @@ html[data-ambient='off'] .cp-bar__fill {
   color: var(--third-lit);
   overflow-wrap: anywhere;
 }
+.cp-focus__target {
+  font-size: 1.6rem;
+  color: var(--bone-dim);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cp-effect__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cp-effect__target {
+  color: var(--bone-dim);
+}
 .cp-focus__timer {
   flex: none;
   font-family: var(--font-display);

@@ -20,6 +20,7 @@ import { SpellGrid } from './components/SpellGrid'
 import { STAGE_PANEL_ID, StageTabs, stageTabId } from './components/StageTabs'
 import { StatsPage } from './components/StatsPage'
 import { Toast } from './components/Toast'
+import { TargetPrompt } from './components/TargetPrompt'
 import { TablePanel } from './components/TablePanel'
 import { TimerPanel } from './components/TimerPanel'
 import { TraitMatches } from './components/TraitMatches'
@@ -114,7 +115,11 @@ export function App(): React.JSX.Element {
       <SheetWounds />
       {historyOpen && view === 'sheet' && <UndoHistory />}
       <DetailDrawer />
-      <Toast />
+      {/* One stack, so the prompt and the toast cannot cover each other. */}
+      <div className="notices">
+        {view === 'sheet' && <TargetPrompt />}
+        <Toast />
+      </div>
       <DiceTray />
       <PortraitViewer />
       <Finder />

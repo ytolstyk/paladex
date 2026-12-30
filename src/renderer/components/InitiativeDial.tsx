@@ -157,24 +157,23 @@ export function InitiativeDial(): React.JSX.Element {
         </svg>
       </div>
 
+      <h3 className="dial__caption">Initiative</h3>
+      {/* "clear" sits between the steppers: a column is too narrow for them to flank the title (they ran over the divider) */}
       <div className="dial__controls">
         <button type="button" className="step" aria-label="Lower initiative by one" onClick={() => save(stepInitiative(initiative, -1))}>
           −1
         </button>
-        <span className="dial__caption">Initiative</span>
+        {/* Nothing to clear: the button keeps its space so the steppers do not move as the dial is set */}
+        <button type="button" className="btn btn--action dial__clear" aria-label="Clear initiative" disabled={initiative === null} onClick={() => save(null)}>
+          clear
+        </button>
         <button type="button" className="step" aria-label="Raise initiative by one" onClick={() => save(stepInitiative(initiative, 1))}>
           +1
         </button>
       </div>
-      <div className="dial__buttons">
-        <button type="button" className="btn dial__roll" title="Roll a d20 plus Dexterity and set the dial" onClick={() => startInitiativeRoll()}>
-          Roll
-        </button>
-        {/* Nothing to clear: the button keeps its space so the card does not change height as the dial is set */}
-        <button type="button" className="btn btn--action" disabled={initiative === null} onClick={() => save(null)}>
-          clear
-        </button>
-      </div>
+      <button type="button" className="btn dial__roll" title="Roll a d20 plus Dexterity and set the dial" onClick={() => startInitiativeRoll()}>
+        Roll
+      </button>
     </div>
   )
 }

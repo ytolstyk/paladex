@@ -105,6 +105,7 @@ const EDIT_RULES: { [K in Call['type']]: EditRule<K> | null } = {
   condition: null,
   exhaustion: null,
   concentrate: null,
+  target: null,
   deathSave: null,
   rememberedFailures: null,
   carryDeathFailures: null,

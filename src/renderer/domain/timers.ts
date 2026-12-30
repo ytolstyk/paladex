@@ -16,11 +16,11 @@ import { durationSeconds } from './duration'
 export const REST_SECONDS = { short: SECONDS_PER.hour, long: 8 * SECONDS_PER.hour } as const
 
 /** Casting `spell` starts its timer, or restarts it when it is already running. Spells with no length to count do nothing. */
-export function startTimer(state: PlayState, spell: Spell): PlayState {
+export function startTimer(state: PlayState, spell: Spell, at?: number): PlayState {
   const seconds = durationSeconds(spell.duration)
   if (seconds === null) return state
   const others = state.timers.filter((t) => t.spellId !== spell.id)
-  return { ...state, timers: [...others, { spellId: spell.id, remaining: seconds, total: seconds }].slice(-MAX_TIMERS) }
+  return { ...state, timers: [...others, { spellId: spell.id, remaining: seconds, total: seconds, ...(at === undefined ? {} : { at }) }].slice(-MAX_TIMERS) }
 }
 
 /**

@@ -79,7 +79,8 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return 'Seeded fully rested'
     case 'cast': {
       const ended = brokenText(entry, nameOf)
-      return `Cast ${name}${viaSuffix(entry)}${ended}`
+      const on = entry.target ? ` on ${entry.target}` : ''
+      return `Cast ${name}${on}${viaSuffix(entry)}${ended}`
     }
     case 'slot-spend':
       return `Spent a level ${entry.level} slot (manual)`
@@ -143,6 +144,8 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return entry.on === false ? 'Death save failures will not carry over' : 'Death save failures will carry over'
     case 'score':
       return scoreEntryText(entry)
+    case 'target':
+      return entry.target ? `${name} is on ${entry.target}` : `${name}: target cleared`
     case 'prepare':
       return `Prepared ${name}`
     case 'unprepare':

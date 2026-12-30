@@ -41,6 +41,8 @@ export type Call =
   /** A change in levels, like `deathSave`, so a replay without an earlier step counts from what is then marked. */
   | { type: 'exhaustion'; delta: number }
   | { type: 'concentrate'; spellId: string }
+  /** Who one casting is on (`at`: when it was cast or marked). An empty `target` clears it. */
+  | { type: 'target'; spellId: string; at: number | null; target: string }
   /** A change to one tally, like `hp` and `counter` (clamped to the tally), so removing an earlier step in a replay leaves the later ones counting from what is then marked. */
   | { type: 'deathSave'; save: DeathSaveKind; delta: number }
   | { type: 'rememberedFailures'; delta: number }

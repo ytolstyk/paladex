@@ -160,7 +160,8 @@ export const LOG_KINDS = [
   'death-save-carry',
   'score',
   'concentrate',
-  'exhaustion'
+  'exhaustion',
+  'target'
 ] as const
 
 /** The two tallies of a death saving throw (2024 rules: on a character's turn at 0 hit points, 10 or more is a success, less is a failure). */
@@ -276,7 +277,14 @@ export interface SpellTimer {
   remaining: number
   /** Seconds it started with, for the progress bar. */
   total: number
+  /** When this casting was cast or marked: tells it apart from an earlier one of the same spell. Missing on older saves. */
+  at?: number
+  /** Who it is on, in the player's words. */
+  target?: string
 }
+
+/** The longest "who got it" note on a casting. */
+export const TARGET_MAX = 80
 
 /** The URL hash that makes the page render the companion (second-screen) view instead of the sheet. `public/theme-boot.js` repeats it as a literal: change both. */
 export const COMPANION_HASH = 'companion'

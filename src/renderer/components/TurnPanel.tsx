@@ -26,6 +26,7 @@ export function TurnPanel(): React.JSX.Element {
   const toggleChart = useUiStore((s) => s.toggleChart)
   const slotSpent = turn?.slotSpellCast ?? false
   const casts = turn?.castsSinceNewTurn ?? 0
+  const onWhom = usePlayStore((s) => s.play?.timers.find((t) => t.spellId === s.play?.concentration)?.target)
 
   return (
     <section className="panel turn-panel" data-find={findKey.panel('turn')} aria-label="This turn">
@@ -40,6 +41,7 @@ export function TurnPanel(): React.JSX.Element {
               <RuneRing />
               <span>
                 Concentrating on <strong>{catalog.nameOf(concentration)}</strong>
+                {onWhom && <span className="turn-line__target"> on {onWhom}</span>}
               </span>
             </span>
             <button type="button" className="btn btn--action" onClick={dropConcentration}>

@@ -80,8 +80,8 @@ export function UndoHistory(): React.JSX.Element {
     closeHistory()
     document.getElementById(HISTORY_BUTTON_ID)?.focus()
   }, [closeHistory])
-  // The footer stays usable while the list is open (Undo updates it), and the toast's Undo is a press outside it too.
-  const ignore = useCallback((el: EventTarget | null) => el instanceof Element && el.closest('.footer, .toast') !== null, [])
+  // The footer stays usable while the list is open (Undo updates it). `useDismiss` already exempts the toast.
+  const ignore = useCallback((el: EventTarget | null) => el instanceof Element && el.closest('.footer') !== null, [])
   useDismiss(true, panelRef, close, ignore)
 
   const steps = useMemo(() => stepsOf(undo), [undo])

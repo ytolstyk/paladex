@@ -73,6 +73,14 @@ interface UiStore {
   viewer: PaintingId | null
   openViewer(painting: PaintingId): void
   closeViewer(): void
+  /**
+   * The casting the "Who got it?" prompt is asking about (`at`: when it was cast). `draft` is typed text not yet saved, null when
+   * untouched; it lives here so the next cast can save it first, and so it survives a visit to Settings.
+   */
+  namePrompt: { spellId: string; at: number; draft: string | null } | null
+  openNamePrompt(spellId: string, at: number): void
+  setNameDraft(draft: string | null): void
+  closeNamePrompt(): void
   /** The spell, feature or weapon shown in the detail drawer, by id (`spell:...` / `feature:...` / `weapon:...`). */
   detailId: string | null
   openDetail(id: string): void
@@ -155,6 +163,10 @@ export const useUiStore = create<UiStore>((set) => ({
   viewer: null,
   openViewer: (viewer) => set({ viewer }),
   closeViewer: () => set({ viewer: null }),
+  namePrompt: null,
+  openNamePrompt: (spellId, at) => set({ namePrompt: { spellId, at, draft: null } }),
+  setNameDraft: (draft) => set((s) => ({ namePrompt: s.namePrompt && { ...s.namePrompt, draft } })),
+  closeNamePrompt: () => set({ namePrompt: null }),
   detailId: null,
   openDetail: (id) => set({ detailId: id }),
   closeDetail: () => set({ detailId: null }),

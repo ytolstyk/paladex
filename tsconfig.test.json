@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "paths": { "@shared/*": ["./src/shared/*"], "@data/*": ["./data/*"], "@/*": ["./src/renderer/*"] }
   },
-  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "src/shared/**/*", "src/renderer/domain/**/*", "src/renderer/data/**/*", "src/main/store.ts"]
+  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "src/shared/**/*", "src/renderer/domain/**/*", "src/renderer/data/**/*", "src/main/store.ts", "src/preload/index.d.ts"]
 }

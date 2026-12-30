@@ -34,6 +34,7 @@ import {
   SCORE_MAX,
   SCORE_UNTIL_MAX,
   SCORE_VALUE_MIN,
+  TARGET_MAX,
   TURN_STEPS,
   type BaseOverride,
   type ScoreChanges
@@ -67,7 +68,11 @@ const LogEntrySchema = z.object({
   /** A `score` entry: the ability, what changed, and the player's name for the cause. `on` = applied (true) or ended (false). */
   ability: z.enum(ABILITIES).optional(),
   mode: z.enum(SCORE_LOG_MODES).optional(),
-  label: z.string().max(SCORE_LABEL_MAX).optional().catch(undefined)
+  label: z.string().max(SCORE_LABEL_MAX).optional().catch(undefined),
+  /** Who a `cast` or `target` entry's spell is on. */
+  target: z.string().max(TARGET_MAX).optional().catch(undefined),
+  /** On a `target` entry: the `t` of the casting it named. */
+  at: z.number().optional().catch(undefined)
 })
 
 /**
@@ -86,7 +91,9 @@ const TimerSchema = z
   .object({
     spellId: z.string().max(100),
     remaining: z.number().int().min(0),
-    total: z.number().int().min(1)
+    total: z.number().int().min(1),
+    at: z.number().optional().catch(undefined),
+    target: z.string().max(TARGET_MAX).optional().catch(undefined)
   })
   // A hand-edited timer that has more left than it began with would draw a bar past full.
   .transform((t) => ({ ...t, remaining: Math.min(t.remaining, t.total) }))

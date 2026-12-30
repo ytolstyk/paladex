@@ -26,6 +26,14 @@ schema, vitest for tests. See README.md for scripts and layout.
 - Gameplay rules are the 2024 ones. Only one spell slot may be expended per turn; free casts, item charges and cantrips
   do not count. This is a soft hint in the UI, not a block.
 
+## Who got it (spell targets)
+
+- Optional free text per casting, never required. `domain/targets.ts` owns it: a casting is `spellId` + `at` (when cast or marked); the running timer (`SpellTimer.at` / `.target`) and the
+  `cast` log line (`LogEntry.target`) each carry the name, and either may be missing. `setTarget` is the one writer (`Call` kind `target`; strict log kind `target`: rollback only; it raises no toast).
+- `affectsOthers` (targets include ally or enemy, smites and area spells too) decides the prompt, the timer row's control and the History line's.
+- `TargetPrompt` (after a cast, in the `.notices` stack with the toast) keeps typed text in `uiStore.namePrompt`; `SpellCard` calls `saveNameDraft` BEFORE `cast`, so the new cast's toast and Undo stay newest.
+  `useDismiss` ignores presses in `.notices`. `TargetField` is the in-place editor.
+
 ## Finding spells, and the table panel
 
 - Search, sort and filters are view state (`uiStore`), applied by pure functions in `domain/`: `filters.ts` (what passes),

@@ -14,7 +14,7 @@ const timerFor = (state: PlayState, id: string) => state.timers.find((t) => t.sp
 
 describe('starting a timer', () => {
   it('starts when a timed spell is cast, with the printed duration in seconds', () => {
-    expect(timerFor(castOf(state0, bless.id), bless.id)).toEqual({ spellId: bless.id, remaining: 60, total: 60 })
+    expect(timerFor(castOf(state0, bless.id), bless.id)).toEqual({ spellId: bless.id, remaining: 60, total: 60, at: 1 })
   })
 
   it('does nothing for a spell with no length to count, and a cast restarts a running timer', () => {
