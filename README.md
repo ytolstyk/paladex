@@ -70,11 +70,12 @@ expertise). The numbers come from your ability scores, so they do not include an
 - **Items on the sheet** (the Amulet of Health): switch one off if it is unattuned or lost.
 - **Effects**, each with a cause and what ends it:
   - *Reduce by* and *Raise by* (a raise stops at 20).
-  - *Item sets to*: your score becomes that number, unless it is already higher.
-  - *Force to*: exactly that number, even if lower (a curse).
+  - *Item override*: your score is at least that number, whatever curses say.
+  - *Force to*: exactly that number, even if lower (a curse). An item override still beats it.
 
-The score is worked out as base, then what sets it, then reductions. So a curse still bites through an amulet. A rest ends the
-effects marked for it (a reduction ends on a long rest unless you pick otherwise); the others wait for you to press **End**.
+An item (or an *Item override* effect) holds the score: while it is on, curses cannot take the score below it. They stay
+listed and apply once the item is switched off. A rest ends the effects marked for it (a reduction ends on a long rest unless
+you pick otherwise); the others wait for you to press **End**.
 
 The change reaches everything worked out from the score: saves, skills, attack and damage, spell save and attack, initiative,
 the Breath Weapon's DC, and for Constitution your maximum hit points. A lower maximum caps your current hit points, and

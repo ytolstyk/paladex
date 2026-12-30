@@ -112,7 +112,7 @@ export function ScoreEditor({ ability, onClose }: { ability: AbilityId; onClose(
       {items.map((item) => (
         <p key={item.key} className="score-editor__row">
           <span>
-            {item.source} sets it to {item.value}
+            {item.source}: override {item.value}
           </span>
           <Chip pressed={item.on} onClick={() => setItem(item.key, !item.on)}>
             {item.on ? 'Attuned' : 'Switched off'}

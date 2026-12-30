@@ -104,7 +104,8 @@ schema, vitest for tests. See README.md for scripts and layout.
   There is deliberately no `Character.abilities`: every derived number takes a `ScoredCharacter` (`useScoredCharacter()` in components, `scoredCharacter(...)` elsewhere),
   so the compiler catches a reader of the wrong scores. `catalog.character.hpMax` / `.ac` are the SHEET's numbers; the live ones are `vitals.hpMax` / `.ac`.
 - `domain/scores.ts` is the arithmetic and the one owner of the order (loaded by the seed script, so relative runtime imports only; play-state rules are in `scoreState.ts`): `base` (player's, else sheet's), plus raises (stop at 20), then the
-  newest `exact` effect or else the highest `floor` (sheet items and effects), minus reductions, held to 0..30. `scoreText.ts` only words what `breakdownOf` decided (its `parts` say what counts).
+  newest `exact` effect replaces that, reductions come off, and last the highest `floor` (sheet items and effects) **overrides** the result when
+  it is above it (a table ruling: a worn amulet is not touched by curses), held to 0..30. `scoreText.ts` only words what `breakdownOf` decided (its `parts` say what counts).
 - `PlayState.scoreChanges` (`{ base, itemsOff, effects }`, `.default()`, read entry by entry). A base override remembers the sheet score it replaced and
   `reconcile` drops it when a re-import changes that. A `score` log entry is a strict enum like `turn-step` (rollback only).
 - `settleVitals` is the one owner of "maximum hit points and AC follow the scores" (the score actions, `takeRest` and `reconcile` end with it). Current hit points

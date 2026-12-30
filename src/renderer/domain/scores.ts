@@ -18,8 +18,8 @@ import { abilityMod } from './derived'
  *
  *   base      = the player's own base score, else the sheet's (items excluded)
  *   natural   = base + raises, which stop at 20 (or at the base, if that is higher)
- *   set       = the newest "exact" effect, else the highest of natural and the "floor" effects and sheet items
- *   score     = set - reductions, held to 0..30
+ *   reduced   = (the newest "exact" effect, else natural) - reductions
+ *   score     = the highest "floor" effect or sheet item if it is above that (it overrides), else reduced; held to 0..30
  *
  * This is the one place that knows that order: the words (`scoreText.ts`) only print what `breakdownOf` decided.
  */
@@ -49,7 +49,7 @@ export interface ScoreBreakdown {
   base: number
   items: (AbilitySet & { key: string; on: boolean })[]
   effects: ScoreEffect[]
-  /** In the order they apply: raises, then what sets the score, then reductions. */
+  /** In the order they apply: raises, forced scores, reductions, then the items and floors that override the result. */
   parts: ScorePart[]
   score: number
 }
@@ -59,10 +59,9 @@ interface Candidate {
   value: number
 }
 
-/** The set or floor that decides the score, or null when the base and raises do. A newer "exact" beats everything. */
-function decidingSet(natural: number, exact: Candidate | undefined, floors: Candidate[]): Candidate | null {
-  if (exact) return exact
-  return floors.reduce<Candidate | null>((best, floor) => (floor.value > (best?.value ?? natural) ? floor : best), null)
+/** The highest item or floor, when it is above what everything else leaves; then it is the score, whatever the other effects say. */
+function overrideOf(reduced: number, floors: Candidate[]): Candidate | null {
+  return floors.reduce<Candidate | null>((best, floor) => (floor.value > (best?.value ?? reduced) ? floor : best), null)
 }
 
 const effectPart = (effect: ScoreEffect, counts: boolean): ScorePart => ({
@@ -94,22 +93,27 @@ export function breakdownOf(character: ScoreSource, changes: ScoreChanges, abili
     ...items.filter((i) => i.on).map((i) => ({ key: i.key, value: i.value })),
     ...ofKind('floor').map((e) => ({ key: e.id, value: e.value }))
   ]
-  const decider = decidingSet(natural, exact && { key: exact.id, value: exact.value }, floors)
-  const reduced = ofKind('reduce').reduce((sum, e) => sum + e.value, 0)
+  const reduction = ofKind('reduce').reduce((sum, e) => sum + e.value, 0)
+  const start = exact?.value ?? natural
+  const override = overrideOf(start - reduction, floors)
+  // Under an override, a forced score or a reduction matters only if it is what brought the score down to it.
+  const exactApplies = !override || natural - reduction > override.value
+  const reductionsApply = !override || start > override.value
 
   const parts: ScorePart[] = [
-    ...raises.map(({ effect, counts }) => effectPart(effect, counts && decider === null)),
+    ...raises.map(({ effect, counts }) => effectPart(effect, counts && !exact && !override)),
+    ...ofKind('exact').map((e) => effectPart(e, e.id === exact?.id && exactApplies)),
+    ...ofKind('reduce').map((e) => effectPart(e, reductionsApply)),
     ...items.map((i): ScorePart => ({
       key: i.key,
       kind: 'item',
       value: i.value,
       source: i.source,
-      idle: !i.on ? 'off' : decider?.key === i.key ? null : 'no-effect'
+      idle: !i.on ? 'off' : override?.key === i.key ? null : 'no-effect'
     })),
-    ...effects.filter((e) => e.kind === 'floor' || e.kind === 'exact').map((e) => effectPart(e, decider?.key === e.id)),
-    ...ofKind('reduce').map((e) => effectPart(e, true))
+    ...ofKind('floor').map((e) => effectPart(e, e.id === override?.key))
   ]
-  const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, (decider?.value ?? natural) - reduced))
+  const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, override?.value ?? start - reduction))
   return { ability, sheetBase, base, items, effects, parts, score }
 }
 

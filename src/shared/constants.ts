@@ -23,8 +23,8 @@ export const SCORE_MAX = 30
 /** A raise (an Ioun stone, a blessing) stops here, as the 2024 items word it. Only a "set to" goes higher. */
 export const RAISE_CAP = 20
 /**
- * How a temporary effect changes a score. `floor` is how magic items word it ("your score is 19", no effect if already that high);
- * `exact` forces the score even downward (a curse). Reductions apply after both.
+ * How a temporary effect changes a score. `exact` forces the score even downward (a curse), and reductions come off it (or off the
+ * natural score). `floor` is how magic items word it ("your score is 19"): when it is above what is left, it overrides it.
  */
 export const SCORE_EFFECT_KINDS = ['reduce', 'raise', 'floor', 'exact'] as const
 export type ScoreEffectKind = (typeof SCORE_EFFECT_KINDS)[number]

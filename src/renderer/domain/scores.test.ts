@@ -30,12 +30,16 @@ describe('effective score', () => {
     ['base alone', 14, [], [], 14],
     ['an item sets a higher score', 14, [amulet], [], 19],
     ['an item does nothing when the base is already higher', 20, [amulet], [], 20],
-    ['a reduction bites through the item: base, then set, then reduced', 14, [amulet], [['reduce', 3]], 16],
+    ['an item overrides a reduction', 14, [amulet], [['reduce', 3]], 19],
+    ['a reduction from above the item stops at it', 22, [amulet], [['reduce', 10]], 19],
+    ['a reduction that leaves the score above the item applies', 22, [amulet], [['reduce', 1]], 21],
     ['a raise is under the item floor', 14, [amulet], [['raise', 2]], 19],
     ['a raise stops at 20', 19, [], [['raise', 4]], 20],
     ['a raise never lowers a base above 20', 22, [], [['raise', 2]], 22],
     ['a floor effect can pass 20', 14, [], [['floor', 23]], 23],
-    ['a forced score lowers, past the item', 14, [amulet], [['exact', 5]], 5],
+    ['a forced score lowers', 14, [], [['exact', 5]], 5],
+    ['an item overrides a forced score', 14, [amulet], [['exact', 5]], 19],
+    ['a floor effect overrides a reduction too', 14, [], [['floor', 19], ['reduce', 4]], 19],
     ['the newest forced score wins', 14, [], [['exact', 5], ['exact', 8]], 8],
     ['reductions still apply to a forced score', 14, [], [['exact', 8], ['reduce', 2]], 6],
     ['never below 0', 14, [], [['reduce', 30]], 0],
@@ -53,18 +57,34 @@ describe('effective score', () => {
     scoreLayers(breakdownOf(character(base, sets), changes(...effects), 'con')).map((l) => [l.text, l.note])
 
   it('says which layers have no effect', () => {
-    expect(layersOf(20, [amulet], ['reduce', 2])).toEqual([
+    expect(layersOf(20, [amulet])).toEqual([
       ['Base 20', undefined],
-      ['Set 19 · Amulet of Health', 'no effect'],
-      ['−2', undefined]
+      ['Override 19 · Amulet of Health', 'no effect']
     ])
+  })
+
+  it('shows effects held off by an item as doing nothing', () => {
+    expect(layersOf(14, [amulet], ['reduce', 4])).toEqual([
+      ['Base 14', undefined],
+      ['−4', 'no effect'],
+      ['Override 19 · Amulet of Health', undefined]
+    ])
+  })
+
+  it('a forced score that brings a high score down to the override counts', () => {
+    expect(layersOf(20, [amulet], ['exact', 5])).toEqual([
+      ['Base 20', undefined],
+      ['Forced 5', undefined],
+      ['Override 19 · Amulet of Health', undefined]
+    ])
+    expect(layersOf(14, [amulet], ['exact', 5])[1]).toEqual(['Forced 5', 'no effect'])
   })
 
   it('a raise the item floor or the cap swallows is shown as doing nothing', () => {
     expect(layersOf(14, [amulet], ['raise', 2])).toEqual([
       ['Base 14', undefined],
       ['+2', 'no effect'],
-      ['Set 19 · Amulet of Health', undefined]
+      ['Override 19 · Amulet of Health', undefined]
     ])
     expect(layersOf(20, [], ['raise', 2])).toEqual([['Base 20', undefined], ['+2', 'no effect']])
     expect(layersOf(18, [], ['raise', 2], ['raise', 1])).toEqual([['Base 18', undefined], ['+2', undefined], ['+1', 'no effect']])
@@ -73,10 +93,11 @@ describe('effective score', () => {
 
 describe('what follows from the scores', () => {
   const catalog = catalogWith({ sets: [amulet], baseCon: 14 })
+  const natural = catalogWith({ sets: [], baseCon: 19 })
 
   it('Constitution moves the maximum by one hit point per level per point of modifier', () => {
     expect(derivedHpMax(catalog.character, emptyScoreChanges())).toBe(52)
-    expect(derivedHpMax(catalog.character, changes(['reduce', 4]))).toBe(42) // 19 -> 15, modifier +4 -> +2, level 5
+    expect(derivedHpMax(natural.character, changes(['reduce', 4]))).toBe(42) // 19 -> 15, modifier +4 -> +2, level 5
     expect(derivedHpMax(catalog.character, { ...emptyScoreChanges(), itemsOff: [itemKey(amulet)] })).toBe(42)
   })
 
@@ -89,13 +110,14 @@ describe('what follows from the scores', () => {
 
   it('fills a save DC from the score in force', () => {
     const breath = { ...catalog.features[0]!, saveDcAbility: 'con' as const, tag: 'DEX save, DC {dc}', description: 'DC {dc}.' }
-    const scored = scoredCharacter(catalog.character, changes(['reduce', 4]))
+    const scored = scoredCharacter(natural.character, changes(['reduce', 4]))
     expect(withSaveDc(breath, scored)).toMatchObject({ tag: 'DEX save, DC 13', description: 'DC 13.' })
   })
 })
 
 describe('score actions', () => {
-  const catalog = catalogWith({ sets: [amulet], baseCon: 14 })
+  const catalog = catalogWith({ sets: [], baseCon: 19 })
+  const amuletCatalog = catalogWith({ sets: [amulet], baseCon: 14 })
   const curse = effect({ id: 'curse', ability: 'con', kind: 'reduce', value: 4, label: 'Mummy' })
 
   it('a Constitution curse caps hit points, and ending it restores only the maximum', () => {
@@ -123,19 +145,27 @@ describe('score actions', () => {
   })
 
   it('a typed base equal to the sheet is no override', () => {
-    const state = freshState(catalog)
-    const typed = setScoreBase(state, catalog, 'con', 12, 1)!
+    const state = freshState(amuletCatalog)
+    const typed = setScoreBase(state, amuletCatalog, 'con', 12, 1)!
     expect(typed.state.scoreChanges.base.con).toEqual({ value: 12, sheetWas: 14 })
-    expect(setScoreBase(typed.state, catalog, 'con', null, 2)!.state.scoreChanges.base).toEqual({})
-    expect(setScoreBase(state, catalog, 'con', 14, 1)).toBeNull()
+    expect(setScoreBase(typed.state, amuletCatalog, 'con', null, 2)!.state.scoreChanges.base).toEqual({})
+    expect(setScoreBase(state, amuletCatalog, 'con', 14, 1)).toBeNull()
   })
 
   it('switches a sheet item off and on, never flipping a step already done', () => {
-    const state = freshState(catalog)
-    const off = setScoreItem(state, catalog, itemKey(amulet), false, 1)!
+    const state = freshState(amuletCatalog)
+    const off = setScoreItem(state, amuletCatalog, itemKey(amulet), false, 1)!
     expect(off.state.vitals.hpMax).toBe(42)
-    expect(setScoreItem(off.state, catalog, itemKey(amulet), false, 2)).toBeNull()
-    expect(setScoreItem(off.state, catalog, itemKey(amulet), true, 2)!.state.vitals.hpMax).toBe(52)
+    expect(setScoreItem(off.state, amuletCatalog, itemKey(amulet), false, 2)).toBeNull()
+    expect(setScoreItem(off.state, amuletCatalog, itemKey(amulet), true, 2)!.state.vitals.hpMax).toBe(52)
+  })
+
+  it('a curse under the amulet changes nothing until the amulet comes off', () => {
+    const cursed = addScoreEffect(freshState(amuletCatalog), amuletCatalog, curse, 1)!
+    expect(cursed.state.vitals).toMatchObject({ hp: 52, hpMax: 52 })
+    expect(cursed.toast).toBe('Constitution stays 19 (Mummy)')
+    const off = setScoreItem(cursed.state, amuletCatalog, itemKey(amulet), false, 2)!
+    expect(off.state.vitals).toMatchObject({ hp: 32, hpMax: 32 }) // 14 - 4 = 10
   })
 
   it('a long rest ends what says so, heals to the restored maximum and names what is left', () => {

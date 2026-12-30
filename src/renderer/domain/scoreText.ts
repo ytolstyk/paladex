@@ -16,8 +16,8 @@ import { breakdownOf, type ScoreBreakdown, type ScorePart } from './scores'
 export const SCORE_KIND_LABEL: Record<ScoreEffectKind, string> = {
   reduce: 'Reduce by',
   raise: `Raise by (to ${RAISE_CAP} at most)`,
-  floor: 'Item sets to (never lowers)',
-  exact: 'Force to (even lower)'
+  floor: 'Item override (holds it at least here)',
+  exact: 'Force to (even lower; an item override still wins)'
 }
 
 export type ScoreEndingId = 'long-rest' | 'short-rest' | 'greater-restoration' | 'remove-curse' | 'item' | 'manual' | 'other'
@@ -36,7 +36,7 @@ export const SCORE_ENDINGS: readonly { id: ScoreEndingId; label: string; until: 
 /** 2024: a long rest restores a reduced ability score, unless the effect says otherwise. The rest stay until removed. */
 export const DEFAULT_ENDING: Record<ScoreEffectKind, ScoreEndingId> = { reduce: 'long-rest', raise: 'manual', floor: 'item', exact: 'manual' }
 
-/** "−3", "+2", "set 19", "forced 5". */
+/** "−3", "+2", "override 19", "forced 5". */
 export function effectAmount({ kind, value }: Pick<ScoreEffect, 'kind' | 'value'>): string {
   switch (kind) {
     case 'reduce':
@@ -44,7 +44,7 @@ export function effectAmount({ kind, value }: Pick<ScoreEffect, 'kind' | 'value'
     case 'raise':
       return `+${value}`
     case 'floor':
-      return `set ${value}`
+      return `override ${value}`
     case 'exact':
       return `forced ${value}`
   }
@@ -70,10 +70,10 @@ export interface ScoreLayer {
 
 const NOTE: Record<NonNullable<ScorePart['idle']>, NonNullable<ScoreLayer['note']>> = { off: 'off', 'no-effect': 'no effect' }
 
-/** "−3 Mummy's curse", "+2", "Set 19 · Amulet of Health". */
+/** "−3 Mummy's curse", "+2", "Override 19 · Amulet of Health". */
 function partText({ kind, value, source }: ScorePart): string {
   if (kind === 'reduce' || kind === 'raise') return [effectAmount({ kind, value }), source].filter(Boolean).join(' ')
-  const verb = kind === 'exact' ? 'Forced' : 'Set'
+  const verb = kind === 'exact' ? 'Forced' : 'Override'
   return [`${verb} ${value}`, source].filter(Boolean).join(' · ')
 }
 
