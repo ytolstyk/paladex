@@ -1,4 +1,4 @@
-import { TURN_STEPS } from '@shared/constants'
+import { OTHER_CONCENTRATION, TURN_STEPS } from '@shared/constants'
 import { SLOT_TURN_LABEL, TURN_STEP_LABEL } from '@/domain/labels'
 import { TURN_STEP_FLAG } from '@/domain/turn'
 import { selectConcentration } from '@/state/selectors'
@@ -6,6 +6,8 @@ import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { TURN_CHART_BUTTON_ID, TURN_CHART_ID } from './ids'
 import { HourglassIcon, RuneRing } from './Ornaments'
+
+const CONCENTRATION_SPELLS = catalog.spells.filter((s) => s.concentration).sort((a, b) => a.name.localeCompare(b.name))
 
 /**
  * What you have used this turn, and the only place it is marked by hand. Rules (2024): one action, one bonus action, one
@@ -16,6 +18,7 @@ export function TurnPanel(): React.JSX.Element {
   const concentration = usePlayStore(selectConcentration)
   const turn = usePlayStore((s) => s.play?.turn)
   const dropConcentration = usePlayStore((s) => s.dropConcentration)
+  const markConcentration = usePlayStore((s) => s.markConcentration)
   const newTurn = usePlayStore((s) => s.newTurn)
   const toggleTurnStep = usePlayStore((s) => s.toggleTurnStep)
   const chartOpen = useUiStore((s) => s.chartOpen)
@@ -43,7 +46,26 @@ export function TurnPanel(): React.JSX.Element {
             </button>
           </>
         ) : (
-          <span className="muted">Not concentrating</span>
+          <>
+            <span className="muted">Not concentrating</span>
+            {/* For what was not cast from a card (an item charge, a spell cast at the table). Picking one marks it at once. */}
+            <select
+              className="field field--select turn-line__mark"
+              value=""
+              aria-label="Mark what you are concentrating on"
+              onChange={(e) => markConcentration(e.target.value)}
+            >
+              <option value="" disabled>
+                Mark…
+              </option>
+              {CONCENTRATION_SPELLS.map((spell) => (
+                <option key={spell.id} value={spell.id}>
+                  {spell.name}
+                </option>
+              ))}
+              <option value={OTHER_CONCENTRATION}>Something else</option>
+            </select>
+          </>
         )}
       </div>
       <div className="turn-line" data-active={slotSpent ? true : undefined}>

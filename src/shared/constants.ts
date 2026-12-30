@@ -144,7 +144,9 @@ export const LOG_KINDS = [
   'condition',
   'death-save',
   'death-save-carry',
-  'score'
+  'score',
+  'concentrate',
+  'exhaustion'
 ] as const
 
 /** The two tallies of a death saving throw (2024 rules: on a character's turn at 0 hit points, 10 or more is a success, less is a failure). */
@@ -167,8 +169,8 @@ export function emptyDeathSaves(): DeathSaves {
 }
 
 /**
- * The 2024 conditions a player marks by hand, in the order they are listed. Exhaustion is not here: it is a level, not a switch, and
- * has its own place on the roadmap. The words and rules for each are in `domain/conditions.ts`.
+ * The 2024 conditions a player marks by hand, in the order they are listed. Exhaustion is not here: it is a level, not a switch
+ * (`EXHAUSTION_MAX`, `domain/exhaustion.ts`). The words and rules for each are in `domain/conditions.ts`.
  */
 export const CONDITIONS = [
   'blinded',
@@ -187,6 +189,12 @@ export const CONDITIONS = [
   'unconscious'
 ] as const
 export type ConditionId = (typeof CONDITIONS)[number]
+
+/** Exhaustion runs from 0 (none) to 6, which kills (2024 rules). */
+export const EXHAUSTION_MAX = 6
+
+/** `concentration` when the player holds something the spell list does not name (an item's or a feature's effect). Not a spell id in the catalog. */
+export const OTHER_CONCENTRATION = 'other'
 
 /** The dial covers a d20 roll plus modifiers: a 1 is the lowest anyone acts, 25 is a generous ceiling. */
 export const INITIATIVE_MIN = 1

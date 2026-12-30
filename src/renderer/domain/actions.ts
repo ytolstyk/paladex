@@ -1,4 +1,4 @@
-import { emptyDeathSaves, emptyTurn, LOG_CAP, type TurnStep } from '@shared/constants'
+import { emptyDeathSaves, emptyTurn, LOG_CAP, OTHER_CONCENTRATION, type TurnStep } from '@shared/constants'
 import type { LogEntry, PlayState } from '@shared/schema'
 import type { Payment, Spell } from '@shared/types'
 import type { Catalog } from './catalog'
@@ -6,6 +6,7 @@ import { availableCosts, featureSpendCap, samePayment } from './cost'
 import { carriedFailures, damageOutcome, failuresText, isClearSaves, settleDeathSaves, toRemember } from './deathSaves'
 import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
+import { d20Modifier } from './exhaustion'
 import { scoredCharacter } from './scores'
 import { expireScoreEffects, settleVitals } from './scoreState'
 import { effectEntry, effectText } from './scoreText'
@@ -218,6 +219,26 @@ export function toggleFavorite(state: PlayState, catalog: Catalog, spellId: stri
   return { state: appendLog({ ...state, favorites }, entry), undo: { kind: 'toggle' }, entry }
 }
 
+/**
+ * Say by hand what is being concentrated on, when it was not cast from a card (an item charge spent in the resources panel, a spell
+ * cast at the table). Nothing is paid and the turn is untouched; a spell's timer starts as a cast would. Any other concentration ends.
+ */
+export function markConcentration(state: PlayState, catalog: Catalog, spellId: string, now: number): ActionResult | null {
+  const spell = catalog.spellById(spellId)
+  if (spellId !== OTHER_CONCENTRATION && !spell?.concentration) return null
+  if (state.concentration === spellId) return null
+  const ended = state.concentration
+  const held = { ...state, concentration: spellId }
+  const next = settleTimers(spell ? startTimer(held, spell) : held, catalog)
+  const entry: LogEntry = { t: now, kind: 'concentrate', spellId, ...(ended ? { endedSpellId: ended } : {}) }
+  return {
+    state: appendLog(next, entry),
+    undo: { kind: 'toggle' },
+    entry,
+    ...(ended ? { toast: `Concentration on ${catalog.nameOf(ended)} ends` } : {})
+  }
+}
+
 export function dropConcentration(state: PlayState, catalog: Catalog, now: number): ActionResult | null {
   if (!state.concentration) return null
   const entry: LogEntry = { t: now, kind: 'drop-concentration', spellId: state.concentration }
@@ -305,7 +326,7 @@ function damageHp(state: PlayState, catalog: Catalog, damage: number): HpChange 
     if (endsConcentration) {
       notes.push(`Down to 0 hit points: concentration on ${name} ends`)
     } else {
-      const con = signed(abilityMod(scoredCharacter(catalog.character, state.scoreChanges).abilities.con))
+      const con = signed(d20Modifier(abilityMod(scoredCharacter(catalog.character, state.scoreChanges).abilities.con), state.exhaustion))
       notes.push(`Concentrating on ${name}: Constitution save, DC ${concentrationDc(damage)} (${con})`)
     }
   }
@@ -380,8 +401,8 @@ export function setHp(state: PlayState, catalog: Catalog, value: number, now: nu
 }
 
 /**
- * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn.
- * Either rest is at least an hour, which is as long as Bardic Inspiration lasts, so a held die is gone after one.
+ * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn,
+ * and one level of exhaustion goes. Either rest is at least an hour, which is as long as Bardic Inspiration lasts, so a held die is gone after one.
  */
 export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number): ActionResult {
   const counters = usedAfterRest(state.counters, catalog, rest)
@@ -396,6 +417,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
           ...settled,
           slotsUsed: {},
           concentration: null,
+          exhaustion: Math.max(0, settled.exhaustion - 1),
           turn: emptyTurn(),
           rememberedFailures: 0,
           vitals: { ...settled.vitals, hp: settled.vitals.hpMax, tempHp: 0 }
@@ -408,6 +430,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const notes = [
     restToast,
     state.inspiration.held ? 'Bardic Inspiration has run out' : '',
+    rest === 'long' && state.exhaustion > 0 ? `Exhaustion down to ${rested.exhaustion}` : '',
     rest === 'long' && state.rememberedFailures > 0 ? 'Death save failures cleared' : '',
     endedText([...expired.map(effectText), ...ended.map((id) => catalog.nameOf(id))]),
     stillOn.length > 0 ? `Still on you: ${stillOn.map(effectText).join(', ')}` : ''

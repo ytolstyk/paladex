@@ -1,6 +1,7 @@
-import { CONDITIONS, type ConditionId } from '@shared/constants'
+import { CONDITIONS, EXHAUSTION_MAX, type ConditionId } from '@shared/constants'
 import { CONDITION_INFO } from '@/domain/conditions'
-import { selectConditions } from '@/state/selectors'
+import { EXHAUSTION_RULES, exhaustionEffect } from '@/domain/exhaustion'
+import { selectConditions, selectExhaustion } from '@/state/selectors'
 import { usePlayStore } from '@/state/session'
 import { Chip } from './Chip'
 import { ConditionIcon } from './Ornaments'
@@ -27,6 +28,7 @@ export function ConditionsPanel(): React.JSX.Element {
           </Chip>
         ))}
       </div>
+      <ExhaustionStepper />
       {active.length > 0 && (
         <ul className="conditions__active" aria-label="Active conditions">
           {active.map((id) => (
@@ -45,6 +47,16 @@ export function ConditionsPanel(): React.JSX.Element {
       <details className="conditions__all">
         <summary>All conditions</summary>
         <dl className="conditions__rules">
+          <div>
+            <dt>Exhaustion</dt>
+            <dd>
+              <ul className="condition__effects">
+                {EXHAUSTION_RULES.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
           {CONDITIONS.map((id) => (
             <div key={id}>
               <dt>{CONDITION_INFO[id].name}</dt>
@@ -56,6 +68,28 @@ export function ConditionsPanel(): React.JSX.Element {
         </dl>
       </details>
     </section>
+  )
+}
+
+/** Exhaustion is a level, not a switch: a stepper, with what the level costs under it. */
+function ExhaustionStepper(): React.JSX.Element {
+  const level = usePlayStore(selectExhaustion)
+  const adjust = usePlayStore((s) => s.adjustExhaustion)
+
+  return (
+    <div className="exhaustion" data-active={level > 0 || undefined} role="group" aria-label="Exhaustion">
+      <span className="exhaustion__name">Exhaustion</span>
+      <button type="button" className="btn" disabled={level === 0} onClick={() => adjust(-1)} aria-label="Remove a level of exhaustion">
+        −
+      </button>
+      <span className="exhaustion__level" aria-live="polite">
+        {level}
+      </span>
+      <button type="button" className="btn" disabled={level === EXHAUSTION_MAX} onClick={() => adjust(1)} aria-label="Add a level of exhaustion">
+        +
+      </button>
+      {level > 0 && <p className="exhaustion__effect muted">{exhaustionEffect(level)}</p>}
+    </div>
   )
 }
 

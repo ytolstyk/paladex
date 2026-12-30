@@ -1,5 +1,5 @@
 // Relative, not `@shared`: the seed script (tsx, outside Vite) loads this file and cannot resolve the alias at runtime.
-import { ABILITIES, SKILL_IDS, TRAIT_KINDS, TRAIT_WHENS } from '../../shared/constants'
+import { ABILITIES, SKILL_IDS, TRAIT_KINDS, TRAIT_WHENS, OTHER_CONCENTRATION } from '../../shared/constants'
 import type { Character, CounterDef, Feature, SeedData, Spell, SpellComponents, Trait, Weapon } from '@shared/types'
 import { isChoosable } from './prepared'
 import { paladinSlotCapacity } from './slots'
@@ -160,7 +160,11 @@ export function createCatalog(seed: SeedData): Catalog {
     featureById: (id) => featureMap.get(id),
     weaponById: (id) => weaponMap.get(id),
     traitById: (id) => traitMap.get(id),
-    nameOf: (id) => spellMap.get(id)?.name ?? featureMap.get(id)?.name ?? weaponMap.get(id)?.name ?? traitMap.get(id)?.name ?? id,
+    nameOf: (id) => {
+      // A held concentration may be something that is in no list.
+      if (id === OTHER_CONCENTRATION) return 'another effect'
+      return spellMap.get(id)?.name ?? featureMap.get(id)?.name ?? weaponMap.get(id)?.name ?? traitMap.get(id)?.name ?? id
+    },
     counterById: (id) => counterMap.get(id)
   }
 }

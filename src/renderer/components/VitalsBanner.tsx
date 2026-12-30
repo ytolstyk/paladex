@@ -1,9 +1,10 @@
 import { CONDITION_INFO } from '@/domain/conditions'
 import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/derived'
+import { exhaustionEffect } from '@/domain/exhaustion'
 import { sheetScores } from '@/domain/scores'
 import { healthState } from '@/domain/vitals'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
-import { selectConditions, selectInitiative } from '@/state/selectors'
+import { selectConditions, selectExhaustion, selectInitiative } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { HeroicInspiration } from './HeroicInspiration'
@@ -15,6 +16,7 @@ export function VitalsBanner(): React.JSX.Element {
   const vitals = usePlayStore((s) => s.play?.vitals)
   const isDev = usePlayStore((s) => s.isDev)
   const conditions = usePlayStore(selectConditions)
+  const exhaustion = usePlayStore(selectExhaustion)
   const initiative = usePlayStore(selectInitiative)
   const view = useUiStore((s) => s.view)
   const toggleSettings = useUiStore((s) => s.toggleSettings)
@@ -43,8 +45,13 @@ export function VitalsBanner(): React.JSX.Element {
         </h1>
         <div className="banner__line">
           <p className="banner__sub">{characterTitle(character)}</p>
-          {conditions.length > 0 && (
+          {(conditions.length > 0 || exhaustion > 0) && (
             <ul className="banner__conditions" aria-label="Conditions">
+              {exhaustion > 0 && (
+                <li className="banner__condition" title={exhaustionEffect(exhaustion)}>
+                  Exhaustion {exhaustion}
+                </li>
+              )}
               {conditions.map((id) => (
                 <li key={id} className="banner__condition" title={CONDITION_INFO[id].summary}>
                   {CONDITION_INFO[id].name}

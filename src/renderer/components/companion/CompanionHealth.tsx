@@ -66,11 +66,12 @@ export function FocusPanel({ concentration, effects }: Pick<CompanionView, 'conc
 }
 
 /** Only drawn while something is wrong: a quiet table has no "Conditions: none" to read. */
-export function ConditionsPanel({ conditions }: Pick<CompanionView, 'conditions'>): React.JSX.Element | null {
-  if (conditions.length === 0) return null
+export function ConditionsPanel({ conditions, exhaustion }: Pick<CompanionView, 'conditions' | 'exhaustion'>): React.JSX.Element | null {
+  if (conditions.length === 0 && exhaustion === 0) return null
   return (
     <section className="panel cp-conditions" aria-label="Conditions">
       <ul>
+        {exhaustion > 0 && <li className="cp-condition">Exhaustion {exhaustion}</li>}
         {conditions.map((c) => (
           <li key={c.id} className="cp-condition" title={c.summary}>
             {c.name}

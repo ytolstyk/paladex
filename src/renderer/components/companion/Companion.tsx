@@ -124,7 +124,7 @@ export function Companion(): React.JSX.Element {
           <HealthPanel health={view.health} />
           <CompanionDeathSaves death={view.death} />
           <FocusPanel concentration={view.concentration} effects={view.effects} />
-          <ConditionsPanel conditions={view.conditions} />
+          <ConditionsPanel conditions={view.conditions} exhaustion={view.exhaustion} />
           <TurnStrip turn={view.turn} />
         </div>
         <div className="cp-col cp-col--magic">

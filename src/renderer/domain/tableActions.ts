@@ -1,6 +1,7 @@
 import {
   CONDITIONS,
   DEATH_SAVE_LIMIT,
+  EXHAUSTION_MAX,
   REMEMBERED_FAILURES_LIMIT,
   INITIATIVE_MAX,
   INITIATIVE_MIN,
@@ -95,6 +96,25 @@ export function setCondition(state: PlayState, catalog: Catalog, id: ConditionId
     undo: { kind: 'edit', key: undoKey.condition(id) },
     entry,
     ...(endedSpellId ? { toast: `${info.name}: concentration on ${catalog.nameOf(endedSpellId)} ends` } : {})
+  }
+}
+
+/**
+ * Gain (positive `delta`) or lose levels of exhaustion, held to 0 through `EXHAUSTION_MAX`. Level 6 kills, and the dead cannot
+ * concentrate, so reaching it ends concentration. Null when nothing changes. A long rest takes a level off (`takeRest`).
+ */
+export function setExhaustion(state: PlayState, catalog: Catalog, delta: number, now: number): ActionResult | null {
+  if (!Number.isInteger(delta)) return null
+  const level = Math.min(EXHAUSTION_MAX, Math.max(0, state.exhaustion + delta))
+  if (level === state.exhaustion) return null
+  const endedSpellId = level === EXHAUSTION_MAX ? state.concentration : null
+  const entry: LogEntry = { t: now, kind: 'exhaustion', amount: level, ...(endedSpellId ? { endedSpellId } : {}) }
+  const next = settleTimers({ ...state, exhaustion: level, concentration: endedSpellId ? null : state.concentration }, catalog)
+  return {
+    state: appendLog(next, entry),
+    undo: { kind: 'edit', key: undoKey.exhaustion },
+    entry,
+    ...(level === EXHAUSTION_MAX ? { toast: formatLog(entry, catalog.nameOf) } : {})
   }
 }
 

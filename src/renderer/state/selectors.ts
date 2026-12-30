@@ -21,6 +21,7 @@ export const selectInitiative = (s: PaladexStore): number | null => s.play?.init
 export const selectInspiration = (s: PaladexStore): PlayState['inspiration'] => s.play?.inspiration ?? NOT_HELD
 /** Whether Heroic Inspiration is held. */
 export const selectHeroicInspiration = (s: PaladexStore): boolean => s.play?.heroicInspiration ?? false
+export const selectExhaustion = (s: PaladexStore): number => s.play?.exhaustion ?? 0
 /** The same array until conditions themselves change. */
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS
 /** The same object until the tallies themselves change. */

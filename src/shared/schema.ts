@@ -5,6 +5,7 @@ import {
   DEATH_SAVE_KINDS,
   DEATH_SAVE_LIMIT,
   DEFAULT_INSPIRATION_DIE,
+  EXHAUSTION_MAX,
   emptyDeathSaves,
   REMEMBERED_FAILURES_LIMIT,
   emptyScoreChanges,
@@ -142,7 +143,7 @@ export const PlayStateSchema = z.object({
     tempHp: z.number().int().min(0).default(0),
     ac: z.number().int().min(0)
   }),
-  /** Spell id currently concentrated on, if any. */
+  /** Spell id currently concentrated on, if any, or `OTHER_CONCENTRATION` (not in the catalog's spells). */
   concentration: z.string().nullable().default(null),
   /** Counter id -> amount used. */
   counters: z.record(z.string(), z.number().int().min(0)).default({}),
@@ -180,6 +181,8 @@ export const PlayStateSchema = z.object({
   heroicInspiration: z.boolean().catch(false).default(false),
   /** Conditions on the character right now (2024 names, see `CONDITIONS`). Rests leave them alone: ending one is the table's call. */
   conditions: ConditionsSchema,
+  /** Exhaustion level, 0 to 6. A long rest takes one off. A damaged number reads as none. */
+  exhaustion: z.number().int().min(0).max(EXHAUSTION_MAX).catch(0).default(0),
   /** Death saving throws marked so far. Both are 0 above 0 hit points; `reconcile` clears them on a sheet that says otherwise. */
   deathSaves: z
     .object({ successes: DeathTallySchema, failures: DeathTallySchema })

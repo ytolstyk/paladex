@@ -1,3 +1,4 @@
+import { OTHER_CONCENTRATION } from '@shared/constants'
 import { createInitialPlayState } from '@shared/initial'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
@@ -39,7 +40,7 @@ export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
 
   const favorites = saved.favorites.filter((id, i, all) => catalog.spellById(id) !== undefined && all.indexOf(id) === i)
 
-  const concentration = saved.concentration && catalog.spellById(saved.concentration) ? saved.concentration : null
+  const concentration = saved.concentration && (saved.concentration === OTHER_CONCENTRATION || catalog.spellById(saved.concentration)) ? saved.concentration : null
   const roleOverrides = Object.fromEntries(Object.entries(saved.roleOverrides).filter(([id]) => catalog.spellById(id)))
 
   // The top of the range is `settleVitals`'s to hold: the maximum depends on the scores, not just the seed.

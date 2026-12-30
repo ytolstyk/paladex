@@ -4,6 +4,7 @@ import { signed } from '@/domain/derived'
 import { plural } from '@/domain/describe'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { catalog, usePlayStore } from '@/state/session'
+import { ExhaustionNote } from './ExhaustionNote'
 import { FeatureCard } from './FeatureCard'
 import { SpellCard } from './SpellCard'
 import { WeaponCard } from './WeaponCard'
@@ -24,6 +25,7 @@ export function AttacksPage(): React.JSX.Element {
 
   return (
     <div className="spell-grid attacks">
+      <ExhaustionNote />
       <section className="attack-strip" aria-label="Attack action">
         <p>
           <strong>Attack action:</strong> {plural(attacks, 'attack', 'attacks')}

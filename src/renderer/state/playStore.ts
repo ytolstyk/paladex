@@ -90,6 +90,10 @@ export interface PaladexStore {
   markRememberedFailure(pip: number): void
   setCarryDeathFailures(on: boolean): void
   dropConcentration(): void
+  /** Say by hand what is being concentrated on (a spell id, or `OTHER_CONCENTRATION`). */
+  markConcentration(spellId: string): void
+  /** Gain or lose levels of exhaustion. */
+  adjustExhaustion(delta: number): void
   /** Put a temporary effect on an ability score. False when it was refused (a value out of range, or too many effects). */
   addScoreEffect(effect: Omit<ScoreEffect, 'id'>): boolean
   endScoreEffect(id: string): void
@@ -288,6 +292,14 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
 
       setCarryDeathFailures(on) {
         dispatch({ type: 'carryDeathFailures', on })
+      },
+
+      markConcentration(spellId) {
+        dispatch({ type: 'concentrate', spellId })
+      },
+
+      adjustExhaustion(delta) {
+        dispatch({ type: 'exhaustion', delta })
       },
 
       dropConcentration() {

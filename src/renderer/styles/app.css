@@ -2427,6 +2427,37 @@ button.vital:hover .vital__value {
   color: var(--gules-lit);
 }
 
+/* ───────── Exhaustion, and marking concentration ───────── */
+.turn-line__mark {
+  max-width: 50%;
+}
+.exhaustion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-left: 10px;
+  border-left: 3px solid var(--iron);
+}
+.exhaustion[data-active] {
+  border-left-color: var(--third);
+}
+.exhaustion__name {
+  flex: 1;
+}
+.exhaustion__level {
+  min-width: 1.5ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.exhaustion__effect {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--step--1);
+}
+
 /* ───────── Conditions (the rail) ───────── */
 /* A condition is state, not structure, so a pressed chip takes the third accent (the same as the banner's badges) */
 .conditions__chips .chip[aria-pressed='true'] {

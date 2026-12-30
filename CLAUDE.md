@@ -181,6 +181,14 @@ schema, vitest for tests. See README.md for scripts and layout.
   like dropping to 0 hit points (log, toast and `settleTimers`). Taking it off does not give concentration back. Nothing is blocked, and prone, frightened and the rest change no numbers. Casting while Incapacitated is deliberately not warned about or refused (the table's ruling wins); the rule only acts when the condition is set. A rest never clears one.
 - `ConditionsPanel` (rail, after the turn panel) toggles and reads; the vitals banner shows the active ones as one row of badges (whole badges drop off when it is narrow; the panel lists all).
 
+## Exhaustion and hand-marked concentration
+
+- `PlayState.exhaustion` (0 to 6, `.default()`), rules in `domain/exhaustion.ts`: −2 per level to d20 rolls, −5 ft Speed, 6 is death, a long rest takes one off. Shown numbers stay base numbers
+  (`ExhaustionNote` says so on Stats and Attacks); only the app's initiative roll and the concentration save it asks for include the penalty (`d20Modifier`). One writer, `setExhaustion` (`Call` `exhaustion` `{ delta }`); reaching 6 ends concentration.
+- `markConcentration` (`Call` `concentrate`, the "Mark…" select in `TurnPanel`) sets concentration without casting: a catalog concentration spell (starts its timer) or `OTHER_CONCENTRATION`
+  (`'other'`, which `catalog.nameOf` words and `reconcile` keeps). Spending an item charge in the resources panel does not set concentration; this is the way.
+- Both add strict log kinds (`exhaustion`, `concentrate`): rollback only.
+
 ## Death saves
 
 - `PlayState.deathSaves` is `{ successes, failures }` (0 to 3 each, `.default()`, a damaged number reads as 0). Rules are `domain/deathSaves.ts` (pure): `deathStatus(hp, saves)` is

@@ -41,6 +41,8 @@ describe('replaying the whole history with no change', () => {
     { type: 'condition', id: 'prone', on: true },
     { type: 'condition', id: 'stunned', on: true },
     { type: 'condition', id: 'prone', on: false },
+    { type: 'exhaustion', delta: 2 },
+    { type: 'concentrate', spellId: 'other' },
     { type: 'hp', delta: -60 },
     { type: 'deathSave', save: 'success', delta: 1 },
     { type: 'deathSave', save: 'failure', delta: 2 },
@@ -305,6 +307,8 @@ describe('what the code must keep in step with', () => {
       setInspirationDie: 'inspirationDie',
       setHeroicInspiration: 'heroicInspiration',
       setCondition: 'condition',
+      setExhaustion: 'exhaustion',
+      markConcentration: 'concentrate',
       setDeathSave: 'deathSave',
       setCarryDeathFailures: 'carryDeathFailures',
       setRememberedFailures: 'rememberedFailures',
@@ -321,6 +325,7 @@ describe('what the code must keep in step with', () => {
     const allKinds: Record<Call['type'], true> = {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
       counter: true, hp: true, hpSet: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
+      exhaustion: true, concentrate: true,
       scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())

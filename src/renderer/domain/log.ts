@@ -1,4 +1,4 @@
-import { ABILITY_NAMES, DEATH_SAVE_LIMIT } from '@shared/constants'
+import { ABILITY_NAMES, DEATH_SAVE_LIMIT, EXHAUSTION_MAX } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import { CONDITION_INFO } from './conditions'
 import { TURN_STEP_LABEL } from './labels'
@@ -21,6 +21,11 @@ function viaSuffix(entry: LogEntry): string {
   }
 }
 
+/** What an entry adds when it ended a concentration. Empty when it did not. */
+function brokenText(entry: LogEntry, nameOf: (id: string) => string): string {
+  return entry.endedSpellId ? `; concentration on ${nameOf(entry.endedSpellId)} ends` : ''
+}
+
 /** "Reaction used" / "Reaction ready". Hand-edited entries may lack either field. */
 function turnStepText(entry: LogEntry): string {
   if (!entry.step) return 'A turn step changed'
@@ -31,8 +36,16 @@ function turnStepText(entry: LogEntry): string {
 function conditionText(entry: LogEntry, nameOf: (id: string) => string): string {
   if (!entry.condition) return 'A condition changed'
   const info = CONDITION_INFO[entry.condition]
-  const broken = entry.endedSpellId ? `; concentration on ${nameOf(entry.endedSpellId)} ends` : ''
+  const broken = brokenText(entry, nameOf)
   return `${entry.on === false ? info.ended : info.began}${broken}`
+}
+
+/** "Exhaustion level 2", or "Exhaustion gone". Hand-edited entries may lack the level. */
+function exhaustionText(entry: LogEntry, nameOf: (id: string) => string): string {
+  if (entry.amount === undefined) return 'Exhaustion changed'
+  if (entry.amount === 0) return 'Exhaustion gone'
+  const broken = brokenText(entry, nameOf)
+  return `Exhaustion level ${entry.amount}${entry.amount >= EXHAUSTION_MAX ? ': death' : ''}${broken}`
 }
 
 /** "Death save success: 2 of 3", or "Death save success taken back: 1 of 3". Hand-edited entries may lack the tally. */
@@ -63,7 +76,7 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
     case 'seed':
       return 'Seeded fully rested'
     case 'cast': {
-      const ended = entry.endedSpellId ? `; concentration on ${nameOf(entry.endedSpellId)} ends` : ''
+      const ended = brokenText(entry, nameOf)
       return `Cast ${name}${viaSuffix(entry)}${ended}`
     }
     case 'slot-spend':
@@ -104,6 +117,12 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return `${name} has ended`
     case 'condition':
       return conditionText(entry, nameOf)
+    case 'exhaustion':
+      return exhaustionText(entry, nameOf)
+    case 'concentrate': {
+      const ended = brokenText(entry, nameOf)
+      return `Concentrating on ${name}${ended}`
+    }
     case 'death-save':
       return deathSaveText(entry)
     case 'death-save-carry':

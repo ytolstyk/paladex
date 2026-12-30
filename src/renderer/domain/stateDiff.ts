@@ -87,6 +87,7 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     keys: ['conditions'],
     describe: (from, to) => describeSetChange('Conditions', from.conditions, to.conditions, conditionName)
   },
+  { keys: ['exhaustion'], describe: (from, to) => (from.exhaustion === to.exhaustion ? [] : [`Exhaustion: ${from.exhaustion} → ${to.exhaustion}`]) },
   {
     keys: ['deathSaves', 'carryDeathFailures', 'rememberedFailures'],
     describe: (from, to) => [

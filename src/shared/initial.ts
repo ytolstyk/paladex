@@ -29,6 +29,7 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     inspiration: { held: false, die: DEFAULT_INSPIRATION_DIE },
     heroicInspiration: false,
     conditions: [],
+    exhaustion: 0,
     deathSaves: emptyDeathSaves(),
     carryDeathFailures: false,
     rememberedFailures: 0,
