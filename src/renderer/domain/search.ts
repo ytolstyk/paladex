@@ -12,7 +12,7 @@ import { CAST_LABEL, LEVEL_TITLE, ROLE_LABEL, SOURCE_LABEL, TRAIT_KIND_LABEL, TR
  */
 
 /** Lower-case, without apostrophes ("Hunter's Mark" is found by "hunters mark"), single-spaced. */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ').trim()
 }
 
@@ -101,15 +101,23 @@ export function traitMatches(trait: Trait, tokens: readonly string[]): boolean {
   return matchesTokens(traitHaystack(trait).all, tokens)
 }
 
-/** True when the query matches this spell but not through anything its card shows (so the card can say why it is listed). */
+/**
+ * True when the query matches, but not through anything the card shows. A card can be on screen without matching at all
+ * (pinned by "find anything"), so it has to match somewhere too.
+ */
+function foundBeyondCard({ shown, all }: Haystack, tokens: readonly string[]): boolean {
+  return tokens.length > 0 && matchesTokens(all, tokens) && !matchesTokens(shown, tokens)
+}
+
+/** So the card can say why it is listed. */
 export function spellFoundBeyondCard(spell: Spell, tokens: readonly string[]): boolean {
-  return tokens.length > 0 && !matchesTokens(spellHaystack(spell).shown, tokens)
+  return foundBeyondCard(spellHaystack(spell), tokens)
 }
 
 export function featureFoundBeyondCard(feature: Feature, tokens: readonly string[]): boolean {
-  return tokens.length > 0 && !matchesTokens(featureHaystack(feature).shown, tokens)
+  return foundBeyondCard(featureHaystack(feature), tokens)
 }
 
 export function traitFoundBeyondCard(trait: Trait, tokens: readonly string[]): boolean {
-  return tokens.length > 0 && !matchesTokens(traitHaystack(trait).shown, tokens)
+  return foundBeyondCard(traitHaystack(trait), tokens)
 }

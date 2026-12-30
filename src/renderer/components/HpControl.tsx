@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { useCallback, useRef, useState } from 'react'
 import { hpPercent, LOW_HP_PERCENT } from '@/domain/vitals'
 import { useDismiss } from '@/hooks/useDismiss'
@@ -47,7 +48,7 @@ export function HpControl(): React.JSX.Element | null {
   }
 
   return (
-    <div className="hp" ref={box}>
+    <div className="hp" ref={box} data-find={findKey.vital('hp')}>
       <button
         type="button"
         className="vital vital--hp"

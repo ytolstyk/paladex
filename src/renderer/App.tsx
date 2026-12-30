@@ -3,6 +3,7 @@ import { AttacksPage } from './components/AttacksPage'
 import { Backdrop } from './components/Backdrop'
 import { BlessPanel } from './components/BlessPanel'
 import { ConditionsPanel } from './components/ConditionsPanel'
+import { Finder } from './components/Finder'
 import { FilterBar } from './components/FilterBar'
 import { CarriedSavesPanel, DeathSavesPanel } from './components/DeathSavesPanel'
 import { DetailDrawer } from './components/DetailDrawer'
@@ -29,6 +30,7 @@ import { UndoHistory } from './components/UndoHistory'
 import { UnreadableState } from './components/UnreadableState'
 import { VitalsBanner } from './components/VitalsBanner'
 import { SheetWounds } from './components/Wounds'
+import { useFlash } from './hooks/useFlash'
 import { useShortcuts } from './hooks/useShortcuts'
 import { usePlayStore } from './state/session'
 import { useUiStore } from './state/uiStore'
@@ -42,6 +44,7 @@ export function App(): React.JSX.Element {
   const init = usePlayStore((s) => s.init)
   const recovered = usePlayStore((s) => s.recoveredFromBackup)
   useShortcuts()
+  useFlash()
 
   useEffect(() => {
     void init()
@@ -114,6 +117,7 @@ export function App(): React.JSX.Element {
       <Toast />
       <DiceTray />
       <PortraitViewer />
+      <Finder />
       <RestGlow />
     </div>
   )

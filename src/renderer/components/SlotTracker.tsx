@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import type { CSSProperties } from 'react'
 import { roman } from '@/domain/derived'
 import { slotsRemaining } from '@/domain/slots'
@@ -20,7 +21,7 @@ export function SlotTracker(): React.JSX.Element {
         const level = i + 1
         const remaining = slotsRemaining(catalog.slotCapacity, slotsUsed, level)
         return (
-          <div className="slot-row" key={level}>
+          <div className="slot-row" key={level} data-find={findKey.slot(level)}>
             <span className="slot-row__level" title={`Level ${level}`}>
               {roman(level)}
             </span>

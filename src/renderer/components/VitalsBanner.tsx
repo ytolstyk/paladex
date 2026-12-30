@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { CONDITION_INFO } from '@/domain/conditions'
 import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/derived'
 import { exhaustionEffect } from '@/domain/exhaustion'
@@ -21,6 +22,7 @@ export function VitalsBanner(): React.JSX.Element {
   const exhaustion = usePlayStore(selectExhaustion)
   const initiative = usePlayStore(selectInitiative)
   const view = useUiStore((s) => s.view)
+  const openFinder = useUiStore((s) => s.openFinder)
   const toggleSettings = useUiStore((s) => s.toggleSettings)
   const character = useScoredCharacter()
   const mods = useModifiers()
@@ -73,7 +75,7 @@ export function VitalsBanner(): React.JSX.Element {
       <HeroicInspiration />
       <HpControl />
 
-      <div className="vital" {...alteredProps(vitals.ac, catalog.character.ac, buffParts(buffs, 'ac'))}>
+      <div className="vital" data-find={findKey.vital('ac')} {...alteredProps(vitals.ac, catalog.character.ac, buffParts(buffs, 'ac'))}>
         <span className="vital__value">{vitals.ac}</span>
         <span className="vital__label">Armor</span>
       </div>
@@ -85,10 +87,16 @@ export function VitalsBanner(): React.JSX.Element {
         <span className="vital__value">{signed(attackBonus)}</span>
         <span className="vital__label">Spell attack</span>
       </div>
-      <div className="vital">
+      <div className="vital" data-find={findKey.vital('proficiency')}>
         <span className="vital__value">{signed(character.proficiencyBonus)}</span>
         <span className="vital__label">Proficiency</span>
       </div>
+      <button type="button" className="icon-button" onClick={openFinder} aria-label="Find anything" title="Find anything (Cmd/Ctrl+K)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m15.5 15.5 5 5" />
+        </svg>
+      </button>
       <button
         type="button"
         className="icon-button"

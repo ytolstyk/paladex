@@ -222,6 +222,11 @@ npm run typecheck    # node, web and test tsconfigs
 | `npm run install-app` | Builds and installs to `/Applications` (flags: `--no-build`, `--dir`, `--open`, `--dry-run`) |
 | `npm run icon` | Regenerates the app icon from `build/icon.svg` |
 
+## Find anything
+
+**Cmd+K** (Ctrl+K elsewhere), or the magnifier in the top bar. Type "wisdom save", "saving throws", "slots" or a spell's name to
+see your numbers at once; **Enter** or a click goes to that spot and flashes it.
+
 ## Settings and color themes
 
 Open settings with the gear button in the top bar, or **Cmd+,** (Ctrl+, elsewhere). **Esc** or "Back to sheet" returns.

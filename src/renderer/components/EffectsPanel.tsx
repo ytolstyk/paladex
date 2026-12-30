@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { buffName, modsText, needsChoice, offeredPresets, ownCasting, presetById, type BuffPreset } from '@/domain/buffs'
@@ -38,7 +39,7 @@ export function EffectsPanel(): React.JSX.Element | null {
   const weaponName = (id: string | null): string => catalog.character.weapons.find((w) => w.id === id)?.name ?? ''
 
   return (
-    <section className="panel buffs" aria-label="Effects on you">
+    <section className="panel buffs" data-find={findKey.panel('effects')} aria-label="Effects on you">
       <h2 className="panel__title">Effects</h2>
       {aura > 0 && <p className="buffs__aura">Aura of Protection: saves {signed(aura)}</p>}
       {offers.map((preset) => (

@@ -17,7 +17,7 @@ export const TraitCard = memo(function TraitCard({ trait, foundInText }: { trait
   const kindLabel = TRAIT_KIND_LABEL[trait.kind]
 
   return (
-    <article className="spell-card trait-card" data-kind={trait.kind} onClick={(e) => opensDetail(e.target) && openDetail(trait.id)}>
+    <article data-find={trait.id} className="spell-card trait-card" data-kind={trait.kind} onClick={(e) => opensDetail(e.target) && openDetail(trait.id)}>
       <Roundel time={trait.when} label={whenLabel} letter={TRAIT_WHEN_LETTER[trait.when]} />
       <div className="spell-card__body">
         <h3 className="spell-card__name">

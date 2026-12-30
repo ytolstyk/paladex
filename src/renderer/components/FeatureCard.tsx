@@ -39,6 +39,7 @@ export const FeatureCard = memo(function FeatureCard({ feature }: { feature: Fea
 
   return (
     <article
+      data-find={feature.id}
       className="spell-card feature-card"
       data-role={feature.role}
       data-dimmed={!usable || undefined}

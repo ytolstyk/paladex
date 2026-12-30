@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { OTHER_CONCENTRATION, TURN_STEPS } from '@shared/constants'
 import { SLOT_TURN_LABEL, TURN_STEP_LABEL } from '@/domain/labels'
 import { TURN_STEP_FLAG } from '@/domain/turn'
@@ -27,12 +28,12 @@ export function TurnPanel(): React.JSX.Element {
   const casts = turn?.castsSinceNewTurn ?? 0
 
   return (
-    <section className="panel turn-panel" aria-label="This turn">
+    <section className="panel turn-panel" data-find={findKey.panel('turn')} aria-label="This turn">
       <h2 className="panel__title">
         <HourglassIcon />
         This turn
       </h2>
-      <div className="turn-line" data-active={concentration ? true : undefined}>
+      <div className="turn-line" data-find={findKey.concentration()} data-active={concentration ? true : undefined}>
         {concentration ? (
           <>
             <span className="turn-line__concentrating">
@@ -77,6 +78,7 @@ export function TurnPanel(): React.JSX.Element {
               key={step}
               type="button"
               className="turn-step"
+              data-find={findKey.turnStep(step)}
               data-used={used || undefined}
               title={`${used ? label.on : label.off}. Press to mark it ${used ? 'ready' : 'used'}.`}
               onClick={() => toggleTurnStep(step)}

@@ -7,6 +7,7 @@ import { filterTraits, groupTraits, hasTraitFilters } from '@/domain/traits'
 import { catalog } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { Chip } from './Chip'
+import { PinnedResult } from './PinnedResult'
 import { SearchField } from './SearchField'
 import { TraitCard } from './TraitCard'
 
@@ -28,6 +29,9 @@ export function TraitsPage(): React.JSX.Element {
   const visible = useMemo(() => filterTraits(catalog.traits, filters), [filters])
   const groups = useMemo(() => groupTraits(visible, catalog.character), [visible])
   const tokens = useMemo(() => searchTokens(filters.query), [filters.query])
+
+  const revealId = useUiStore((s) => s.revealId)
+  const pinned = revealId && !visible.some((t) => t.id === revealId) ? catalog.traitById(revealId) : undefined
 
   return (
     <>
@@ -65,6 +69,11 @@ export function TraitsPage(): React.JSX.Element {
         </div>
       </div>
 
+      {pinned && (
+        <PinnedResult cardsClass="trait-cards">
+          <TraitCard trait={pinned} foundInText={false} />
+        </PinnedResult>
+      )}
       {groups.length === 0 && <p className="muted">Nothing matches. Clear the filters to see them all.</p>}
       {groups.map((group) => (
         <section key={group.kind} className="spell-level" aria-label={group.title}>

@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { signed } from '@/domain/derived'
 import { partsText, sum } from '@/domain/modifiers'
 import { useModifiers } from '@/hooks/useModifiers'
@@ -82,7 +83,7 @@ export function DeathSavesPanel(): React.JSX.Element | null {
   if (status === 'up') return null
 
   return (
-    <section className="panel deathsaves" data-status={status} aria-label="Death saving throws">
+    <section className="panel deathsaves" data-find={findKey.panel('deathsaves')} data-status={status} aria-label="Death saving throws">
       <h2 className="panel__title">
         <SkullIcon />
         Death saves

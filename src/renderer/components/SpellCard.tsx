@@ -69,6 +69,7 @@ export const SpellCard = memo(function SpellCard({ spell }: { spell: Spell }): R
   return (
     <FxHost ref={fx} role={spell.role} className="fx-host--card">
       <article
+        data-find={spell.id}
         className="spell-card"
         data-role={spell.role}
         data-active={active || undefined}

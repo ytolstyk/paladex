@@ -16,3 +16,6 @@ export function tabIndexForKey(key: string, current: number, count: number): num
       return null
   }
 }
+
+/** Which view of the sheet's stage is showing. */
+export type StageTab = 'spells' | 'attacks' | 'traits' | 'stats'

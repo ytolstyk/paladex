@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import type { CounterDef } from '@shared/types'
 import { selectCounters } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
@@ -74,7 +75,7 @@ export function ResourcePanel(): React.JSX.Element {
         {catalog.counters.map((c) => {
           const left = Math.max(0, c.max - (used[c.id] ?? 0))
           return (
-            <li key={c.id} className="resource" title={c.note}>
+            <li key={c.id} data-find={findKey.counter(c.id)} className="resource" title={c.note}>
               <span className="resource__label">{c.label}</span>
               {c.kind === 'uses' ? <Pips def={c} left={left} /> : <Pool def={c} left={left} />}
             </li>

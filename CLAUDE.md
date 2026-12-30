@@ -285,6 +285,15 @@ schema, vitest for tests. See README.md for scripts and layout.
   theme contrast stays token-based). Search matches "verbal", "somatic", "material" as shown words and the item text as hidden text.
   It is not a `FACETS` entry: facets are one value per spell and components combine. A "no verbal" style filter needs its own shape.
 
+## Find anything (Cmd/Ctrl+K)
+
+- `domain/finder.ts` (pure, tested against the real seed) lists every number, panel and card with its live value; `components/Finder.tsx` shows it (a native modal dialog that
+  stops its own keys and presses) and `hooks/useFlash.ts` scrolls to the target and pulses it. A new number or panel needs an entry there and a `data-find={findKey...}` on its element
+  (`findKey` in `domain/findKeys.ts` is the one spelling; cards use their catalog id). A target that is not always drawn must fall back to one that is. Nothing tests the attributes: check a new one in the app.
+- Matching is word-prefix, except that `WHOLE_WORDS` (the ability abbreviations, "ac", "hp") must be whole words. Your own numbers are grouped above spells; a spell's save tag matches only in its own
+  "force a save" group.
+- Going to a result never changes filters, sort or "show all" (they are remembered): `uiStore.revealId` pins a hidden card on top (`PinnedResult`), and a tab or filter change drops it.
+
 ## Color themes
 
 - Every color in `app.css` comes from a CSS custom property. Do not add hex or `rgba()` literals there; use or add a

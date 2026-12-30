@@ -12,11 +12,11 @@ function isTypingTarget(el: EventTarget | null): boolean {
 }
 
 /**
- * Cmd/Ctrl+, toggles settings; Cmd/Ctrl+Z undoes; N starts a new turn; T shows or hides the turn chart; / jumps to the search box. Held-key auto-repeat is
+ * Cmd/Ctrl+K opens the finder (also while typing); Cmd/Ctrl+, toggles settings; Cmd/Ctrl+Z undoes; N starts a new turn; T shows or hides the turn chart; / jumps to the search box. Held-key auto-repeat is
  * ignored (a held key must not fire dozens of actions). Z, N, T and / are also ignored while typing; the settings toggle is
  * not, since a comma with a modifier is never text. N and T do nothing on the settings page, where it would be a hidden side effect; Undo stays
  * live there because it is visible in the footer and the toast, which both remain on screen.
- * None of them act while the dice tray or the painting viewer is open.
+ * None of them act while the finder, the dice tray or the painting viewer is open.
  * The Edit menu deliberately has no Undo item, so Cmd+Z reaches us.
  */
 export function useShortcuts(): void {
@@ -32,6 +32,13 @@ export function useShortcuts(): void {
       if (useUiStore.getState().viewer) return
       const key = e.key.toLowerCase()
       const hasCommandKey = e.metaKey || e.ctrlKey
+      // The finder is a modal that keeps its own keys.
+      if (useUiStore.getState().finderOpen) return
+      if (hasCommandKey && !e.shiftKey && !e.altKey && key === 'k') {
+        e.preventDefault()
+        if (usePlayStore.getState().status === 'ready') useUiStore.getState().openFinder()
+        return
+      }
 
       if (hasCommandKey && !e.shiftKey && key === ',') {
         e.preventDefault()

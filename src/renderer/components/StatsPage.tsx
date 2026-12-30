@@ -1,10 +1,11 @@
+import { findKey } from '@/domain/findKeys'
 import { memo, useMemo, useState } from 'react'
 import type { ScoreChanges } from '@shared/constants'
 import type { AbilityId, SkillProficiency } from '@shared/types'
 import { unarmedStrike } from '@/domain/attacks'
 import { signed } from '@/domain/derived'
 import { buildStats, PASSIVE_BASE, type AbilityStat } from '@/domain/stats'
-import { partsText, saveTag, spellNumbers, type Part, type SaveTag } from '@/domain/modifiers'
+import { partsText, saveTag, saveTagText, spellNumbers, type Part, type SaveTag } from '@/domain/modifiers'
 import { breakdownOf } from '@/domain/scores'
 import { isScoreAltered, scoreLayers } from '@/domain/scoreText'
 import { useModifiers } from '@/hooks/useModifiers'
@@ -41,7 +42,7 @@ function AbilityCard({ ability, changes, proficiency, editing, onAdjust, parts, 
   // A plain sheet score needs no explanation; an item or a change does.
   const layered = altered || breakdown.items.length > 0
   return (
-    <article className="stat-card" data-proficient={ability.save.proficient || undefined} data-altered={altered || undefined}>
+    <article className="stat-card" data-find={findKey.ability(ability.id)} data-proficient={ability.save.proficient || undefined} data-altered={altered || undefined}>
       <h3 className="stat-card__name">{ability.name}</h3>
       <p className="stat-card__modifier" title={`Score ${ability.score}`}>
         <span className="stat-card__value">{signed(ability.modifier)}</span>
@@ -58,6 +59,7 @@ function AbilityCard({ ability, changes, proficiency, editing, onAdjust, parts, 
         </ul>
       )}
       <p
+        data-find={findKey.save(ability.id)}
         className="stat-card__save"
         title={[`${signed(ability.modifier)} modifier`, ability.save.proficient ? `${proficiency} proficiency` : 'not proficient', partsText(parts)].filter(Boolean).join(', ')}
       >
@@ -67,7 +69,7 @@ function AbilityCard({ ability, changes, proficiency, editing, onAdjust, parts, 
       </p>
       {tag && (
         <p className="stat-card__tag" title={tag.cause}>
-          {tag.kind === 'auto-fail' ? 'Fails automatically' : 'Disadvantage'}: {tag.cause}
+          {saveTagText(tag)}
         </p>
       )}
       <button type="button" className="link-button stat-card__adjust" aria-expanded={editing} aria-label={`Adjust ${ability.name}`} onClick={onAdjust}>
@@ -78,9 +80,9 @@ function AbilityCard({ ability, changes, proficiency, editing, onAdjust, parts, 
 }
 
 /** One big number with its name, and a word under it when the number alone does not say what it is. */
-function NumberCard({ name, value, note, title }: { name: string; value: string | number; note?: string; title?: string }): React.JSX.Element {
+function NumberCard({ find, name, value, note, title }: { find: string; name: string; value: string | number; note?: string; title?: string }): React.JSX.Element {
   return (
-    <article className="stat-card stat-card--passive">
+    <article className="stat-card stat-card--passive" data-find={find}>
       <h3 className="stat-card__name">{name}</h3>
       <p className="stat-card__modifier" title={title}>
         <span className="stat-card__value">{value}</span>
@@ -120,11 +122,11 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
       <section className="spell-level" aria-label="Attacks and spellcasting">
         <h2 className="spell-level__title">Attacks &amp; spellcasting</h2>
         <div className="spell-level__cards stat-cards stat-cards--passive">
-          <NumberCard name="Spell attack" value={signed(attackBonus)} title={[`${character.spellcastingAbility.toUpperCase()} modifier, ${bonus} proficiency`, partsText(mods.spellAttack)].filter(Boolean).join(', ')} />
-          <NumberCard name="Spell save DC" value={saveDc} title={partsText(mods.spellDc) || undefined} />
-          <NumberCard name="Unarmed Strike" value={signed(unarmed.toHit)} title={[`STR modifier, ${bonus} proficiency`, partsText(mods.unarmed)].filter(Boolean).join(', ')} note={`to hit, ${unarmed.flatDamage} ${unarmed.damageType}`} />
-          <NumberCard name="Grapple / Shove" value={unarmed.grappleShoveDc} note="save DC" />
-          <NumberCard name="Speed" value={`${mods.speed.total} ft`} title={partsText(mods.speed.parts) || undefined} note={mods.speed.stoppedBy ?? undefined} />
+          <NumberCard find={findKey.number('spellAttack')} name="Spell attack" value={signed(attackBonus)} title={[`${character.spellcastingAbility.toUpperCase()} modifier, ${bonus} proficiency`, partsText(mods.spellAttack)].filter(Boolean).join(', ')} />
+          <NumberCard find={findKey.number('spellDc')} name="Spell save DC" value={saveDc} title={partsText(mods.spellDc) || undefined} />
+          <NumberCard find={findKey.number('unarmed')} name="Unarmed Strike" value={signed(unarmed.toHit)} title={[`STR modifier, ${bonus} proficiency`, partsText(mods.unarmed)].filter(Boolean).join(', ')} note={`to hit, ${unarmed.flatDamage} ${unarmed.damageType}`} />
+          <NumberCard find={findKey.number('grapple')} name="Grapple / Shove" value={unarmed.grappleShoveDc} note="save DC" />
+          <NumberCard find={findKey.number('speed')} name="Speed" value={`${mods.speed.total} ft`} title={partsText(mods.speed.parts) || undefined} note={mods.speed.stoppedBy ?? undefined} />
         </div>
       </section>
 
@@ -151,7 +153,7 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
         <h2 className="spell-level__title">Passive scores</h2>
         <div className="spell-level__cards stat-cards stat-cards--passive">
           {stats.passives.map((passive) => (
-            <NumberCard key={passive.id} name={`Passive ${passive.name}`} value={passive.value} title={`${PASSIVE_BASE} ${signed(passive.modifier)}`} />
+            <NumberCard key={passive.id} find={findKey.passive(passive.id)} name={`Passive ${passive.name}`} value={passive.value} title={`${PASSIVE_BASE} ${signed(passive.modifier)}`} />
           ))}
         </div>
       </section>
@@ -160,7 +162,7 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
         <h2 className="spell-level__title">Skills</h2>
         <ul className="skill-list">
           {stats.skills.map((skill) => (
-            <li key={skill.id} className="skill-row" data-level={skill.proficiency ?? 'none'}>
+            <li key={skill.id} data-find={findKey.skill(skill.id)} className="skill-row" data-level={skill.proficiency ?? 'none'}>
               <Mark level={skill.proficiency ?? 'none'} />
               <span className="skill-row__name">{skill.name}</span>
               <span className="skill-row__ability">{skill.ability.toUpperCase()}</span>

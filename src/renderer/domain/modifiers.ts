@@ -52,6 +52,8 @@ export interface SaveTag {
   cause: string
 }
 
+export const saveTagText = (tag: SaveTag): string => `${tag.kind === 'auto-fail' ? 'Fails automatically' : 'Disadvantage'}: ${tag.cause}`
+
 /** What a condition does to a saving throw that no number can say. */
 export function saveTag(ability: AbilityId, conditions: readonly ConditionId[]): SaveTag | null {
   if (ability !== 'str' && ability !== 'dex') return null

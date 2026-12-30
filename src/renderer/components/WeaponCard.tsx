@@ -20,7 +20,7 @@ export const WeaponCard = memo(function WeaponCard({ weapon }: { weapon: Weapon 
   const mastery = weapon.mastery && describeMastery(weapon.mastery)
 
   return (
-    <article className="spell-card weapon-card" data-role="offense" onClick={(e) => opensDetail(e.target) && openDetail(weapon.id)}>
+    <article data-find={weapon.id} className="spell-card weapon-card" data-role="offense" onClick={(e) => opensDetail(e.target) && openDetail(weapon.id)}>
       <div className="card-stat" title={attack.breakdown}>
         <span className="card-stat__label">To hit</span>
         <span className="card-stat__value">{signed(attack.toHit)}</span>

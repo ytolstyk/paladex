@@ -192,3 +192,25 @@ describe('dice tray', () => {
     expect(storage.writes).toEqual([])
   })
 })
+
+describe('going to a search result', () => {
+  it('switches tab and pins the card in one step, without touching the filters', async () => {
+    const { useUiStore } = await loadStore(fakeStorage())
+    useUiStore.setState({ stageTab: 'stats', revealId: null })
+    const { filters } = useUiStore.getState()
+    useUiStore.getState().goTo({ key: 'spell:x', tab: 'spells', reveal: 'spell:x' })
+    expect(useUiStore.getState()).toMatchObject({ stageTab: 'spells', revealId: 'spell:x', finderOpen: false, flash: { key: 'spell:x' } })
+    expect(useUiStore.getState().filters).toBe(filters)
+  })
+
+  it('lets the pin go when the player changes tab or filters', async () => {
+    const { useUiStore } = await loadStore(fakeStorage())
+    useUiStore.getState().goTo({ key: 'spell:x', tab: 'spells', reveal: 'spell:x' })
+    useUiStore.getState().setStageTab('stats')
+    expect(useUiStore.getState().revealId).toBeNull()
+    useUiStore.getState().goTo({ key: 'spell:x', tab: 'spells', reveal: 'spell:x' })
+    useUiStore.getState().setQuery('fire')
+    expect(useUiStore.getState().revealId).toBeNull()
+    useUiStore.getState().setQuery('')
+  })
+})

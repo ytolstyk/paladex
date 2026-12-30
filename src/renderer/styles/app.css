@@ -3877,3 +3877,94 @@ html[data-ambient='off'] .spell-card[data-active]::after {
     min-width: 150px;
   }
 }
+
+/* ───────── Find anything (Cmd/Ctrl+K) ───────── */
+.finder {
+  width: min(38rem, calc(100vw - 2 * var(--space-5)));
+  max-height: none;
+  margin: 10vh auto auto;
+  padding: 0;
+  background: var(--vellum);
+  color: var(--bone);
+  border: 1px solid var(--rule-strong);
+  box-shadow: 0 18px 50px var(--shadow-lg);
+}
+.finder::backdrop {
+  background: color-mix(in srgb, var(--shadow) 70%, transparent);
+}
+.finder__box {
+  display: flex;
+  flex-direction: column;
+  max-height: 72vh;
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+.finder__input {
+  width: 100%;
+  flex: none;
+}
+.finder__results {
+  overflow-y: auto;
+  min-height: 0;
+}
+.finder__group {
+  margin: var(--space-2) 0 2px;
+  font-family: var(--font-display);
+  color: var(--second-lit);
+  border-bottom: 1px solid var(--rule);
+}
+.finder__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 4px var(--space-2);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.finder__option[aria-selected='true'] {
+  background: var(--tint-dim);
+  border-left-color: var(--second-lit);
+}
+.finder__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.finder__context {
+  color: var(--bone-dim);
+  font-size: var(--step--1);
+}
+.finder__value {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+.finder__more,
+.finder__help {
+  padding: 4px var(--space-2);
+}
+.pinned-result {
+  margin-bottom: var(--space-4);
+}
+.pinned-result__why {
+  margin-bottom: var(--space-2);
+}
+
+/* The banner's third icon: at the narrowest widths, make room for it so the number labels do not run into each other. */
+@media (max-width: 1040px) {
+  .banner {
+    gap: var(--space-2);
+  }
+  .banner .icon-button {
+    width: 28px;
+  }
+  .banner .vital {
+    min-width: max-content;
+  }
+  .banner .vital--hp {
+    min-width: 120px;
+  }
+}

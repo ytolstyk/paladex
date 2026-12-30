@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { INSPIRATION_DICE } from '@shared/constants'
 import { selectInspiration } from '@/state/selectors'
 import { startInspirationRoll } from '@/state/rolls'
@@ -15,7 +16,7 @@ export function InspirationDie(): React.JSX.Element {
   const setDie = usePlayStore((s) => s.setInspirationDie)
 
   return (
-    <div className="inspiration" data-held={held || undefined} role="group" aria-label="Bardic Inspiration">
+    <div className="inspiration" data-find={findKey.panel('bardic')} data-held={held || undefined} role="group" aria-label="Bardic Inspiration">
       <DieFace size={die} held={held} />
       <h3 className="inspiration__title">Bardic Inspiration</h3>
       <div className="inspiration__sizes" role="group" aria-label="Die size">

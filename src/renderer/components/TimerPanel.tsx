@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { formatSpan, timerView } from '@/domain/duration'
 import { catalog, usePlayStore } from '@/state/session'
 import { useTimerPrefs } from '@/state/timerPrefsStore'
@@ -14,7 +15,7 @@ export function TimerPanel(): React.JSX.Element | null {
   if (!timers || timers.length === 0) return null
 
   return (
-    <section className="panel timer-panel" aria-label="Spell timers">
+    <section className="panel timer-panel" data-find={findKey.panel('timers')} aria-label="Spell timers">
       <h2 className="panel__title" title={`New turn counts down ${formatSpan(turnSeconds)}. Based on each spell’s printed duration.`}>
         <HourglassIcon />
         Spell timers

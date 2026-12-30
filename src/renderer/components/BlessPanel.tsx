@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { useEffect, useState } from 'react'
 import { BLESS_DICE, type BlessDie } from '@shared/constants'
 import { rollDie } from '@/domain/dice'
@@ -23,7 +24,7 @@ export function BlessPanel(): React.JSX.Element {
   }, [held, die])
 
   return (
-    <section className="panel bless" aria-label="Bless" data-held={held || undefined}>
+    <section className="panel bless" data-find={findKey.panel('bless')} aria-label="Bless" data-held={held || undefined}>
       <span key={roll?.n ?? 0} className="bless__die" data-rolled={roll ? true : undefined}>
         <DieFace size={die} held={held} label={roll?.value} />
       </span>

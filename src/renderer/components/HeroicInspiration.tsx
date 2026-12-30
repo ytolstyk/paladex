@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { selectHeroicInspiration } from '@/state/selectors'
 import { usePlayStore } from '@/state/session'
 import { HeroicIcon } from './Ornaments'
@@ -14,6 +15,7 @@ export function HeroicInspiration(): React.JSX.Element {
     <button
       type="button"
       className="heroic"
+      data-find={findKey.vital('heroic')}
       data-held={held || undefined}
       aria-pressed={held}
       aria-label="Heroic Inspiration"

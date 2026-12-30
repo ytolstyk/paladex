@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { useRef } from 'react'
 import { CONDITIONS, EXHAUSTION_MAX, type ConditionId } from '@shared/constants'
 import { CONDITION_INFO } from '@/domain/conditions'
@@ -30,7 +31,7 @@ export function ConditionsPanel(): React.JSX.Element {
   }
 
   return (
-    <section className="panel conditions" aria-label="Conditions">
+    <section className="panel conditions" data-find={findKey.panel('conditions')} aria-label="Conditions">
       <h2 className="panel__title">
         <ConditionIcon />
         Conditions
@@ -38,7 +39,7 @@ export function ConditionsPanel(): React.JSX.Element {
       {active.length > 0 && (
         <ul className="conditions__active" aria-label="Active conditions">
           {active.map((id) => (
-            <li key={id} className="condition">
+            <li key={id} className="condition" data-find={findKey.condition(id)}>
               <details>
                 <summary>
                   <strong className="condition__name">{CONDITION_INFO[id].name}</strong>
@@ -97,7 +98,7 @@ function ExhaustionStepper(): React.JSX.Element {
   const adjust = usePlayStore((s) => s.adjustExhaustion)
 
   return (
-    <div className="exhaustion" data-active={level > 0 || undefined} role="group" aria-label="Exhaustion">
+    <div className="exhaustion" data-find={findKey.panel('exhaustion')} data-active={level > 0 || undefined} role="group" aria-label="Exhaustion">
       <span className="exhaustion__name">Exhaustion</span>
       <button type="button" className="btn" disabled={level === 0} onClick={() => adjust(-1)} aria-label="Remove a level of exhaustion">
         −

@@ -1,3 +1,5 @@
+import type { FindTarget } from '@/domain/finder'
+import type { StageTab } from '@/domain/tabs'
 import { create } from 'zustand'
 import type { CastTime, TraitKind, TraitWhen } from '@shared/types'
 import type { DiceRoll } from '@/domain/dice'
@@ -14,8 +16,7 @@ export const VIEW_STORAGE_KEY = 'paladex.view'
 
 export type ViewId = 'sheet' | 'settings'
 
-/** Which view of the sheet's stage is showing. In-session only: like the settings page it is not a filter, so it is not remembered. */
-export type StageTab = 'spells' | 'attacks' | 'traits' | 'stats'
+export type { StageTab }
 
 /** The id of the search field (on the spells tab and on the Feats & traits tab, never both at once), so `/` can focus it without reaching into a component. */
 export const SEARCH_INPUT_ID = 'spell-search'
@@ -32,8 +33,23 @@ interface UiStore {
   view: ViewId
   closeSettings(): void
   toggleSettings(): void
+  /** In-session only: like the settings page it is not a filter, so it is not remembered. */
   stageTab: StageTab
   setStageTab(tab: StageTab): void
+  /** The "find anything" box (Cmd/Ctrl+K). */
+  finderOpen: boolean
+  openFinder(): void
+  closeFinder(): void
+  /**
+   * Shows where a search result is: closes what covers it, switches tab and asks for a flash. `reveal` is a card the filters may
+   * be hiding; the stage pins it rather than touching the filters. All in one update, since a tab change drops an older pin.
+   */
+  goTo(target: FindTarget): void
+  revealId: string | null
+  dismissReveal(): void
+  /** The element (`data-find`) waiting to be scrolled to and flashed; `n` makes a repeat a new request. */
+  flash: { key: string; n: number } | null
+  clearFlash(): void
   /**
    * The turn chart, docked beside the stage. In-session view state: it is not remembered between launches, and it is kept (not
    * shown) while the settings page is up. Not part of `toggleSettings`: the chart is meant to stay open while you play.
@@ -100,6 +116,7 @@ export function toggleIn<T>(list: readonly T[], item: T): T[] {
 const initialView = readStoredView()
 
 let rollSeq = 0
+let flashSeq = 0
 
 export const useUiStore = create<UiStore>((set) => ({
   view: 'sheet',
@@ -109,6 +126,23 @@ export const useUiStore = create<UiStore>((set) => ({
     set((s) => (s.view === 'settings' ? { view: 'sheet' } : { view: 'settings', detailId: null, historyOpen: false })),
   stageTab: 'spells',
   setStageTab: (stageTab) => set({ stageTab }),
+  finderOpen: false,
+  openFinder: () => set({ finderOpen: true }),
+  closeFinder: () => set({ finderOpen: false }),
+  goTo: ({ key, tab, reveal }) =>
+    set((s) => ({
+      finderOpen: false,
+      view: 'sheet',
+      detailId: null,
+      historyOpen: false,
+      stageTab: tab ?? s.stageTab,
+      revealId: reveal ?? (tab ? null : s.revealId),
+      flash: { key, n: ++flashSeq }
+    })),
+  revealId: null,
+  dismissReveal: () => set({ revealId: null }),
+  flash: null,
+  clearFlash: () => set({ flash: null }),
   chartOpen: false,
   toggleChart: () => set((s) => ({ chartOpen: !s.chartOpen })),
   closeChart: () => set({ chartOpen: false }),
@@ -145,6 +179,12 @@ export const useUiStore = create<UiStore>((set) => ({
   toggleTraitWhen: (when) => set((s) => ({ traitFilters: { ...s.traitFilters, whens: toggleIn(s.traitFilters.whens, when) } })),
   clearTraitFilters: () => set({ traitFilters: NO_TRAIT_FILTERS })
 }))
+
+// A pinned search result belongs to the moment it was asked for: the player changing tab or filters lets it go.
+useUiStore.subscribe((s, prev) => {
+  if (s.revealId === null || s.revealId !== prev.revealId) return
+  if (s.stageTab !== prev.stageTab || s.filters !== prev.filters || s.traitFilters !== prev.traitFilters) useUiStore.setState({ revealId: null })
+})
 
 // Remember the filters and sort. Keystrokes in the search box replace `filters` too, but the search text is not kept, so
 // comparing the serialized form skips those and writes only when a remembered choice changed.

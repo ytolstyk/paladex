@@ -1,3 +1,4 @@
+import { findKey } from '@/domain/findKeys'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { INITIATIVE_MAX, INITIATIVE_MIN } from '@shared/constants'
 import { angleFor, appendDigit, arcPath, isMajorTick, pointerAngle, polar, stepInitiative, TYPING_WINDOW_MS, valueAt, valueForKey } from '@/domain/dial'
@@ -90,7 +91,7 @@ export function InitiativeDial(): React.JSX.Element {
   const knobAngle = angleFor(shown ?? INITIATIVE_MIN)
 
   return (
-    <div className="dial" data-set={shown !== null || undefined}>
+    <div className="dial" data-find={findKey.panel('initiative')} data-set={shown !== null || undefined}>
       <div
         ref={face}
         className="dial__face"
