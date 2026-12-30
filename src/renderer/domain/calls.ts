@@ -46,7 +46,8 @@ export type Call =
   | { type: 'rememberedFailures'; delta: number }
   | { type: 'carryDeathFailures'; on: boolean }
   /** Carries the whole effect, id included, so a replay adds the same one. */
-  | { type: 'scoreEffect'; effect: ScoreEffect }
+  | { type: 'scoreEffect'; effect: ScoreEffect; cancelledByItem?: true }
+  | { type: 'scoreOrder'; ability: AbilityId; order: string[] }
   | { type: 'scoreEffectEnd'; id: string }
   /** Carries the whole effect, id included, so a replay adds the same one. */
   | { type: 'buffAdd'; buff: Buff }

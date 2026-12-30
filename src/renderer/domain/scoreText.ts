@@ -17,7 +17,7 @@ export const SCORE_KIND_LABEL: Record<ScoreEffectKind, string> = {
   reduce: 'Reduce by',
   raise: `Raise by (to ${RAISE_CAP} at most)`,
   floor: 'Item override (holds it at least here)',
-  exact: 'Force to (even lower; an item override still wins)'
+  exact: 'Force to (even lower)'
 }
 
 export type ScoreEndingId = 'long-rest' | 'short-rest' | 'greater-restoration' | 'remove-curse' | 'item' | 'manual' | 'other'

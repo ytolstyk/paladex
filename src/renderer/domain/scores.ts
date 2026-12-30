@@ -12,16 +12,18 @@ import {
 } from '../../shared/constants'
 import type { AbilityId, AbilitySet, Character, ScoredCharacter } from '@shared/types'
 import { abilityMod } from './derived'
+import { sameValue } from './equal'
 
 /**
  * The ability scores that count right now, and what follows from them (hit point maximum, armor class). Pure.
  *
- *   base      = the player's own base score, else the sheet's (items excluded)
- *   natural   = base + raises, which stop at 20 (or at the base, if that is higher)
- *   reduced   = (the newest "exact" effect, else natural) - reductions
- *   score     = the highest "floor" effect or sheet item if it is above that (it overrides), else reduced; held to 0..30
+ * A score is its base (the player's own, else the sheet's) with a stack of effects and sheet items applied one after another:
  *
- * This is the one place that knows that order: the words (`scoreText.ts`) only print what `breakdownOf` decided.
+ *   reduce  takes points off            raise  adds points, stopping at 20 (or at the base, if that is higher)
+ *   exact   sets it, even downward      floor, item  set it to at least their value (how magic items are worded)
+ *
+ * held to 0..30 after each step. The order is `stackKeys`: what the player arranged, and otherwise a worn item first with each new
+ * effect applied after it. This is the one place that knows that: the words (`scoreText.ts`) only print what `breakdownOf` decided.
  */
 
 type ScoreSource = Pick<Character, 'baseAbilities' | 'abilitySets'>
@@ -37,6 +39,8 @@ export interface ScorePart {
   value: number
   /** The item's name, or the effect's cause (may be empty). */
   source: string
+  /** The score after this step. */
+  total: number
   /** Why it changes nothing: the item is switched off, or something else decides. Null when it counts. */
   idle: 'off' | 'no-effect' | null
 }
@@ -49,28 +53,108 @@ export interface ScoreBreakdown {
   base: number
   items: (AbilitySet & { key: string; on: boolean })[]
   effects: ScoreEffect[]
-  /** In the order they apply: raises, forced scores, reductions, then the items and floors that override the result. */
+  /** In the order they apply. */
   parts: ScorePart[]
   score: number
 }
 
-interface Candidate {
-  key: string
-  value: number
+type Step = Omit<ScorePart, 'total' | 'idle'> & { off: boolean }
+
+/** The order a save from before reordering was worked out in: raises, forced scores, reductions, then what overrides them. */
+export function legacyOrder(itemKeys: readonly string[], effects: readonly ScoreEffect[]): string[] {
+  const rank: Record<ScoreEffectKind, number> = { raise: 0, exact: 1, reduce: 2, floor: 3 }
+  return [...[...effects].sort((a, b) => rank[a.kind] - rank[b.kind]).map((e) => e.id), ...itemKeys]
 }
 
-/** The highest item or floor, when it is above what everything else leaves; then it is the score, whatever the other effects say. */
-function overrideOf(reduced: number, floors: Candidate[]): Candidate | null {
-  return floors.reduce<Candidate | null>((best, floor) => (floor.value > (best?.value ?? reduced) ? floor : best), null)
+/** The sheet's items that can set this score, by key. */
+export const itemKeysFor = (character: ScoreSource, ability: AbilityId): string[] =>
+  character.abilitySets.filter((i) => i.ability === ability).map(itemKey)
+
+/** The keys someone placed (the player, or the old order for a save from before reordering), dead and repeated ones left out. */
+export function placedKeys(character: ScoreSource, changes: Pick<ScoreChanges, 'effects' | 'order'>, ability: AbilityId): string[] {
+  const items = itemKeysFor(character, ability)
+  const effects = changes.effects.filter((e) => e.ability === ability)
+  const listed = changes.order ? (changes.order[ability] ?? []) : effects.length > 0 ? legacyOrder(items, effects) : []
+  const known = new Set([...items, ...effects.map((e) => e.id)])
+  return [...new Set(listed)].filter((key) => known.has(key))
 }
 
-const effectPart = (effect: ScoreEffect, counts: boolean): ScorePart => ({
-  key: effect.id,
-  kind: effect.kind,
-  value: effect.value,
-  source: effect.label,
-  idle: counts ? null : 'no-effect'
+/**
+ * The keys of one score's stack, first applied first. What was placed is kept; a sheet item not placed comes first (it has been
+ * worn all along) and an effect not placed comes last, so a new one applies to whatever is there, item included.
+ */
+export function stackKeys(character: ScoreSource, changes: ScoreChanges, ability: AbilityId): string[] {
+  const placed = placedKeys(character, changes, ability)
+  const has = new Set(placed)
+  const effects = changes.effects.filter((e) => e.ability === ability).map((e) => e.id)
+  return [...itemKeysFor(character, ability).filter((k) => !has.has(k)), ...placed, ...effects.filter((id) => !has.has(id))]
+}
+
+/** The changes with one score's stack arranged as given. */
+export const arranged = (changes: ScoreChanges, ability: AbilityId, keys: string[]): ScoreChanges => ({
+  ...changes,
+  order: { ...changes.order, [ability]: keys }
 })
+
+/** An order being tried out, and the stack it was made from. */
+export interface OrderDraft {
+  from: string[]
+  keys: string[]
+}
+
+/** The drafted order, while it still belongs to the stack in force: adding or ending an effect (or Undo) puts it aside. */
+export const draftKeys = (draft: OrderDraft | null, committed: string[]): string[] | null =>
+  draft && sameValue(draft.from, committed) ? draft.keys : null
+
+/** The draft after swapping a row with its neighbour; null once that is back to the order in force. */
+export function moveInDraft(committed: string[], shown: string[], index: number, by: -1 | 1): OrderDraft | null {
+  const keys = [...shown]
+  const [a, b] = [shown[index], shown[index + by]]
+  if (a === undefined || b === undefined) return null
+  keys[index] = b
+  keys[index + by] = a
+  return sameValue(keys, committed) ? null : { from: committed, keys }
+}
+
+const clamp = (score: number): number => Math.max(SCORE_MIN, Math.min(SCORE_MAX, score))
+
+function apply(score: number, { kind, value, off }: Step, cap: number): number {
+  if (off) return score
+  switch (kind) {
+    case 'reduce':
+      return clamp(score - value)
+    case 'raise':
+      return score >= cap ? score : clamp(Math.min(score + value, cap))
+    case 'exact':
+      return clamp(value)
+    case 'floor':
+    case 'item':
+      return clamp(Math.max(score, value))
+  }
+}
+
+/** The score after each step. */
+function totalsOf(base: number, steps: readonly Step[], cap: number): number[] {
+  let score = base
+  return steps.map((step) => (score = apply(score, step, cap)))
+}
+
+/**
+ * Whether each step matters. It does not when it leaves the score where it was, or when a later step sets the score (a forced
+ * score, or an override that lifts it) and the result is the same without it.
+ */
+function idleParts(base: number, steps: Step[], cap: number): ScorePart[] {
+  const totals = totalsOf(base, steps, cap)
+  const before = (i: number): number => totals[i - 1] ?? base
+  const sets = steps.map(({ kind, off }, i) => !off && (kind === 'exact' || ((kind === 'floor' || kind === 'item') && totals[i]! > before(i))))
+  return steps.map(({ off, ...step }, i) => {
+    const total = totals[i]!
+    const isOverwritten = (): boolean =>
+      sets.slice(i + 1).some(Boolean) && totalsOf(base, steps.filter((_, j) => j !== i), cap).at(-1) === totals.at(-1)
+    const idle = off ? 'off' : total === before(i) || isOverwritten() ? 'no-effect' : null
+    return { ...step, total, idle }
+  })
+}
 
 export function breakdownOf(character: ScoreSource, changes: ScoreChanges, ability: AbilityId): ScoreBreakdown {
   const sheetBase = character.baseAbilities[ability]
@@ -79,42 +163,14 @@ export function breakdownOf(character: ScoreSource, changes: ScoreChanges, abili
     .filter((item) => item.ability === ability)
     .map((item) => ({ ...item, key: itemKey(item), on: !changes.itemsOff.includes(itemKey(item)) }))
   const effects = changes.effects.filter((e) => e.ability === ability)
-  const ofKind = (kind: ScoreEffectKind): ScoreEffect[] => effects.filter((e) => e.kind === kind)
 
-  const cap = Math.max(base, RAISE_CAP)
-  let natural = base
-  const raises = ofKind('raise').map((effect) => {
-    const before = natural
-    natural = Math.min(natural + effect.value, cap)
-    return { effect, counts: natural > before }
-  })
-  const exact = ofKind('exact').at(-1)
-  const floors = [
-    ...items.filter((i) => i.on).map((i) => ({ key: i.key, value: i.value })),
-    ...ofKind('floor').map((e) => ({ key: e.id, value: e.value }))
-  ]
-  const reduction = ofKind('reduce').reduce((sum, e) => sum + e.value, 0)
-  const start = exact?.value ?? natural
-  const override = overrideOf(start - reduction, floors)
-  // Under an override, a forced score or a reduction matters only if it is what brought the score down to it.
-  const exactApplies = !override || natural - reduction > override.value
-  const reductionsApply = !override || start > override.value
-
-  const parts: ScorePart[] = [
-    ...raises.map(({ effect, counts }) => effectPart(effect, counts && !exact && !override)),
-    ...ofKind('exact').map((e) => effectPart(e, e.id === exact?.id && exactApplies)),
-    ...ofKind('reduce').map((e) => effectPart(e, reductionsApply)),
-    ...items.map((i): ScorePart => ({
-      key: i.key,
-      kind: 'item',
-      value: i.value,
-      source: i.source,
-      idle: !i.on ? 'off' : override?.key === i.key ? null : 'no-effect'
-    })),
-    ...ofKind('floor').map((e) => effectPart(e, e.id === override?.key))
-  ]
-  const score = Math.max(SCORE_MIN, Math.min(SCORE_MAX, override?.value ?? start - reduction))
-  return { ability, sheetBase, base, items, effects, parts, score }
+  const stepByKey = new Map<string, Step>([
+    ...items.map((i): [string, Step] => [i.key, { key: i.key, kind: 'item', value: i.value, source: i.source, off: !i.on }]),
+    ...effects.map((e): [string, Step] => [e.id, { key: e.id, kind: e.kind, value: e.value, source: e.label, off: false }])
+  ])
+  const steps = stackKeys(character, changes, ability).map((key) => stepByKey.get(key)!)
+  const parts = idleParts(base, steps, Math.max(base, RAISE_CAP))
+  return { ability, sheetBase, base, items, effects, parts, score: clamp(parts.at(-1)?.total ?? base) }
 }
 
 export function scoresOf(character: ScoreSource, changes: ScoreChanges): Record<AbilityId, number> {

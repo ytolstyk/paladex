@@ -14,8 +14,9 @@ import type { LogEntry, PlayState } from '@shared/schema'
 import type { AbilityId } from '@shared/types'
 import { appendLog, type ActionResult } from './actions'
 import type { Catalog } from './catalog'
-import { breakdownOf, itemKey, scoresOf } from './scores'
-import { settleVitals } from './scoreState'
+import { sameValue } from './equal'
+import { arranged, breakdownOf, itemKey, itemKeysFor, scoresOf, stackKeys } from './scores'
+import { settleVitals, withEffects } from './scoreState'
 import { effectEntry } from './scoreText'
 
 /**
@@ -47,8 +48,20 @@ function commitChange(state: PlayState, catalog: Catalog, scoreChanges: ScoreCha
   }
 }
 
-/** Put a temporary effect on a score. Refused when its value is out of range, its id is taken or there are already too many. */
-export function addScoreEffect(state: PlayState, catalog: Catalog, effect: ScoreEffect, now: number): ActionResult | null {
+/** `changes` with the effect applied before the score's first sheet item, so that item overrides it. Unchanged with no item. */
+function placeBeforeItems(changes: ScoreChanges, catalog: Catalog, { id, ability }: ScoreEffect): ScoreChanges {
+  const keys = stackKeys(catalog.character, changes, ability).filter((k) => k !== id)
+  const items = new Set(itemKeysFor(catalog.character, ability))
+  const at = keys.findIndex((k) => items.has(k))
+  return at < 0 ? changes : arranged(changes, ability, [...keys.slice(0, at), id, ...keys.slice(at)])
+}
+
+/**
+ * Put a temporary effect on a score. It applies after everything already there, unless `isCancelledByItem` says a worn item cancels it
+ * (placed in the same step, so hit points are never capped on the way there). Refused when its value is out of range, its id is
+ * taken or there are already too many.
+ */
+export function addScoreEffect(state: PlayState, catalog: Catalog, effect: ScoreEffect, now: number, isCancelledByItem = false): ActionResult | null {
   const { effects } = state.scoreChanges
   if (!ABILITIES.includes(effect.ability) || !SCORE_EFFECT_KINDS.includes(effect.kind) || !isScoreValue(effect.value)) return null
   if (effects.length >= MAX_SCORE_EFFECTS || effects.some((e) => e.id === effect.id)) return null
@@ -58,7 +71,8 @@ export function addScoreEffect(state: PlayState, catalog: Catalog, effect: Score
     label: effect.label.trim().slice(0, SCORE_LABEL_MAX),
     until: effect.until.trim().slice(0, SCORE_UNTIL_MAX)
   }
-  return commitChange(state, catalog, { ...state.scoreChanges, effects: [...effects, clean] }, effectEntry(clean, true, now))
+  const added = { ...state.scoreChanges, effects: [...effects, clean] }
+  return commitChange(state, catalog, isCancelledByItem ? placeBeforeItems(added, catalog, clean) : added, effectEntry(clean, true, now))
 }
 
 /** The effect is over (restored, or the item taken off). Hit points it capped stay capped: Undo is how a mistake is taken back. */
@@ -66,7 +80,7 @@ export function endScoreEffect(state: PlayState, catalog: Catalog, id: string, n
   const effect = state.scoreChanges.effects.find((e) => e.id === id)
   if (!effect) return null
   const effects = state.scoreChanges.effects.filter((e) => e.id !== id)
-  return commitChange(state, catalog, { ...state.scoreChanges, effects }, effectEntry(effect, false, now))
+  return commitChange(state, catalog, withEffects(state.scoreChanges, effects), effectEntry(effect, false, now))
 }
 
 /** Type a base score over the sheet's, or go back to the sheet's (`null`, or the sheet's own number). */
@@ -92,4 +106,14 @@ export function setScoreItem(state: PlayState, catalog: Catalog, key: string, on
   const itemsOff = on ? off.filter((k) => k !== key) : [...off, key]
   const entry = { t: now, kind: 'score', ability: item.ability, mode: 'item', on, amount: item.value, label: item.source.slice(0, SCORE_LABEL_MAX) } as const
   return commitChange(state, catalog, { ...state.scoreChanges, itemsOff }, entry)
+}
+
+/** Apply a score's effects and items in the player's order. The whole stack, so a replay cannot move the wrong one. */
+export function setScoreOrder(state: PlayState, catalog: Catalog, ability: AbilityId, order: readonly string[], now: number): ActionResult | null {
+  if (!ABILITIES.includes(ability)) return null
+  const keys = stackKeys(catalog.character, arranged(state.scoreChanges, ability, [...order]), ability)
+  if (sameValue(keys, stackKeys(catalog.character, state.scoreChanges, ability))) return null
+  const next = arranged(state.scoreChanges, ability, keys)
+  const entry = { t: now, kind: 'score', ability, mode: 'order', on: true, amount: breakdownOf(catalog.character, next, ability).score } as const
+  return commitChange(state, catalog, next, entry)
 }

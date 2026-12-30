@@ -71,12 +71,14 @@ scores are base numbers, and Bless stays a die you add yourself.
 - **Items on the sheet** (the Amulet of Health): switch one off if it is unattuned or lost.
 - **Effects**, each with a cause and what ends it:
   - *Reduce by* and *Raise by* (a raise stops at 20).
-  - *Item override*: your score is at least that number, whatever curses say.
-  - *Force to*: exactly that number, even if lower (a curse). An item override still beats it.
+  - *Item override*: raises your score to at least that number.
+  - *Force to*: exactly that number, even if lower (a curse).
 
-An item (or an *Item override* effect) holds the score: while it is on, curses cannot take the score below it. They stay
-listed and apply once the item is switched off. A rest ends the effects marked for it (a reduction ends on a long rest unless
-you pick otherwise); the others wait for you to press **End**.
+**Order matters.** Effects and items are applied from top to bottom, and each line shows the score after it. A new effect
+goes on the end, so it changes your item's number: with the amulet's 19, −1 makes 18. An effect placed above the item is
+cancelled by it when the item's number is higher; choose **It cancels this** when you add it, or move it with ▲ ▼ and
+press **Apply order**. Nothing changes until you apply. A rest ends the effects marked for it (a reduction ends on a long
+rest unless you pick otherwise); the others wait for you to press **End**.
 
 The change reaches everything worked out from the score: saves, skills, attack and damage, spell save and attack, initiative,
 the Breath Weapon's DC, and for Constitution your maximum hit points. A lower maximum caps your current hit points, and

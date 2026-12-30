@@ -144,7 +144,7 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
             />
           ))}
         </div>
-        {editing && <ScoreEditor ability={editing} onClose={() => setEditing(null)} />}
+        {editing && <ScoreEditor key={editing} ability={editing} onClose={() => setEditing(null)} />}
       </section>
 
       <section className="spell-level" aria-label="Passive scores">

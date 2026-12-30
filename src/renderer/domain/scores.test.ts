@@ -1,15 +1,15 @@
 import { NO_MODIFIERS } from './modifiers'
 import { describe, expect, it } from 'vitest'
 import { emptyScoreChanges, type ScoreChanges, type ScoreEffect, type ScoreEffectKind } from '@shared/constants'
-import { parsePlayState } from '@shared/schema'
+import { parsePlayState, type PlayState } from '@shared/schema'
 import type { AbilitySet } from '@shared/types'
 import { actionsFor, amulet, catalogWith, effect } from './scores.fixtures'
 import { withSaveDc } from './derived'
 import { reconcile } from './hydrate'
 import { formatLog } from './log'
 import { replay } from './replay'
-import { addScoreEffect, endScoreEffect, setScoreBase, setScoreItem } from './scoreActions'
-import { breakdownOf, derivedAc, derivedHpMax, scoredCharacter, itemKey } from './scores'
+import { addScoreEffect, endScoreEffect, setScoreBase, setScoreItem, setScoreOrder } from './scoreActions'
+import { breakdownOf, derivedAc, derivedHpMax, draftKeys, moveInDraft, scoredCharacter, itemKey, stackKeys } from './scores'
 import { effectText, scoreLayers } from './scoreText'
 import { freshState, runSession } from './testing'
 import { takeRest } from './actions'
@@ -19,8 +19,10 @@ const character = (base: number, sets: AbilitySet[] = []) => ({
   baseAbilities: { str: 10, dex: 10, con: base, int: 10, wis: 10, cha: 10 },
   abilitySets: sets
 })
+/** Changes as a save from before reordering holds them (`order: null`), so these keep the order such a save was worked out in. */
 const changes = (...effects: [ScoreEffectKind, number][]): ScoreChanges => ({
   ...emptyScoreChanges(),
+  order: null,
   effects: effects.map(([kind, value], i) => effect({ id: `e${i}`, kind, value }))
 })
 const conScore = (base: number, sets: AbilitySet[], ...effects: [ScoreEffectKind, number][]): number =>
@@ -162,7 +164,7 @@ describe('score actions', () => {
   })
 
   it('a curse under the amulet changes nothing until the amulet comes off', () => {
-    const cursed = addScoreEffect(freshState(amuletCatalog), amuletCatalog, curse, 1)!
+    const cursed = addScoreEffect(freshState(amuletCatalog), amuletCatalog, curse, 1, true)!
     expect(cursed.state.vitals).toMatchObject({ hp: 52, hpMax: 52 })
     expect(cursed.toast).toBe('Constitution stays 19 (Mummy)')
     const off = setScoreItem(cursed.state, amuletCatalog, itemKey(amulet), false, 2)!
@@ -205,14 +207,14 @@ describe('loading a save', () => {
 
   it('drops an override the re-imported sheet has overtaken, and an item no longer there', () => {
     const state = freshState(catalog)
-    const stale: ScoreChanges = { base: { con: { value: 12, sheetWas: 13 }, wis: { value: 8, sheetWas: 14 } }, itemsOff: ['str:Gone'], effects: [] }
+    const stale: ScoreChanges = { base: { con: { value: 12, sheetWas: 13 }, wis: { value: 8, sheetWas: 14 } }, itemsOff: ['str:Gone'], effects: [], order: {} }
     const { state: fixed } = reconcile({ ...state, scoreChanges: stale }, catalog)
-    expect(fixed.scoreChanges).toEqual({ base: { wis: { value: 8, sheetWas: 14 } }, itemsOff: [], effects: [] })
+    expect(fixed.scoreChanges).toEqual({ base: { wis: { value: 8, sheetWas: 14 } }, itemsOff: [], effects: [], order: {} })
   })
 
   it('a missing part does not take the others with it', () => {
     const parsed = parsePlayState({ ...freshState(catalog), scoreChanges: { effects: [effect({ id: 'good' })] } })
-    expect(parsed.ok && parsed.state.scoreChanges).toEqual({ base: {}, itemsOff: [], effects: [effect({ id: 'good' })] })
+    expect(parsed.ok && parsed.state.scoreChanges).toEqual({ base: {}, itemsOff: [], effects: [effect({ id: 'good' })], order: null })
   })
 
   it('drops one damaged override or effect, not the save or its neighbours', () => {
@@ -228,9 +230,105 @@ describe('loading a save', () => {
     expect(parsed.ok && parsed.state.scoreChanges).toEqual({
       base: { wis: { value: 8, sheetWas: 14 } },
       itemsOff: [],
-      effects: [effect({ id: 'good' })]
+      effects: [effect({ id: 'good' })],
+      order: null
     })
     const junk = parsePlayState({ ...state, scoreChanges: 'junk' })
     expect(junk.ok && junk.state.scoreChanges).toEqual(emptyScoreChanges())
+  })
+})
+
+describe('the order of a score', () => {
+  const catalog = catalogWith({ sets: [amulet], baseCon: 14 })
+  const item = itemKey(amulet)
+  const two = effect({ id: 'two', kind: 'reduce', value: 2 })
+  const one = effect({ id: 'one', kind: 'reduce', value: 1 })
+  const added = (...effects: ScoreEffect[]): PlayState => effects.reduce((s, e) => addScoreEffect(s, catalog, e, 1)!.state, freshState(catalog))
+  const con = (state: PlayState) => breakdownOf(catalog.character, state.scoreChanges, 'con')
+  const marks = (state: PlayState) => con(state).parts.map((p) => [p.key, p.total, p.idle])
+
+  it('applies a new effect to the item, and lets the item cancel one moved before it', () => {
+    const state = added(two, one)
+    expect(con(state).score).toBe(16)
+    const moved = setScoreOrder(state, catalog, 'con', ['two', item, 'one'], 2)!
+    expect(con(moved.state).score).toBe(18)
+    expect(marks(moved.state)).toEqual([['two', 12, 'no-effect'], [item, 19, null], ['one', 18, null]])
+    expect(moved.state.vitals.hpMax).toBe(52)
+    expect(formatLog(moved.entry)).toBe('Rearranged Constitution effects: 18')
+    // A later effect still goes on the end.
+    const more = addScoreEffect(moved.state, catalog, effect({ id: 'three', value: 3 }), 3)!.state
+    expect(stackKeys(catalog.character, more.scoreChanges, 'con')).toEqual(['two', item, 'one', 'three'])
+  })
+
+  it('places an effect the item cancels in the same step, without costing hit points', () => {
+    const result = addScoreEffect(freshState(catalog), catalog, two, 1, true)!
+    expect(stackKeys(catalog.character, result.state.scoreChanges, 'con')).toEqual(['two', item])
+    expect(result.state.vitals).toMatchObject({ hp: 52, hpMax: 52 })
+  })
+
+  it('is nothing to do when the order does not change', () => {
+    const state = added(two)
+    expect(setScoreOrder(state, catalog, 'con', [item, 'two'], 2)).toBeNull()
+    expect(setScoreOrder(state, catalog, 'con', ['gone'], 2)).toBeNull()
+  })
+
+  it('keeps the old numbers for a save from before reordering', () => {
+    const state = added(two)
+    const old = { ...state, scoreChanges: { base: {}, itemsOff: [], effects: [two] } }
+    const parsed = parsePlayState(old)
+    if (!parsed.ok) throw new Error('did not load')
+    const { state: loaded } = reconcile(parsed.state, catalog)
+    expect(loaded.scoreChanges.order).toEqual({ con: ['two', item] })
+    expect(con(loaded).score).toBe(19)
+  })
+
+  it('does not rearrange a save made after, however often it is loaded', () => {
+    const parsed = parsePlayState(added(two))
+    if (!parsed.ok) throw new Error('did not load')
+    expect(con(reconcile(parsed.state, catalog).state).score).toBe(17)
+  })
+
+  it('a damaged order costs only the order', () => {
+    const parsed = parsePlayState({ ...freshState(catalog), scoreChanges: { effects: [two], order: 'junk' } })
+    expect(parsed.ok && parsed.state.scoreChanges).toMatchObject({ effects: [two], order: {} })
+  })
+
+  it('forgets the place of an ended effect', () => {
+    const moved = setScoreOrder(added(two, one), catalog, 'con', ['two', item, 'one'], 2)!.state
+    expect(endScoreEffect(moved, catalog, 'two', 3)!.state.scoreChanges.order).toEqual({ con: [item, 'one'] })
+  })
+
+  it('a switched-off item keeps its place', () => {
+    const moved = setScoreOrder(added(two, one), catalog, 'con', ['two', item, 'one'], 2)!.state
+    const off = setScoreItem(moved, catalog, item, false, 3)!.state
+    expect(con(off).score).toBe(11)
+    expect(con(setScoreItem(off, catalog, item, true, 4)!.state).score).toBe(18)
+  })
+
+  it('marks one of two equal overrides, and both reductions an item covers', () => {
+    const floor = effect({ id: 'floor', kind: 'floor', value: 19 })
+    expect(marks(added(floor)).map(([, , idle]) => idle)).toEqual([null, 'no-effect'])
+    const covered = setScoreOrder(added(two, one), catalog, 'con', ['two', 'one', item], 2)!.state
+    expect(marks(covered).map(([, , idle]) => idle)).toEqual(['no-effect', 'no-effect', null])
+  })
+
+  it('puts a draft aside once the stack it was made from changes', () => {
+    const committed = [item, 'two']
+    const draft = moveInDraft(committed, committed, 0, 1)!
+    expect(draftKeys(draft, committed)).toEqual(['two', item])
+    expect(draftKeys(draft, [item, 'two', 'one'])).toBeNull()
+    expect(moveInDraft(committed, draft.keys, 0, 1)).toBeNull()
+  })
+
+  it('replays an order after an effect it names is removed', () => {
+    const calls = actionsFor([
+      { type: 'scoreEffect', effect: two },
+      { type: 'scoreEffect', effect: one },
+      { type: 'scoreOrder', ability: 'con', order: ['two', item, 'one'] }
+    ])
+    const { stack } = runSession(catalog, calls)
+    const result = replay(stack, catalog, { kind: 'remove', stepId: 2 })!
+    expect(stackKeys(catalog.character, result.state.scoreChanges, 'con')).toEqual(['two', item])
+    expect(result.state.vitals.hpMax).toBe(52)
   })
 })

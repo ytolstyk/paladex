@@ -14,7 +14,9 @@ import {
   INITIATIVE_MAX,
   INITIATIVE_MIN,
   LOG_CAP,
+  MAX_ITEMS_OFF,
   MAX_SCORE_EFFECTS,
+  MAX_SCORE_ORDER,
   MAX_BUFFS,
   MAX_BUFF_MODS,
   BUFF_STATS,
@@ -132,9 +134,6 @@ const BuffSchema = z.object({
 
 const BaseOverrideSchema = z.object({ value: ScoreSchema, sheetWas: z.number().int().min(0).max(SCORE_MAX) })
 
-/** More items than any sheet could set scores with. */
-const MAX_ITEMS_OFF = 50
-
 /** Every part is read entry by entry: one damaged or missing part is dropped, never the save (or its neighbours). */
 const ScoreChangesSchema = z
   .object({
@@ -149,7 +148,18 @@ const ScoreChangesSchema = z
       return out
     }),
     itemsOff: eachValid(z.string(), MAX_ITEMS_OFF),
-    effects: eachValid(ScoreEffectSchema, MAX_SCORE_EFFECTS)
+    effects: eachValid(ScoreEffectSchema, MAX_SCORE_EFFECTS),
+    // Never fails (a failure here would take every effect with it). Absent stays distinct from empty: see `ScoreChanges.order`.
+    order: z.unknown().optional().transform((raw): ScoreChanges['order'] => {
+      if (raw === undefined || raw === null) return null
+      const out: Partial<Record<(typeof ABILITIES)[number], string[]>> = {}
+      if (typeof raw !== 'object') return out
+      for (const ability of ABILITIES) {
+        const keys = (raw as Record<string, unknown>)[ability]
+        if (Array.isArray(keys)) out[ability] = keys.filter((k): k is string => typeof k === 'string').slice(0, MAX_SCORE_ORDER)
+      }
+      return out
+    })
   })
   .catch(() => emptyScoreChanges())
   .default(() => emptyScoreChanges())

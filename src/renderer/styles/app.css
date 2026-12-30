@@ -62,7 +62,7 @@ button {
     background-color var(--dur-fast),
     transform 0.12s;
 }
-.btn:active:not(:disabled),
+.btn:active:not(:disabled, [aria-disabled='true']),
 .chip:active,
 .step:active:not(:disabled) {
   transform: translateY(1px);
@@ -1384,10 +1384,11 @@ button {
   border: 1px solid var(--gold-dim);
   cursor: pointer;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--gold-bright);
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -3008,6 +3009,17 @@ button.vital:hover .vital__value {
   gap: var(--space-2);
   padding-left: 10px;
   border-left: 3px solid var(--iron);
+}
+.score-stack__row .effect__text {
+  flex: 1;
+}
+.score-stack__total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.score-stack__move {
+  display: flex;
+  gap: 2px;
 }
 .effect[data-kind='reduce'],
 .effect[data-kind='exact'] {

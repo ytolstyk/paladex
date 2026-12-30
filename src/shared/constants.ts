@@ -34,6 +34,10 @@ export type ScoreEffectRest = (typeof SCORE_EFFECT_RESTS)[number]
 export const MAX_SCORE_EFFECTS = 30
 export const SCORE_LABEL_MAX = 60
 export const SCORE_UNTIL_MAX = 80
+/** More items than any sheet could set scores with. */
+export const MAX_ITEMS_OFF = 50
+/** A stack can hold every effect and every item. */
+export const MAX_SCORE_ORDER = MAX_SCORE_EFFECTS + MAX_ITEMS_OFF
 
 /** One temporary change to one ability score, added by the player. */
 export interface ScoreEffect {
@@ -60,16 +64,21 @@ export interface ScoreChanges {
   base: Partial<Record<AbilityId, BaseOverride>>
   /** Items on the sheet that set a score, switched off (unattuned, lost): `itemKey`s. */
   itemsOff: string[]
-  /** In the order they were added: the newest "exact" wins. */
+  /** In the order they were added. */
   effects: ScoreEffect[]
+  /**
+   * The order the player put a score's effects and items in (effect ids and `itemKey`s, applied first to last); see `stackKeys`.
+   * Null only as read from a save made before effects could be reordered: `cleanScoreChanges` fills in that save's order.
+   */
+  order: Partial<Record<AbilityId, string[]>> | null
 }
 
 export function emptyScoreChanges(): ScoreChanges {
-  return { base: {}, itemsOff: [], effects: [] }
+  return { base: {}, itemsOff: [], effects: [], order: {} }
 }
 
 /** What a `score` log entry changed: one of the effect kinds, the base score, or an item on the sheet. */
-export const SCORE_LOG_MODES = [...SCORE_EFFECT_KINDS, 'base', 'item'] as const
+export const SCORE_LOG_MODES = [...SCORE_EFFECT_KINDS, 'base', 'item', 'order'] as const
 
 /** Ability names as the rules print them. The importer lowercases them to match D&D Beyond's modifier subtypes. */
 export const ABILITY_NAMES = {

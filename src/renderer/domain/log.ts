@@ -63,6 +63,7 @@ function scoreEntryText(entry: LogEntry): string {
   const name = ABILITY_NAMES[entry.ability]
   if (entry.mode === 'base') return entry.on === false ? `Base ${name} back to the sheet's ${entry.amount}` : `Base ${name} set to ${entry.amount}`
   if (entry.mode === 'item') return `${entry.label ?? 'Item'} ${entry.on === false ? 'switched off' : 'switched on'} (${name} ${entry.amount})`
+  if (entry.mode === 'order') return `Rearranged ${name} effects: ${entry.amount}`
   const change = effectText({ ability: entry.ability, kind: entry.mode, value: entry.amount, label: entry.label ?? '' })
   return entry.on === false ? `Ended: ${change}` : change
 }

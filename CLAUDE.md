@@ -118,17 +118,20 @@ schema, vitest for tests. See README.md for scripts and layout.
 - The seed keeps `Character.baseAbilities` (natural, ASIs included) and `abilitySets` (items that set a score) apart; `acDexCap` says what armor lets Dex into AC.
   There is deliberately no `Character.abilities`: every derived number takes a `ScoredCharacter` (`useScoredCharacter()` in components, `scoredCharacter(...)` elsewhere),
   so the compiler catches a reader of the wrong scores. `catalog.character.hpMax` / `.ac` are the SHEET's numbers; the live ones are `vitals.hpMax` / `.ac`.
-- `domain/scores.ts` is the arithmetic and the one owner of the order (loaded by the seed script, so relative runtime imports only; play-state rules are in `scoreState.ts`): `base` (player's, else sheet's), plus raises (stop at 20), then the
-  newest `exact` effect replaces that, reductions come off, and last the highest `floor` (sheet items and effects) **overrides** the result when
-  it is above it (a table ruling: a worn amulet is not touched by curses), held to 0..30. `scoreText.ts` only words what `breakdownOf` decided (its `parts` say what counts).
-- `PlayState.scoreChanges` (`{ base, itemsOff, effects }`, `.default()`, read entry by entry). A base override remembers the sheet score it replaced and
-  `reconcile` drops it when a re-import changes that. A `score` log entry is a strict enum like `turn-step` (rollback only).
+- `domain/scores.ts` is the arithmetic and the one owner of the order (loaded by the seed script, so relative runtime imports only; play-state rules are in `scoreState.ts`).
+  A score is its base (the player's, else the sheet's) with a **stack** of effects and sheet items applied first to last, held to 0..30 after each step: `reduce` subtracts, `raise` adds (stops at 20,
+  or at the base if higher), `exact` sets, `floor` and sheet items are "at least". `scoreText.ts` only words what `breakdownOf` decided (parts carry `total` and `idle`).
+- `stackKeys` is the one ordering rule: a sheet item the player has not arranged comes first, an effect not arranged comes last (so a new one applies to the item's number: the table's ruling), and
+  `scoreChanges.order` (per ability, effect ids and `itemKey`s) holds what the player arranged. `addScoreEffect(..., isCancelledByItem)` places a new effect before the item in the same step, so hit points are never capped on the way.
+  `order: null` is only a save from before reordering: `cleanScoreChanges` gives it the old order (raises, forced, reductions, then overrides), so its numbers do not move. Keep `order` required in the type.
+  Take effects off through `withEffects`, which forgets their place. `setScoreOrder` (`Call` `scoreOrder`, the whole stack, never a relative move) logs `score` mode `order` (strict enum: rollback only).
+  `PlayState.buffs` are flat and additive, so they have no order.
 - `settleVitals` is the one owner of "maximum hit points and AC follow the scores" (the score actions, `takeRest` and `reconcile` end with it). Current hit points
   are capped when the maximum drops and never raised when it returns. Ending an effect keeps the loss; Undo or removing the step in "Edit steps" takes back a mistake.
 - Only `endsOn` ('short' | 'long', like `RestKind`) acts by itself; `until` is the player's note. A reduction defaults to a long rest (2024).
 - A feature that forces a save (`saveDcAbility`) has `SAVE_DC_SLOT` (`{dc}`) in its tag and description; fill it with `withSaveDc` wherever either is shown.
 - Sheet prose with a number worked out from a score at import time (Circle Spell: Safeguard's Charisma count) does not follow changes.
-- UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made; `EffectsPanel` (rail) lists and ends them.
+- UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made and reordered. Moving a row only drafts an order (nothing is committed until "Apply order", so an arrangement passed through never costs hit points); `EffectsPanel` (rail) lists and ends them.
 
 ## The turn, and the turn chart
 

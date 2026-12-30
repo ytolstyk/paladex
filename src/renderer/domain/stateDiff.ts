@@ -4,7 +4,7 @@ import type { Catalog } from './catalog'
 import { buffName } from './buffs'
 import { conditionName } from './conditions'
 import { sameValue } from './equal'
-import { scoresOf } from './scores'
+import { scoresOf, stackKeys } from './scores'
 import { effectText, overrideTexts } from './scoreText'
 
 /**
@@ -131,6 +131,12 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
       return [
         ...ABILITIES.filter((id) => before[id] !== after[id]).map((id) => `${ABILITY_NAMES[id]}: ${before[id]} → ${after[id]}`),
         ...describeSetChange('Ability effects', ids(from), ids(to), effectName),
+        ...ABILITIES.filter((id) => {
+          // Only what is on both sides: adding or ending an effect is not a rearrangement.
+          const before = stackKeys(catalog.character, from.scoreChanges, id)
+          const after = stackKeys(catalog.character, to.scoreChanges, id)
+          return !sameValue(before.filter((k) => after.includes(k)), after.filter((k) => before.includes(k)))
+        }).map((id) => `${ABILITY_NAMES[id]} effects: rearranged`),
         ...describeSetChange('Ability scores', overrides(from), overrides(to), (text) => text)
       ]
     }

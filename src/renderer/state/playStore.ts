@@ -105,7 +105,8 @@ export interface PaladexStore {
   /** Gain or lose levels of exhaustion. */
   adjustExhaustion(delta: number): void
   /** Put a temporary effect on an ability score. False when it was refused (a value out of range, or too many effects). */
-  addScoreEffect(effect: Omit<ScoreEffect, 'id'>): boolean
+  addScoreEffect(effect: Omit<ScoreEffect, 'id'>, cancelledByItem?: boolean): boolean
+  setScoreOrder(ability: AbilityId, order: string[]): void
   endScoreEffect(id: string): void
   /** Type a base score over the sheet's, or go back to the sheet's with null. */
   setScoreBase(ability: AbilityId, value: number | null): void
@@ -331,9 +332,14 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
         if (call) dispatch(call)
       },
 
-      addScoreEffect(effect) {
+      addScoreEffect(effect, cancelledByItem) {
         // The clock makes the id unique across sessions, the counter within one tick.
-        return dispatch({ type: 'scoreEffect', effect: { ...effect, id: `${now().toString(36)}-${++effectSeq}` } })
+        const added = { ...effect, id: `${now().toString(36)}-${++effectSeq}` }
+        return dispatch({ type: 'scoreEffect', effect: added, ...(cancelledByItem ? { cancelledByItem: true as const } : {}) })
+      },
+
+      setScoreOrder(ability, order) {
+        dispatch({ type: 'scoreOrder', ability, order })
       },
 
       endScoreEffect(id) {

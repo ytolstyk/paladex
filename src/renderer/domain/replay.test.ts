@@ -321,7 +321,8 @@ describe('what the code must keep in step with', () => {
       addScoreEffect: 'scoreEffect',
       endScoreEffect: 'scoreEffectEnd',
       setScoreBase: 'scoreBase',
-      setScoreItem: 'scoreItem'
+      setScoreItem: 'scoreItem',
+      setScoreOrder: 'scoreOrder'
     } as const satisfies Record<string, Call['type']>
     const helpers = ['appendLog', 'appendCoalescedLog', 'healHp', 'isScoreValue', 'vitalsChangeText', 'buffProblem']
     const modules = { ...actions, ...table, ...scoring, ...buffing } as Record<string, unknown>
@@ -332,7 +333,7 @@ describe('what the code must keep in step with', () => {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
       counter: true, hp: true, hpSet: true, tempHpSet: true, buffAdd: true, buffEnd: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
       exhaustion: true, concentrate: true,
-      scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true
+      scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true, scoreOrder: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())
   })

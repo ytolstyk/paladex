@@ -3,7 +3,7 @@ import type { PlayState } from '@shared/schema'
 import type { Character } from '@shared/types'
 import { endsAtRest, type RestKind } from './rests'
 import { buffParts, sum } from './modifiers'
-import { derivedAc, derivedHpMax, itemKey } from './scores'
+import { derivedAc, derivedHpMax, itemKey, placedKeys } from './scores'
 
 /** What the score changes mean for the play state. The arithmetic is `scores.ts`; the player's actions are `scoreActions.ts`. */
 
@@ -32,7 +32,25 @@ export function cleanScoreChanges(changes: ScoreChanges, character: Pick<Charact
   const known = new Set(character.abilitySets.map(itemKey))
   const itemsOff = changes.itemsOff.filter((key, i, all) => known.has(key) && all.indexOf(key) === i)
   const effects = changes.effects.filter((e, i, all) => all.findIndex((other) => other.id === e.id) === i)
-  return { base, itemsOff, effects }
+  return { base, itemsOff, effects, order: cleanOrder(changes.order, character, effects) }
+}
+
+/** Keeps each score's arrangement to keys that still exist; a save from before reordering gets the order it was worked out in. */
+function cleanOrder(order: ScoreChanges['order'], character: Pick<Character, 'baseAbilities' | 'abilitySets'>, effects: ScoreEffect[]): ScoreChanges['order'] {
+  return Object.fromEntries(
+    ABILITIES.flatMap((ability) => {
+      const keys = placedKeys(character, { effects, order }, ability)
+      return keys.length > 0 ? [[ability, keys]] : []
+    })
+  )
+}
+
+/** The changes with a new list of effects. The one way effects are taken off, so an arrangement never keeps a dead id. */
+export function withEffects(changes: ScoreChanges, effects: ScoreEffect[]): ScoreChanges {
+  const gone = new Set(changes.effects.filter((e) => !effects.includes(e)).map((e) => e.id))
+  const order =
+    changes.order && (Object.fromEntries(Object.entries(changes.order).map(([ability, keys]) => [ability, keys.filter((k) => !gone.has(k))])) as ScoreChanges['order'])
+  return { ...changes, effects, order }
 }
 
 export interface Expiry {
@@ -46,5 +64,5 @@ export interface Expiry {
 export function expireScoreEffects(changes: ScoreChanges, rest: RestKind): Expiry {
   const expired = changes.effects.filter((e) => endsAtRest(e.endsOn, rest))
   const lasting = changes.effects.filter((e) => !endsAtRest(e.endsOn, rest))
-  return { changes: expired.length > 0 ? { ...changes, effects: lasting } : changes, expired, lasting }
+  return { changes: expired.length > 0 ? withEffects(changes, lasting) : changes, expired, lasting }
 }
