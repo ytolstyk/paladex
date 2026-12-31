@@ -50,9 +50,10 @@ export function reconcile(saved: PlayState, catalog: Catalog): Reconciled {
   const scoreChanges = cleanScoreChanges(saved.scoreChanges, catalog.character)
   const buffs = cleanBuffs(saved.buffs, catalog)
   const overrides = cleanOverrides(saved.overrides, catalog.character)
+  const healingItems = saved.healingItems.filter((item, i, all) => all.findIndex((other) => other.id === item.id) === i)
   // A name belongs to a condition that is on; in the list's order, so a repaired save compares equal.
   const conditionSources = Object.fromEntries(saved.conditions.flatMap((id) => (saved.conditionSources[id] ? [[id, saved.conditionSources[id]]] : [])))
-  const settled = settleVitals({ ...saved, overrides, conditionSources, buffs, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals, scoreChanges }, catalog.character)
+  const settled = settleVitals({ ...saved, overrides, conditionSources, healingItems, buffs, slotsUsed, counters, prepared, favorites, concentration, roleOverrides, vitals, scoreChanges }, catalog.character)
 
   // Timers for a spell that is gone, a second one for the same spell, or a concentration spell no longer concentrated on, are dropped.
   // Death saves only exist at 0 hit points: a sheet with hit points and marks (hand-edited, or a re-seed that raised the hit points) loses them.

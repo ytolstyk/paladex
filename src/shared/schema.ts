@@ -24,6 +24,14 @@ import {
   BUFF_PRESET_IDS,
   MAX_TIMERS,
   LOG_KINDS,
+  HEALING_DIE_SIDES,
+  ITEM_ACTIONS,
+  ITEM_BONUS_MAX,
+  ITEM_COUNT_MAX,
+  ITEM_DICE_MAX,
+  ITEM_NAME_MAX,
+  MAX_HEALING_ITEMS,
+  type HealingDieSides,
   PAYMENT_KINDS,
   ROLES,
   SCHEMA_VERSION,
@@ -144,6 +152,19 @@ function eachValid<T>(schema: z.ZodType<T>, max: number) {
     .catch([])
     .transform((entries): T[] => entries.flatMap((e) => { const parsed = schema.safeParse(e); return parsed.success ? [parsed.data] : [] }).slice(0, max))
 }
+
+const HealingItemSchema = z
+  .object({
+    id: z.string().min(1).max(60),
+    name: z.string().min(1).max(ITEM_NAME_MAX),
+    dice: z.number().int().min(0).max(ITEM_DICE_MAX),
+    sides: z.custom<HealingDieSides>((v) => (HEALING_DIE_SIDES as readonly unknown[]).includes(v)),
+    bonus: z.number().int().min(0).max(ITEM_BONUS_MAX),
+    count: z.number().int().min(0).max(ITEM_COUNT_MAX),
+    action: z.enum(ITEM_ACTIONS).catch('bonus')
+  })
+  // Heals nothing: not a healing item.
+  .refine((item) => item.dice > 0 || item.bonus > 0)
 
 const ScoreSchema = z.number().int().min(SCORE_VALUE_MIN).max(SCORE_MAX)
 
@@ -293,6 +314,8 @@ export const PlayStateSchema = z.object({
     .array(z.unknown())
     .default([])
     .transform((entries) => entries.flatMap((e) => { const t = TimerSchema.safeParse(e); return t.success ? [t.data] : [] }).slice(0, MAX_TIMERS)),
+  /** Healing potions and items carried. Read item by item: a damaged one is dropped, never the save. */
+  healingItems: eachValid(HealingItemSchema, MAX_HEALING_ITEMS).default([]),
   log: z
     .array(LogEntrySchema)
     .default([])

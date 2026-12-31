@@ -32,6 +32,8 @@ export interface AttackNumbers {
   toHit: number
   /** "1d8+4"; a modifier of 0 leaves the dice alone and a negative one reads "1d8-1". */
   damage: string
+  /** The number added to the weapon's dice: the ability modifier plus damage effects. */
+  damageMod: number
   /** Lowercase, as it reads in a sentence ("slashing"). */
   damageType: string
   /** Two-handed damage of a Versatile weapon. */
@@ -72,6 +74,7 @@ export function weaponAttack(weapon: Weapon, { abilities, proficiencyBonus }: At
     ability,
     toHit: mod + (weapon.proficient ? proficiencyBonus : 0) + sum(bonus.attack),
     damage: withModifier(weapon.damage.dice, mod + sum(bonus.damage)),
+    damageMod: mod + sum(bonus.damage),
     damageType: weapon.damage.type.toLowerCase(),
     ...(weapon.damage.versatile ? { versatileDamage: withModifier(weapon.damage.versatile, mod + sum(bonus.damage)) } : {}),
     modifierText,

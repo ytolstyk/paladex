@@ -14,7 +14,7 @@ export function saveNameDraft(): void {
 }
 
 /** Offer to name who the cast just made is on. Nothing for a spell that only touches the caster. */
-function offerName(spell: Spell): void {
+export function offerName(spell: Spell): void {
   if (!affectsOthers(spell)) return
   const cast = lastCast(usePlayStore.getState().play?.log ?? [], spell.id)
   if (cast) useUiStore.getState().openNamePrompt(spell.id, cast.t)

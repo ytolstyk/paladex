@@ -15,8 +15,8 @@ describe('restore policies on the real seed', () => {
     expect(restoredBy(def('channel-divinity'), 'long')).toBe(2)
   })
 
-  it('Hit Dice: half (rounded down) on a long rest, nothing on a short rest', () => {
-    expect(restoredBy(def('hit-dice'), 'long')).toBe(2)
+  it('Hit Dice: all back on a long rest (2024), nothing on a short rest', () => {
+    expect(restoredBy(def('hit-dice'), 'long')).toBe(5)
     expect(restoredBy(def('hit-dice'), 'short')).toBe(0)
   })
 
@@ -47,7 +47,7 @@ describe('usedAfterRest', () => {
   it('long rest restores everything except the consumable Ward', () => {
     expect(usedAfterRest(spent, real, 'long')).toEqual({
       'channel-divinity': 0,
-      'hit-dice': 3,
+      'hit-dice': 0,
       'arbiters-ward': 5,
       'lay-on-hands': 0
     })

@@ -7,6 +7,7 @@ import { buffName } from './buffs'
 import { buffEntry } from './buffState'
 import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
+import * as items from './healingItems'
 import { setOverride } from './overrideActions'
 import * as table from './tableActions'
 import { setTarget } from './targets'
@@ -38,7 +39,12 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   hp: (state, catalog, call, t) => actions.adjustHp(state, catalog, call.delta, t),
   hpSet: (state, catalog, call, t) => actions.setHp(state, catalog, call.value, t),
   tempHpSet: (state, _catalog, call, t) => actions.setTempHp(state, call.value, t),
-  rest: (state, catalog, call, t) => actions.takeRest(state, catalog, call.kind, t),
+  rest: (state, catalog, call, t) => actions.takeRest(state, catalog, call.kind, t, call.hitDice),
+  itemAdd: (state, _catalog, call, t) => items.addItem(state, call.item, t),
+  itemEdit: (state, _catalog, call, t) => items.editItem(state, call.id, call.spec, t),
+  itemRemove: (state, _catalog, call, t) => items.removeItem(state, call.id, t),
+  itemCount: (state, _catalog, call, t) => items.adjustItemCount(state, call.id, call.delta, t),
+  itemUse: (state, _catalog, call, t) => items.consumeItem(state, call, t),
   initiative: (state, _catalog, call, t) => table.setInitiative(state, call.value, t),
   inspirationHeld: (state, _catalog, call, t) => table.setInspirationHeld(state, call.held, t),
   inspirationDie: (state, _catalog, call, t) => table.setInspirationDie(state, call.die, t),
@@ -112,6 +118,11 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   hpSet: 'no-longer-needed',
   tempHpSet: 'no-longer-needed',
   rest: 'no-longer-possible',
+  itemAdd: 'no-longer-possible',
+  itemEdit: 'no-longer-needed',
+  itemRemove: 'no-longer-needed',
+  itemCount: 'no-longer-possible',
+  itemUse: 'no-longer-possible',
   initiative: 'no-longer-needed',
   inspirationHeld: 'no-longer-needed',
   inspirationDie: 'no-longer-needed',

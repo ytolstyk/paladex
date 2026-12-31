@@ -38,6 +38,7 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     rememberedFailures: 0,
     scoreChanges: emptyScoreChanges(),
     buffs: [],
+    healingItems: [],
     timers: [],
     log: [{ t: now, kind: 'seed' }]
   }

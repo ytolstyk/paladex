@@ -105,7 +105,17 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
     case 'new-turn':
       return 'New turn'
     case 'short-rest':
-      return 'Short rest'
+      return entry.amount === undefined ? 'Short rest' : `Short rest: healed ${entry.amount}`
+    case 'item-add':
+      return `Added ${entry.label ?? 'an item'}`
+    case 'item-edit':
+      return `Changed ${entry.label ?? 'an item'}`
+    case 'item-remove':
+      return `Removed ${entry.label ?? 'an item'}`
+    case 'item-count':
+      return `${entry.label ?? 'Item'}: now ${entry.amount ?? 0}`
+    case 'item-use':
+      return entry.on === false ? `Used ${entry.label ?? 'an item'} on an ally` : `Used ${entry.label ?? 'an item'}: healed ${entry.amount ?? 0}`
     case 'long-rest':
       return 'Long rest'
     case 'counter': {

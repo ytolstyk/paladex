@@ -243,6 +243,19 @@ schema, vitest for tests. See README.md for scripts and layout.
   (`'other'`, which `catalog.nameOf` words and `reconcile` keeps). Spending an item charge in the resources panel does not set concentration; this is the way.
 - Both add strict log kinds (`exhaustion`, `concentrate`): rollback only.
 
+## Short rest, damage rolls, potions
+
+- Dice the player types or rolls live in dialog state only: `domain/diceEntry.ts` (`parseDie`, `fillDice` fills empty fields only), `DiceFields`, and `Modal` (native dialog; `isModalOpen` in
+  `uiStore` turns the sheet's shortcuts off; the toast behind it is inert, so show results inside).
+- Short rest: the footer button opens `ShortRestDialog`; `takeRest(..., hitDice)` (`Call` `rest.hitDice`) rests first, then heals each die + CON (min 1) and spends from `hit-dice`
+  (`domain/hitDice.ts`). It never refuses: rolls with no die left, or for a dead character, are ignored and said so, so a history replay cannot drop the rest. The preview is `takeRest` itself.
+  A long rest returns every Hit Die (2024).
+- Damage: `domain/damage.ts` with rider dice in `domain/riderDice.ts` (a new attack-rider spell must be listed there or in `NO_DAMAGE_RIDERS`; a test fails otherwise). View only:
+  nothing is saved but the optional "Cast it now". The decisions (`damageSetup`, `smitePayment`, `facesByGroup`) are pure and tested; `SmiteSection` / `useSmite` own the smite. The smite's dice level is separate from paying, so a smite
+  cast from its card can still be rolled; it is preselected once (`uiStore.smiteRolledAt`), never again for the next attack. `healingItems` is stripped by an older build on save. Radiant Strikes (level 11) is not in yet.
+- `PlayState.healingItems` (`domain/healingItems.ts`): `addItem`, `editItem` (never the count), `removeItem`, `adjustItemCount` (a delta) and `consumeItem`. Keep the count out of edits: an
+  absolute count would make or lose potions when history is corrected. `item-*` log kinds are strict (rollback only; an older build also drops the items).
+
 ## Death saves
 
 - `PlayState.deathSaves` is `{ successes, failures }` (0 to 3 each, `.default()`, a damaged number reads as 0). Rules are `domain/deathSaves.ts` (pure): `deathStatus(hp, saves)` is

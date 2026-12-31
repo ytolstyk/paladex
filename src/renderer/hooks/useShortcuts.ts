@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { usePlayStore } from '@/state/session'
-import { SEARCH_INPUT_ID, useUiStore } from '@/state/uiStore'
+import { isModalOpen, SEARCH_INPUT_ID, useUiStore } from '@/state/uiStore'
 
 /** Inputs that take typed text. Radios, checkboxes and buttons are inputs too, but typing never edits them. */
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'number', 'email', 'url', 'tel', 'password'])
@@ -16,7 +16,7 @@ function isTypingTarget(el: EventTarget | null): boolean {
  * ignored (a held key must not fire dozens of actions). Z, N, T and / are also ignored while typing; the settings toggle is
  * not, since a comma with a modifier is never text. N and T do nothing on the settings page, where it would be a hidden side effect; Undo stays
  * live there because it is visible in the footer and the toast, which both remain on screen.
- * None of them act while the finder, the dice tray or the painting viewer is open.
+ * None of them act while a modal is open (`isModalOpen`).
  * The Edit menu deliberately has no Undo item, so Cmd+Z reaches us.
  */
 export function useShortcuts(): void {
@@ -26,14 +26,10 @@ export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.repeat) return
-      // The dice tray owns the keyboard while it is open (its own Esc closes it); the sheet behind it must not change under a roll.
-      if (useUiStore.getState().roll) return
-      // So does the painting viewer, a modal dialog with its own keys.
-      if (useUiStore.getState().viewer) return
+      // The dice tray, the finder and the dialogs own the keyboard while they are open; the sheet behind must not change under them.
+      if (isModalOpen(useUiStore.getState())) return
       const key = e.key.toLowerCase()
       const hasCommandKey = e.metaKey || e.ctrlKey
-      // The finder is a modal that keeps its own keys.
-      if (useUiStore.getState().finderOpen) return
       if (hasCommandKey && !e.shiftKey && !e.altKey && key === 'k') {
         e.preventDefault()
         if (usePlayStore.getState().status === 'ready') useUiStore.getState().openFinder()

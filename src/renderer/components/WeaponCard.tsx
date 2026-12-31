@@ -15,6 +15,7 @@ import { opensDetail } from './detailTrigger'
  */
 export const WeaponCard = memo(function WeaponCard({ weapon }: { weapon: Weapon }): React.JSX.Element {
   const openDetail = useUiStore((s) => s.openDetail)
+  const openDamage = useUiStore((s) => s.openDamage)
   const mods = useModifiers()
   const attack = weaponAttack(weapon, useScoredCharacter(), mods)
   const mastery = weapon.mastery && describeMastery(weapon.mastery)
@@ -62,6 +63,9 @@ export const WeaponCard = memo(function WeaponCard({ weapon }: { weapon: Weapon 
         <span className="card-stat__value">{attack.damage}</span>
         <span className="card-stat__sub">{attack.damageType}</span>
         {attack.versatileDamage && <span className="card-stat__sub">{attack.versatileDamage} two-handed</span>}
+        <button type="button" className="btn btn--action damage-button" aria-label={`Roll damage for ${weapon.name}`} onClick={() => openDamage(weapon.id)}>
+          Damage
+        </button>
       </div>
     </article>
   )

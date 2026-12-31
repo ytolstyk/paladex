@@ -18,6 +18,9 @@ export type ViewId = 'sheet' | 'settings'
 
 export type { StageTab }
 
+/** `damageFor` when it is the Unarmed Strike, not a weapon. */
+export const UNARMED_TARGET = 'unarmed'
+
 /** The id of the search field (on the spells tab and on the Feats & traits tab, never both at once), so `/` can focus it without reaching into a component. */
 export const SEARCH_INPUT_ID = 'spell-search'
 
@@ -81,6 +84,20 @@ interface UiStore {
   openNamePrompt(spellId: string, at: number): void
   setNameDraft(draft: string | null): void
   closeNamePrompt(): void
+  /** The weapon (or `UNARMED_TARGET`) whose damage is being rolled, if any. */
+  damageFor: string | null
+  /** The `t` of the smite casting whose dice have been rolled, so the next attack does not add it again. */
+  smiteRolledAt: number | null
+  markSmiteRolled(t: number): void
+  openDamage(target: string): void
+  closeDamage(): void
+  shortRestOpen: boolean
+  openShortRest(): void
+  closeShortRest(): void
+  /** The healing item being used, by id, if any. */
+  usingItem: string | null
+  openUseItem(id: string): void
+  closeUseItem(): void
   /** The spell, feature or weapon shown in the detail drawer, by id (`spell:...` / `feature:...` / `weapon:...`). */
   detailId: string | null
   openDetail(id: string): void
@@ -122,6 +139,10 @@ export function toggleIn<T>(list: readonly T[], item: T): T[] {
 }
 
 const initialView = readStoredView()
+
+/** Whether something that owns the keyboard is up: the sheet's shortcuts are off behind it. */
+export const isModalOpen = (s: UiStore): boolean =>
+  s.roll !== null || s.viewer !== null || s.finderOpen || s.damageFor !== null || s.shortRestOpen || s.usingItem !== null
 
 let rollSeq = 0
 let flashSeq = 0
@@ -167,6 +188,17 @@ export const useUiStore = create<UiStore>((set) => ({
   openNamePrompt: (spellId, at) => set({ namePrompt: { spellId, at, draft: null } }),
   setNameDraft: (draft) => set((s) => ({ namePrompt: s.namePrompt && { ...s.namePrompt, draft } })),
   closeNamePrompt: () => set({ namePrompt: null }),
+  damageFor: null,
+  smiteRolledAt: null,
+  markSmiteRolled: (smiteRolledAt) => set({ smiteRolledAt }),
+  openDamage: (damageFor) => set({ damageFor }),
+  closeDamage: () => set({ damageFor: null }),
+  shortRestOpen: false,
+  openShortRest: () => set({ shortRestOpen: true }),
+  closeShortRest: () => set({ shortRestOpen: false }),
+  usingItem: null,
+  openUseItem: (usingItem) => set({ usingItem }),
+  closeUseItem: () => set({ usingItem: null }),
   detailId: null,
   openDetail: (id) => set({ detailId: id }),
   closeDetail: () => set({ detailId: null }),

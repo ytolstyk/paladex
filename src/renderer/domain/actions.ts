@@ -3,7 +3,7 @@ import type { LogEntry, PlayState } from '@shared/schema'
 import type { Payment, Spell } from '@shared/types'
 import type { Catalog } from './catalog'
 import { availableCosts, featureSpendCap, samePayment } from './cost'
-import { carriedFailures, damageOutcome, failuresText, isClearSaves, settleDeathSaves, toRemember } from './deathSaves'
+import { carriedFailures, damageOutcome, deathStatus, failuresText, isClearSaves, settleDeathSaves, toRemember } from './deathSaves'
 import { sameValue } from './equal'
 import { abilityMod, concentrationDc, signed } from './derived'
 import { scoredCharacter } from './scores'
@@ -14,6 +14,7 @@ import { saveModifier } from './stats'
 import { expireScoreEffects, settleVitals } from './scoreState'
 import { effectEntry, effectText } from './scoreText'
 import { usedAfterRest, type RestKind } from './rests'
+import { HIT_DICE_COUNTER, hitDiceHealing, hitDiceLeft, usableDice } from './hitDice'
 import { isChoosable } from './prepared'
 import { clamp, slotKey, slotsRemaining, slotsUsedAt } from './slots'
 import { elapse, endedText, REST_SECONDS, settleTimers, startTimer } from './timers'
@@ -428,12 +429,39 @@ export function setTempHp(state: PlayState, value: number, now: number): ActionR
 }
 
 /**
+ * The Hit Dice of a short rest, healed once the rest is over (so the Constitution modifier and the maximum are the settled ones). Rolls
+ * there are no dice for are ignored and said so, never a refusal: a history replay must not drop the whole rest over them.
+ */
+function spendHitDice(
+  before: PlayState,
+  rested: PlayState,
+  catalog: Catalog,
+  rolled: readonly number[]
+): { state: PlayState; notes: string[]; regained: number | undefined } {
+  if (rolled.length === 0) return { state: rested, notes: [], regained: undefined }
+  const dead = deathStatus(before.vitals.hp, before.deathSaves) === 'dead'
+  const faces = dead ? [] : usableDice(rolled, hitDiceLeft(rested.counters, catalog))
+  const ignored = rolled.length - faces.length
+  const notes = ignored > 0 ? [`${ignored} Hit Die ${ignored === 1 ? 'roll' : 'rolls'} not used`] : []
+  if (faces.length === 0) return { state: rested, notes, regained: undefined }
+  const con = abilityMod(scoredCharacter(catalog.character, rested.scoreChanges).abilities.con)
+  const change = healHp(rested, hitDiceHealing(faces, con))
+  const state: PlayState = {
+    ...rested,
+    vitals: change?.vitals ?? rested.vitals,
+    counters: { ...rested.counters, [HIT_DICE_COUNTER]: (rested.counters[HIT_DICE_COUNTER] ?? 0) + faces.length }
+  }
+  const regained = change?.logged ?? 0
+  notes.unshift(`${faces.length} Hit ${faces.length === 1 ? 'Die' : 'Dice'} spent: healed ${regained}`)
+  return { state: settleDeathSaves(state), notes: [...notes, ...(change?.notes ?? [])], regained }
+}
+
+/**
  * Short rest: only counters whose policy says so come back. Long rest: also slots, hit points, death saves (remembered failures too), concentration and the turn,
  * and one level of exhaustion goes. Either rest is at least an hour, which outlasts Bardic Inspiration and Bless, so neither is left after one.
  */
-export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number): ActionResult {
+export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now: number, hitDice: readonly number[] = []): ActionResult {
   const counters = usedAfterRest(state.counters, catalog, rest)
-  const entry: LogEntry = { t: now, kind: rest === 'long' ? 'long-rest' : 'short-rest' }
   const restToast = rest === 'long' ? 'Long rest: slots, resources and hit points restored' : 'Short rest taken'
   const { changes: scoreChanges, expired, lasting } = expireScoreEffects(state.scoreChanges, rest)
   // Scores are settled first, so a long rest that ends a Constitution curse heals to the restored maximum.
@@ -453,6 +481,8 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
       : settled
   // The rest also lets time pass for the spell timers: a timer it runs out is over, and one on a spell whose concentration the rest ended goes with it.
   const { state: next, ended } = elapse(settleDeathSaves(rested), catalog, REST_SECONDS[rest])
+  const healed = rest === 'short' ? spendHitDice(state, next, catalog, hitDice) : { state: next, notes: [], regained: undefined }
+  const entry: LogEntry = { t: now, kind: rest === 'long' ? 'long-rest' : 'short-rest', ...(healed.regained !== undefined ? { amount: healed.regained } : {}) }
   // A long rest is when a player expects to be rid of a curse, so name what it did not lift (a forced score is one too).
   const stillOn = rest === 'long' ? lasting.filter((e) => e.kind === 'reduce' || e.kind === 'exact') : []
   // A curse that only an effect records (a penalty with a cause and no rest to end it) is named too.
@@ -460,6 +490,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
   const still = [...stillOn.map(effectText), ...stillCursed.map(buffName)]
   const notes = [
     restToast,
+    ...healed.notes,
     state.inspiration.held ? 'Bardic Inspiration has run out' : '',
     state.bless.held ? 'Bless has ended' : '',
     rest === 'long' && state.exhaustion > 0 ? `Exhaustion down to ${rested.exhaustion}` : '',
@@ -467,7 +498,7 @@ export function takeRest(state: PlayState, catalog: Catalog, rest: RestKind, now
     endedText([...expired.map(effectText), ...endedBuffs.map(buffName), ...ended.map((id) => catalog.nameOf(id))]),
     still.length > 0 ? `Still on you: ${still.join(', ')}` : ''
   ]
-  const afterScores = expired.reduce((s, effect) => appendLog(s, effectEntry(effect, false, now)), appendLog(next, entry))
+  const afterScores = expired.reduce((s, effect) => appendLog(s, effectEntry(effect, false, now)), appendLog(healed.state, entry))
   const logged = endedBuffs.reduce((s, buff) => appendLog(s, buffEntry(buff, false, now)), afterScores)
   return {
     state: appendEnded(logged, ended, now),

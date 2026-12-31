@@ -8,6 +8,10 @@ import { FilterBar } from './components/FilterBar'
 import { CarriedSavesPanel, DeathSavesPanel } from './components/DeathSavesPanel'
 import { DetailDrawer } from './components/DetailDrawer'
 import { DiceTray } from './components/DiceTray'
+import { DamageDialog } from './components/DamageDialog'
+import { ItemsPanel } from './components/ItemsPanel'
+import { ShortRestDialog } from './components/ShortRestDialog'
+import { UseItemDialog } from './components/UseItemDialog'
 import { Footer } from './components/Footer'
 import { ResourcePanel } from './components/ResourcePanel'
 import { EffectsPanel } from './components/EffectsPanel'
@@ -84,6 +88,7 @@ export function App(): React.JSX.Element {
               <TablePanel />
               <ConditionsPanel />
               <EffectsPanel />
+              <ItemsPanel />
               <CarriedSavesPanel />
             </aside>
           </div>
@@ -121,6 +126,9 @@ export function App(): React.JSX.Element {
         <Toast />
       </div>
       <DiceTray />
+      <ShortRestDialog />
+      <DamageDialog />
+      <UseItemDialog />
       <PortraitViewer />
       <Finder />
       <RestGlow />

@@ -4079,3 +4079,152 @@ html[data-ambient='off'] .spell-card[data-active]::after {
     min-width: 120px;
   }
 }
+
+/* ───────── Dialogs for rest, damage and items ───────── */
+.sheet-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  color: var(--bone);
+}
+.sheet-dialog::backdrop {
+  background: color-mix(in srgb, var(--shadow) 70%, transparent);
+}
+.sheet-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.sheet-dialog__options,
+.sheet-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0;
+}
+.sheet-dialog__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sheet-dialog__warn {
+  color: var(--gules-lit);
+}
+.sheet-dialog__done {
+  color: var(--third-lit);
+}
+.sheet-dialog__total {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+.sheet-dialog__total strong {
+  font-size: 1.8rem;
+  color: var(--gold-bright);
+}
+.sheet-dialog fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  border: 1px solid var(--rule);
+}
+.smite p,
+.smite__pay {
+  flex-basis: 100%;
+  margin: 0;
+}
+.use-item__who {
+  flex-direction: column;
+}
+.dice-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.field.dice-fields__die {
+  flex: 0 0 4rem;
+  width: 4rem;
+  min-width: 0;
+  text-align: center;
+}
+.dice-fields__die[aria-invalid] {
+  border-color: var(--gules-lit);
+}
+.dice-fields__error {
+  color: var(--gules-lit);
+}
+.damage-groups,
+.hit-dice,
+.items {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+}
+.damage-groups__name {
+  margin: var(--space-2) 0 var(--space-1);
+}
+.hit-dice__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+.hit-dice__sum {
+  flex: 1;
+}
+.damage-button {
+  margin-top: var(--space-1);
+}
+
+/* ───────── Potions & items ───────── */
+.item {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.item[data-empty] .item__head {
+  color: var(--bone-dim);
+}
+.item__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.item__dice,
+.item__count {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.item__actions .btn {
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+.item-form,
+.item-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.item-form {
+  gap: var(--space-2);
+}
+.item-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.item-form__row label {
+  flex: 1;
+  min-width: 5rem;
+}
+.item-form .field {
+  width: 100%;
+  min-width: 0;
+}

@@ -1,6 +1,7 @@
-import type { BlessDie, Buff, ConditionId, DeathSaveKind, InspirationDie, OverrideStat, ScoreEffect, TurnStep } from '@shared/constants'
+import type { BlessDie, Buff, ConditionId, DeathSaveKind, HealingItem, HealingItemSpec, InspirationDie, OverrideStat, ScoreEffect, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import type { AbilityId, Payment } from '@shared/types'
+import type { ItemUse } from './healingItems'
 import type { RestKind } from './rests'
 
 // Leaf types only (no value imports), so `undo.ts` can know a `Step` without depending on the actions that make one.
@@ -30,7 +31,13 @@ export type Call =
   | { type: 'hpSet'; value: number }
   /** Temporary hit points typed in: they replace what is there (2024: they never add up), and 0 ends them. */
   | { type: 'tempHpSet'; value: number }
-  | { type: 'rest'; kind: RestKind }
+  /** `hitDice`: the faces rolled for the Hit Dice spent on a short rest, so a replay heals the same. */
+  | { type: 'rest'; kind: RestKind; hitDice?: number[] }
+  | { type: 'itemAdd'; item: HealingItem }
+  | { type: 'itemEdit'; id: string; spec: HealingItemSpec }
+  | { type: 'itemRemove'; id: string }
+  | { type: 'itemCount'; id: string; delta: number }
+  | ({ type: 'itemUse' } & ItemUse)
   | { type: 'initiative'; value: number | null }
   | { type: 'inspirationHeld'; held: boolean }
   | { type: 'inspirationDie'; die: InspirationDie }

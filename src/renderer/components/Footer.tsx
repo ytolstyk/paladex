@@ -1,5 +1,4 @@
 import { formatLog } from '@/domain/log'
-import type { RestKind } from '@/domain/rests'
 import { canUndo as selectCanUndo } from '@/state/playStore'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
@@ -16,9 +15,10 @@ export function Footer(): React.JSX.Element {
   const glowRest = useUiStore((s) => s.glowRest)
   const historyOpen = useUiStore((s) => s.historyOpen)
   const toggleHistory = useUiStore((s) => s.toggleHistory)
-  const rest = (kind: RestKind): void => {
-    takeRest(kind)
-    glowRest(kind)
+  const openShortRest = useUiStore((s) => s.openShortRest)
+  const longRest = (): void => {
+    takeRest('long')
+    glowRest('long')
   }
 
   return (
@@ -45,10 +45,10 @@ export function Footer(): React.JSX.Element {
         >
           Edit steps
         </button>
-        <button type="button" className="btn" onClick={() => rest('short')} title="Short rest: Channel Divinity +1">
+        <button type="button" className="btn" onClick={openShortRest} title="Short rest: spend Hit Dice, Channel Divinity +1">
           Short rest
         </button>
-        <button type="button" className="btn" onClick={() => rest('long')} title="Long rest: slots, resources and hit points">
+        <button type="button" className="btn" onClick={longRest} title="Long rest: slots, resources and hit points">
           Long rest
         </button>
         <button type="button" className="btn btn--quiet" onClick={() => void exportRaw()}>

@@ -107,6 +107,16 @@ The top of the left rail holds two things you carry from the table into your own
   For tables where failures linger, tick **Failures carry over to the next fall**: the next time you go down you start with the last fall's failures (successes never carry).
   After you get up, a small "Carried failures" panel in the rail lets you correct them or tick the box late. A long rest forgets them, and so does coming back from death.
 
+## Rests, damage and potions
+
+- **Short rest.** The footer button opens a box for your Hit Dice. Press **Spend a Hit Die** for each one, type what you rolled (or press Roll), and it adds Constitution and shows the
+  hit points you will have. Finishing is one undoable step. A long rest gives every Hit Die back.
+- **Damage.** **Damage** on a weapon, or on Unarmed Strike, lists the dice for one hit: critical, two-handed, Cleave, Fiend or Undead, Hunter's Mark, Divine Favor, a smite at any slot
+  level and Savage Attacker's second roll. Type your dice or press **Roll all**. **Cast it now** spends the smite; if you already cast it from its card, just choose it for the dice.
+  Attack rolls, target resistances and Breath Weapon are not covered.
+- **Potions & items** (right rail). Add the four potions of healing or your own item (name, dice, bonus, action cost, how many). **Use** asks who: yourself, someone using it on you
+  (yours or theirs) or someone else; roll or type the dice.
+
 ## Recently cast, history and spell timers
 
 - **Recently cast.** Above the filters, a row of the last six different spells and features you used. Press one to open its

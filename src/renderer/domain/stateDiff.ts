@@ -88,6 +88,21 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
       return changed.length > 0 ? changed : ['Effects change how they end']
     }
   },
+  {
+    keys: ['healingItems'],
+    describe: (from, to) => {
+      const byId = (state: PlayState): Map<string, PlayState['healingItems'][number]> => new Map(state.healingItems.map((item) => [item.id, item]))
+      const before = byId(from)
+      const after = byId(to)
+      return [...new Set([...before.keys(), ...after.keys()])].flatMap((id) => {
+        const was = before.get(id)
+        const is = after.get(id)
+        if (!was || !is) return [was ? `${was.name}: removed` : `${is?.name}: added`]
+        if (sameValue(was, is)) return []
+        return [was.count === is.count ? `${is.name}: details changed` : `${is.name} carried: ${was.count} → ${is.count}`]
+      })
+    }
+  },
   { keys: ['prepared'], describe: (from, to, catalog) => describeSetChange('Prepared', from.prepared, to.prepared, catalog.nameOf) },
   { keys: ['favorites'], describe: (from, to, catalog) => describeSetChange('Favorites', from.favorites, to.favorites, catalog.nameOf) },
   { keys: ['initiative'], describe: (from, to) => (from.initiative === to.initiative ? [] : [`Initiative: ${orNone(from.initiative)} → ${orNone(to.initiative)}`]) },

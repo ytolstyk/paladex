@@ -294,7 +294,7 @@ function buildCounters(data: Json, level: number, prof: number, mods: Record<Abi
   if (level >= 5) counters.push({ id: 'free-find-steed', label: 'Free Find Steed', kind: 'uses', max: 1, restore: { long: 'full' } })
   counters.push({ id: 'breath-weapon', label: 'Breath Weapon', kind: 'uses', max: prof, restore: { long: 'full' } })
   if (level >= 5) counters.push({ id: 'draconic-flight', label: 'Draconic Flight', kind: 'uses', max: 1, restore: { long: 'full' } })
-  counters.push({ id: 'hit-dice', label: 'Hit Dice (d10)', kind: 'pool', max: level, restore: { long: { fraction: 0.5 } } })
+  counters.push({ id: 'hit-dice', label: 'Hit Dice (d10)', kind: 'pool', max: level, restore: { long: 'full' } })
 
   const seededUsed: Record<string, number> = {}
   for (const item of data.inventory ?? []) {

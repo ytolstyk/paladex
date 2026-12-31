@@ -163,7 +163,12 @@ export const LOG_KINDS = [
   'exhaustion',
   'target',
   'override',
-  'condition-source'
+  'condition-source',
+  'item-add',
+  'item-edit',
+  'item-remove',
+  'item-count',
+  'item-use'
 ] as const
 
 /** The numbers the player can set by hand, when the sheet's (or the app's) is not the one in play at the table. */
@@ -380,3 +385,28 @@ export interface Buff {
   /** May be empty: a named note for what a flat number cannot say (Disadvantage, a halved Speed). */
   mods: BuffMod[]
 }
+
+/** Die sizes a healing potion or item can roll. */
+export const HEALING_DIE_SIDES = [4, 6, 8, 10, 12, 20] as const
+export type HealingDieSides = (typeof HEALING_DIE_SIDES)[number]
+/** What using a healing item costs on your turn. */
+export const ITEM_ACTIONS = ['bonus', 'action', 'none'] as const
+export type ItemAction = (typeof ITEM_ACTIONS)[number]
+export const MAX_HEALING_ITEMS = 20
+export const ITEM_NAME_MAX = 40
+export const ITEM_DICE_MAX = 20
+export const ITEM_BONUS_MAX = 99
+export const ITEM_COUNT_MAX = 99
+
+/** A potion, ointment or other thing that restores hit points: `dice`d`sides` + `bonus`, and how many are carried. */
+export interface HealingItem {
+  id: string
+  name: string
+  dice: number
+  sides: HealingDieSides
+  bonus: number
+  count: number
+  action: ItemAction
+}
+/** The part of an item an edit can change. The count moves only by steps (see `adjustItemCount`), so a history correction cannot make or lose one. */
+export type HealingItemSpec = Omit<HealingItem, 'id' | 'count'>

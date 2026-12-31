@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as items from './healingItems'
 import * as actions from './actions'
 import { previewHistoryChange } from './historyPreview'
 import { sameValue } from './equal'
@@ -59,7 +60,14 @@ describe('replaying the whole history with no change', () => {
     { type: 'rest', kind: 'long' },
     { type: 'override', stat: 'speed', value: 40 },
     { type: 'condition', id: 'charmed', on: true },
-    { type: 'conditionSource', id: 'charmed', source: 'Strahd' }
+    { type: 'conditionSource', id: 'charmed', source: 'Strahd' },
+    { type: 'itemAdd', item: { id: 'p', name: 'Potion of Healing', dice: 2, sides: 4, bonus: 2, count: 2, action: 'bonus' } },
+    { type: 'itemEdit', id: 'p', spec: { name: 'Potion', dice: 2, sides: 4, bonus: 3, action: 'bonus' } },
+    { type: 'itemCount', id: 'p', delta: 1 },
+    { type: 'hp', delta: -9 },
+    { type: 'itemUse', id: 'p', by: 'self', faces: [3, 4], fromStock: true },
+    { type: 'rest', kind: 'short', hitDice: [6] },
+    { type: 'itemRemove', id: 'p' }
   ]
 
   it('gives back exactly the sheet that is on screen', () => {
@@ -330,10 +338,15 @@ describe('what the code must keep in step with', () => {
       endScoreEffect: 'scoreEffectEnd',
       setScoreBase: 'scoreBase',
       setScoreItem: 'scoreItem',
-      setScoreOrder: 'scoreOrder'
+      setScoreOrder: 'scoreOrder',
+      addItem: 'itemAdd',
+      editItem: 'itemEdit',
+      removeItem: 'itemRemove',
+      adjustItemCount: 'itemCount',
+      consumeItem: 'itemUse'
     } as const satisfies Record<string, Call['type']>
-    const helpers = ['appendLog', 'appendCoalescedLog', 'healHp', 'isScoreValue', 'vitalsChangeText', 'buffProblem']
-    const modules = { ...actions, ...table, ...scoring, ...buffing, ...overriding } as Record<string, unknown>
+    const helpers = ['appendLog', 'appendCoalescedLog', 'healHp', 'isScoreValue', 'vitalsChangeText', 'buffProblem', 'healingFormula', 'isValidSpec', 'itemHealing', 'itemTurnAction', 'itemUseBlock', 'spendsStock']
+    const modules = { ...actions, ...table, ...scoring, ...buffing, ...overriding, ...items } as Record<string, unknown>
     const exported = Object.keys(modules).filter((k) => typeof modules[k] === 'function')
     for (const name of exported) expect(name in callOf || helpers.includes(name), `${name} has no Call kind`).toBe(true)
     const kinds = new Set<string>(Object.values(callOf))
@@ -341,7 +354,8 @@ describe('what the code must keep in step with', () => {
       cast: true, slot: true, newTurn: true, endTimer: true, turnStep: true, feature: true, prepared: true, favorite: true,
       counter: true, hp: true, hpSet: true, tempHpSet: true, buffAdd: true, buffEnd: true, rest: true, initiative: true, inspirationHeld: true, inspirationDie: true, heroicInspiration: true, blessHeld: true, blessDie: true, condition: true, deathSave: true, carryDeathFailures: true, rememberedFailures: true, dropConcentration: true,
       exhaustion: true, concentrate: true, target: true, conditionSource: true, override: true,
-      scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true, scoreOrder: true
+      scoreEffect: true, scoreEffectEnd: true, scoreBase: true, scoreItem: true, scoreOrder: true,
+      itemAdd: true, itemEdit: true, itemRemove: true, itemCount: true, itemUse: true
     }
     expect([...kinds].sort()).toEqual(Object.keys(allKinds).sort())
   })

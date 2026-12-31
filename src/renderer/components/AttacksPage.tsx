@@ -6,6 +6,7 @@ import { useModifiers } from '@/hooks/useModifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { selectBless } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
+import { UNARMED_TARGET, useUiStore } from '@/state/uiStore'
 import { ExhaustionNote } from './ExhaustionNote'
 import { FeatureCard } from './FeatureCard'
 import { SpellCard } from './SpellCard'
@@ -24,6 +25,7 @@ export function AttacksPage(): React.JSX.Element {
   const mods = useModifiers()
   const unarmed = unarmedStrike(character, mods)
   const bless = usePlayStore(selectBless)
+  const openDamage = useUiStore((s) => s.openDamage)
   const riders = useMemo(() => (prepared ? attackRiders(catalog, { prepared }) : NO_RIDERS), [prepared])
   const anyRiders = riders.spells.length > 0 || riders.features.length > 0
 
@@ -37,7 +39,10 @@ export function AttacksPage(): React.JSX.Element {
         </p>
         <p>
           <strong>Unarmed Strike:</strong> {signed(unarmed.toHit)} to hit, {unarmed.flatDamage} {unarmed.damageType}. Grapple or Shove: DC{' '}
-          {unarmed.grappleShoveDc}.
+          {unarmed.grappleShoveDc}.{' '}
+          <button type="button" className="btn btn--action damage-button" aria-label="Roll damage for Unarmed Strike" onClick={() => openDamage(UNARMED_TARGET)}>
+            Damage
+          </button>
         </p>
         <p className="muted">
           Numbers include the effects on you and exhaustion.{bless.held && ` Bless: add 1d${bless.die} to each attack roll.`} Hover a number for what it is made of.

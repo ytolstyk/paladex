@@ -14,6 +14,7 @@ import { LEVEL_CHIP, TURN_STEP_LABEL } from './labels'
 import { auraBonus, initiativeTotal, saveTag, saveTagText, spellNumbers, sum, type Modifiers } from './modifiers'
 import { isInDefaultView } from './prepared'
 import { findKey } from './findKeys'
+import { healingFormula } from './healingItems'
 import { featureMatches, normalize, searchTokens, spellMatches, traitMatches } from './search'
 import { slotsRemaining } from './slots'
 import { buildStats } from './stats'
@@ -208,6 +209,10 @@ function combatEntries({ catalog, character, mods, play }: FindContext): FindEnt
       ? [entry({ id: 'aura', target: { key: findKey.panel('effects') }, section: 'sheet', title: 'Aura of Protection', context: 'Effects', value: signed(aura), search: `${SAVE_WORDS} ${abilityWords('cha')}` })]
       : []),
     entry({ target: { key: findKey.panel('bless') }, section: 'sheet', title: 'Bless', context: 'Your turn', value: play.bless.held ? `d${play.bless.die}` : 'not on you', search: 'die attacks saves' }),
+    entry({ target: { key: findKey.panel('items') }, section: 'sheet', title: 'Potions & items', context: 'On you', value: String(play.healingItems.reduce((n, item) => n + item.count, 0)), search: 'healing potion heal' }),
+    ...play.healingItems.map((item) =>
+      entry({ id: `item:${item.id}`, target: { key: findKey.panel('items') }, section: 'sheet', title: item.name, context: 'Potions & items', value: `${item.count} × ${healingFormula(item)}`, search: 'healing potion heal' })
+    ),
     ...catalog.slotCapacity.map((total, i) =>
       entry({
         target: { key: findKey.slot(i + 1) },

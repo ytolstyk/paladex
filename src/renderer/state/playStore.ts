@@ -20,6 +20,8 @@ import { reconcile, seedPlayState } from '@/domain/hydrate'
 import { formatLog } from '@/domain/log'
 import type { HistoryChange } from '@/domain/replay'
 import type { RestKind } from '@/domain/rests'
+import type { HealingItem, HealingItemSpec } from '@shared/constants'
+import type { ItemUse } from '@/domain/healingItems'
 import { callFor, runCall, type Call, type Step } from '@/domain/steps'
 import { warningText } from '@/domain/turn'
 import { popUndo, pushUndo, type UndoEntry } from '@/domain/undo'
@@ -84,7 +86,13 @@ export interface PaladexStore {
   /** Put an effect on the character (`domain/buffActions.ts`). False when it was refused. */
   addBuff(buff: Omit<Buff, 'id'>): boolean
   endBuff(id: string): void
-  takeRest(rest: RestKind): void
+  /** `hitDice`: the faces rolled for the Hit Dice spent on a short rest. */
+  takeRest(rest: RestKind, hitDice?: number[]): boolean
+  addItem(item: Omit<HealingItem, 'id'>): boolean
+  editItem(id: string, spec: HealingItemSpec): boolean
+  removeItem(id: string): void
+  adjustItemCount(id: string, delta: number): void
+  consumeItem(use: ItemUse): boolean
   /** Set this combat's initiative (1 to 25), or clear it with null. */
   setInitiative(value: number | null): void
   /** Receive (true) or spend (false) Bardic Inspiration. */
@@ -293,8 +301,28 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
         dispatch({ type: 'tempHpSet', value })
       },
 
-      takeRest(rest) {
-        dispatch({ type: 'rest', kind: rest })
+      takeRest(rest, hitDice) {
+        return dispatch({ type: 'rest', kind: rest, ...(hitDice && hitDice.length > 0 ? { hitDice } : {}) })
+      },
+
+      addItem(item) {
+        return dispatch({ type: 'itemAdd', item: { ...item, id: `${now().toString(36)}-${++effectSeq}` } })
+      },
+
+      editItem(id, spec) {
+        return dispatch({ type: 'itemEdit', id, spec })
+      },
+
+      removeItem(id) {
+        dispatch({ type: 'itemRemove', id })
+      },
+
+      adjustItemCount(id, delta) {
+        dispatch({ type: 'itemCount', id, delta })
+      },
+
+      consumeItem(use) {
+        return dispatch({ type: 'itemUse', ...use })
       },
 
       setInitiative(value) {
