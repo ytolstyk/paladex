@@ -1,4 +1,4 @@
-import type { ConditionId, DeathSaveKind, TurnStep } from '@shared/constants'
+import type { ConditionId, DeathSaveKind, OverrideStat, TurnStep } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Step } from './calls'
 
@@ -22,6 +22,9 @@ export const undoKey = {
   turnStep: (step: TurnStep): string => `turn-step:${step}`,
   /** A mis-tap on a condition chip and its correction are one history step; two different conditions never merge. */
   condition: (id: ConditionId): string => `condition:${id}`,
+  /** Retyping who caused a condition is one history step, apart from putting the condition on. */
+  conditionSource: (id: ConditionId): string => `condition-source:${id}`,
+  override: (stat: OverrideStat): string => `override:${stat}`,
   /** A mis-tap on a death save pip and its correction are one history step; successes and failures never merge. */
   deathSave: (save: DeathSaveKind): string => `death-save:${save}`,
   exhaustion: 'exhaustion',

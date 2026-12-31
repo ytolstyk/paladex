@@ -4,10 +4,10 @@ import { characterTitle, signed, spellAttackBonus, spellSaveDc } from '@/domain/
 import { exhaustionEffect } from '@/domain/exhaustion'
 import { sheetScores } from '@/domain/scores'
 import { healthState } from '@/domain/vitals'
-import { buffParts, partsText, spellNumbers, type Part } from '@/domain/modifiers'
+import { partsText, spellNumbers, vitalParts, type Part } from '@/domain/modifiers'
 import { useModifiers } from '@/hooks/useModifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
-import { selectBuffs, selectConditions, selectExhaustion, selectInitiative } from '@/state/selectors'
+import { selectBuffs, selectConditions, selectExhaustion, selectInitiative, selectOverrides, selectConditionSources } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { HeroicInspiration } from './HeroicInspiration'
@@ -27,6 +27,8 @@ export function VitalsBanner(): React.JSX.Element {
   const character = useScoredCharacter()
   const mods = useModifiers()
   const buffs = usePlayStore(selectBuffs)
+  const overrides = usePlayStore(selectOverrides)
+  const sources = usePlayStore(selectConditionSources)
   if (!vitals) return <header className="banner" />
   // The same numbers as the sheet's own scores give, so a changed one can be marked.
   const sheetCharacter = { ...catalog.character, abilities: sheetScores(catalog.character) }
@@ -63,7 +65,7 @@ export function VitalsBanner(): React.JSX.Element {
                 </li>
               )}
               {conditions.map((id) => (
-                <li key={id} className="banner__condition" title={CONDITION_INFO[id].summary}>
+                <li key={id} className="banner__condition" title={[sources[id] && `From ${sources[id]}`, CONDITION_INFO[id].summary].filter(Boolean).join('. ')}>
                   {CONDITION_INFO[id].name}
                 </li>
               ))}
@@ -75,7 +77,7 @@ export function VitalsBanner(): React.JSX.Element {
       <HeroicInspiration />
       <HpControl />
 
-      <div className="vital" data-find={findKey.vital('ac')} {...alteredProps(vitals.ac, catalog.character.ac, buffParts(buffs, 'ac'))}>
+      <div className="vital" data-find={findKey.vital('ac')} {...alteredProps(vitals.ac, catalog.character.ac, vitalParts(overrides, buffs, 'ac'))}>
         <span className="vital__value">{vitals.ac}</span>
         <span className="vital__label">Armor</span>
       </div>

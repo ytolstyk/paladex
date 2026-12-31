@@ -9,9 +9,9 @@ import { CONDITION_INFO } from './conditions'
 import { usesLeft } from './cost'
 import { deathStatus } from './deathSaves'
 import { plural } from './describe'
-import { initiativeModifier, signed, withSaveDc } from './derived'
+import { signed, withSaveDc } from './derived'
 import { LEVEL_CHIP, TURN_STEP_LABEL } from './labels'
-import { auraBonus, saveTag, saveTagText, spellNumbers, sum, type Modifiers } from './modifiers'
+import { auraBonus, initiativeTotal, saveTag, saveTagText, spellNumbers, sum, type Modifiers } from './modifiers'
 import { isInDefaultView } from './prepared'
 import { findKey } from './findKeys'
 import { featureMatches, normalize, searchTokens, spellMatches, traitMatches } from './search'
@@ -199,9 +199,10 @@ function combatEntries({ catalog, character, mods, play }: FindContext): FindEnt
     num('speed', 'Speed', `${mods.speed.total} ft`, 'walk walking movement', mods.speed.stoppedBy ?? 'Stats tab'),
     vital('ac', 'Armor Class', String(ac), 'ac armour defense'),
     vital('hp', 'Hit points', `${hp} of ${hpMax}${tempHp ? ` +${tempHp}` : ''}`, 'hp health temporary temp'),
+    entry({ target: { key: findKey.panel('overrides'), tab: 'stats' }, section: 'sheet', title: 'Set your own numbers', context: 'Stats tab', search: 'override custom' }),
     vital('proficiency', 'Proficiency bonus', signed(character.proficiencyBonus), MOD_WORDS),
     vital('heroic', 'Heroic Inspiration', play.heroicInspiration ? 'held' : 'none', ''),
-    entry({ target: { key: findKey.panel('initiative') }, section: 'sheet', title: 'Initiative', context: 'Modifier to the roll', value: signed(initiativeModifier(character) + sum(mods.checks)), note: play.initiative === null ? 'Not set' : `Set to ${play.initiative}`, search: `turn order ${abilityWords('dex')} ${MOD_WORDS}` }),
+    entry({ target: { key: findKey.panel('initiative') }, section: 'sheet', title: 'Initiative', context: 'Modifier to the roll', value: signed(initiativeTotal(character, mods)), note: play.initiative === null ? 'Not set' : `Set to ${play.initiative}`, search: `turn order ${abilityWords('dex')} ${MOD_WORDS}` }),
     entry({ target: { key: findKey.panel('bardic') }, section: 'sheet', title: 'Bardic Inspiration', context: 'On you', value: play.inspiration.held ? `d${play.inspiration.die}` : 'none', search: 'bard die' }),
     ...(aura > 0
       ? [entry({ id: 'aura', target: { key: findKey.panel('effects') }, section: 'sheet', title: 'Aura of Protection', context: 'Effects', value: signed(aura), search: `${SAVE_WORDS} ${abilityWords('cha')}` })]
@@ -246,15 +247,16 @@ function stateEntries({ catalog, play }: FindContext): FindEntry[] {
   const conditionsPanel = findKey.panel('conditions')
   const conditions = CONDITIONS.map((id) => {
     const active = play.conditions.includes(id)
+    const source = play.conditionSources[id] ?? ''
     return entry({
       id: findKey.condition(id),
       target: { key: active ? findKey.condition(id) : conditionsPanel },
       section: 'sheet',
       title: CONDITION_INFO[id].name,
       context: 'Condition',
-      value: active ? 'on you' : 'not on you',
+      value: active ? `on you${source ? `, from ${source}` : ''}` : 'not on you',
       note: CONDITION_INFO[id].summary,
-      search: 'condition'
+      search: `condition ${source}`
     })
   })
   return [

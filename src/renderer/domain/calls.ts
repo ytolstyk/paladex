@@ -1,4 +1,4 @@
-import type { BlessDie, Buff, ConditionId, DeathSaveKind, InspirationDie, ScoreEffect, TurnStep } from '@shared/constants'
+import type { BlessDie, Buff, ConditionId, DeathSaveKind, InspirationDie, OverrideStat, ScoreEffect, TurnStep } from '@shared/constants'
 import type { LogEntry } from '@shared/schema'
 import type { AbilityId, Payment } from '@shared/types'
 import type { RestKind } from './rests'
@@ -38,6 +38,10 @@ export type Call =
   | { type: 'blessHeld'; held: boolean }
   | { type: 'blessDie'; die: BlessDie }
   | { type: 'condition'; id: ConditionId; on: boolean }
+  /** Who caused a condition that is on; '' clears it. */
+  | { type: 'conditionSource'; id: ConditionId; source: string }
+  /** `value` null goes back to the sheet's number. */
+  | { type: 'override'; stat: OverrideStat; value: number | null }
   /** A change in levels, like `deathSave`, so a replay without an earlier step counts from what is then marked. */
   | { type: 'exhaustion'; delta: number }
   | { type: 'concentrate'; spellId: string }

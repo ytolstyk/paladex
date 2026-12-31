@@ -2640,6 +2640,33 @@ button.vital:hover .vital__value {
   padding: 0;
   list-style: none;
 }
+.condition__remove {
+  grid-area: 1 / 2;
+}
+.condition__source {
+  grid-column: 1 / -1;
+  display: flex;
+  min-width: 0;
+}
+.override-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.override-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+.override-row__name {
+  min-width: 11em;
+}
+.override-row[data-set] .override-row__name {
+  color: var(--third-lit);
+}
 .condition {
   display: grid;
   grid-template-columns: 1fr auto;

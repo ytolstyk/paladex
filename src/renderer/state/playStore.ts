@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import {
   DEFAULT_TURN_SECONDS,
   type ConditionId,
+  type OverrideStat,
   type DeathSaveKind,
   type BlessDie,
   type InspirationDie,
@@ -96,6 +97,10 @@ export interface PaladexStore {
   setHeroicInspiration(held: boolean): void
   /** Put a condition on the character, or take it off. Anything that makes them Incapacitated also ends concentration. */
   toggleCondition(id: ConditionId): void
+  /** Who caused a condition that is on; '' clears it. */
+  setConditionSource(id: ConditionId, source: string): void
+  /** A number set by hand; null goes back to the sheet's. */
+  setOverride(stat: OverrideStat, value: number | null): void
   /** Tap pip `pip` (1 to 3) of the successes or failures row: marks up to it, or takes the last marked one back. Only at 0 hit points. */
   markDeathSave(save: DeathSaveKind, pip: number): void
   /** The same tap on the failures remembered from the last fall, while above 0 hit points. */
@@ -227,6 +232,14 @@ export function createPlayStore({ port, catalog, now = Date.now, turnSeconds = (
       cast(spellId, payment, { picked = false } = {}) {
         const { live, replayAs } = callFor.cast(spellId, payment, picked)
         return dispatch(live, replayAs)
+      },
+
+      setConditionSource(id, source) {
+        dispatch({ type: 'conditionSource', id, source })
+      },
+
+      setOverride(stat, value) {
+        dispatch({ type: 'override', stat, value })
       },
 
       setTarget(spellId, at, target) {

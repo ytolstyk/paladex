@@ -37,7 +37,11 @@ import {
   TARGET_MAX,
   TURN_STEPS,
   type BaseOverride,
-  type ScoreChanges
+  type ScoreChanges,
+  OVERRIDE_RANGE,
+  OVERRIDE_STATS,
+  type ConditionId,
+  type Overrides
 } from './constants'
 
 // Runtime (zod) consumers: main process only. Renderer and preload use `import type` from here,
@@ -69,7 +73,9 @@ const LogEntrySchema = z.object({
   ability: z.enum(ABILITIES).optional(),
   mode: z.enum(SCORE_LOG_MODES).optional(),
   label: z.string().max(SCORE_LABEL_MAX).optional().catch(undefined),
-  /** Who a `cast` or `target` entry's spell is on. */
+  /** Which number an `override` entry set; `amount` is the new one, and is absent when it went back to the sheet's. */
+  stat: z.enum(OVERRIDE_STATS).optional(),
+  /** Who a `cast` or `target` entry's spell is on; on a `condition` or `condition-source` entry, who caused the condition. */
   target: z.string().max(TARGET_MAX).optional().catch(undefined),
   /** On a `target` entry: the `t` of the casting it named. */
   at: z.number().optional().catch(undefined)
@@ -83,6 +89,35 @@ const ConditionsSchema = z
   .array(z.unknown())
   .default([])
   .transform((entries) => CONDITIONS.filter((id) => entries.includes(id)))
+
+/** Read stat by stat: a damaged number is dropped, never a reason to refuse the save. */
+const OverridesSchema = z
+  .unknown()
+  .optional()
+  .transform((raw): Overrides => {
+    const out: Overrides = {}
+    if (typeof raw !== 'object' || raw === null) return out
+    for (const stat of OVERRIDE_STATS) {
+      const { min, max } = OVERRIDE_RANGE[stat]
+      const parsed = z.object({ value: z.number().int().min(min).max(max), sheetWas: z.number().int() }).safeParse((raw as Record<string, unknown>)[stat])
+      if (parsed.success) out[stat] = parsed.data
+    }
+    return out
+  })
+
+/** Read entry by entry, like the overrides. */
+const ConditionSourcesSchema = z
+  .unknown()
+  .optional()
+  .transform((raw): Partial<Record<ConditionId, string>> => {
+    const out: Partial<Record<ConditionId, string>> = {}
+    if (typeof raw !== 'object' || raw === null) return out
+    for (const id of CONDITIONS) {
+      const name = (raw as Record<string, unknown>)[id]
+      if (typeof name === 'string' && name.length > 0 && name.length <= TARGET_MAX) out[id] = name
+    }
+    return out
+  })
 
 /** A damaged tally falls back to none, so one bad number cannot make the whole save unreadable. */
 const DeathTallySchema = z.number().int().min(0).max(DEATH_SAVE_LIMIT).catch(0).default(0)
@@ -230,6 +265,10 @@ export const PlayStateSchema = z.object({
   heroicInspiration: z.boolean().catch(false).default(false),
   /** Conditions on the character right now (2024 names, see `CONDITIONS`). Rests leave them alone: ending one is the table's call. */
   conditions: ConditionsSchema,
+  /** Who or what caused an active condition, when the player says ("Strahd"). Never required. */
+  conditionSources: ConditionSourcesSchema,
+  /** Numbers the player set by hand. See `domain/overrides.ts`. */
+  overrides: OverridesSchema,
   /** Exhaustion level, 0 to 6. A long rest takes one off. A damaged number reads as none. */
   exhaustion: z.number().int().min(0).max(EXHAUSTION_MAX).catch(0).default(0),
   /** Death saving throws marked so far. Both are 0 above 0 hit points; `reconcile` clears them on a sheet that says otherwise. */

@@ -13,6 +13,7 @@ import { useScoredCharacter } from '@/hooks/useScoredCharacter'
 import { selectBless, selectConditions, selectScoreChanges } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { ExhaustionNote } from './ExhaustionNote'
+import { OverridesSection } from './OverridesSection'
 import { PaintingStrip } from './PaintingStrip'
 import { ScoreEditor } from './ScoreEditor'
 
@@ -171,6 +172,8 @@ export const StatsPage = memo(function StatsPage(): React.JSX.Element {
           ))}
         </ul>
       </section>
+
+      <OverridesSection />
     </div>
   )
 })

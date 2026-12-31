@@ -161,8 +161,32 @@ export const LOG_KINDS = [
   'score',
   'concentrate',
   'exhaustion',
-  'target'
+  'target',
+  'override',
+  'condition-source'
 ] as const
+
+/** The numbers the player can set by hand, when the sheet's (or the app's) is not the one in play at the table. */
+export const OVERRIDE_STATS = ['speed', 'ac', 'hpMax', 'initiative', 'spellDc', 'spellAttack'] as const
+export type OverrideStat = (typeof OVERRIDE_STATS)[number]
+
+/** The range a typed number is held to. Initiative and spell attack are modifiers, so they can be negative. */
+export const OVERRIDE_RANGE: Record<OverrideStat, { min: number; max: number }> = {
+  speed: { min: 0, max: 200 },
+  ac: { min: 0, max: 60 },
+  hpMax: { min: 1, max: 999 },
+  initiative: { min: -10, max: 30 },
+  spellDc: { min: 0, max: 60 },
+  spellAttack: { min: -10, max: 30 }
+}
+
+/** The player's number for one stat, and the sheet's number it was set against: when a re-import changes that, the sheet wins again. */
+export interface Override {
+  value: number
+  sheetWas: number
+}
+
+export type Overrides = Partial<Record<OverrideStat, Override>>
 
 /** The two tallies of a death saving throw (2024 rules: on a character's turn at 0 hit points, 10 or more is a success, less is a failure). */
 export const DEATH_SAVE_KINDS = ['success', 'failure'] as const

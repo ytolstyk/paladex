@@ -3,9 +3,10 @@ import { useRef } from 'react'
 import { CONDITIONS, EXHAUSTION_MAX, type ConditionId } from '@shared/constants'
 import { CONDITION_INFO } from '@/domain/conditions'
 import { EXHAUSTION_RULES, exhaustionEffect } from '@/domain/exhaustion'
-import { selectConditions, selectExhaustion } from '@/state/selectors'
+import { selectConditions, selectConditionSources, selectExhaustion } from '@/state/selectors'
 import { usePlayStore } from '@/state/session'
 import { Chip } from './Chip'
+import { NameField } from './NameField'
 import { ConditionIcon } from './Ornaments'
 
 /**
@@ -16,6 +17,8 @@ import { ConditionIcon } from './Ornaments'
 export function ConditionsPanel(): React.JSX.Element {
   const active = usePlayStore(selectConditions)
   const toggle = usePlayStore((s) => s.toggleCondition)
+  const sources = usePlayStore(selectConditionSources)
+  const setSource = usePlayStore((s) => s.setConditionSource)
   const picker = useRef<HTMLDetailsElement>(null)
   const focusPicker = (): void => picker.current?.querySelector('summary')?.focus()
   // The grid closes on a pick, so it does not stay open and push the rest of the column away.
@@ -47,6 +50,15 @@ export function ConditionsPanel(): React.JSX.Element {
                 </summary>
                 <EffectList id={id} />
               </details>
+              <div className="condition__source">
+                <NameField
+                  name={sources[id] ?? ''}
+                  text={sources[id] ? `from ${sources[id]}` : 'from who?'}
+                  title={sources[id] ? `From ${sources[id]}: press to change` : 'Say who caused it (optional)'}
+                  label={`Who caused ${CONDITION_INFO[id].name}`}
+                  onSave={(typed) => setSource(id, typed)}
+                />
+              </div>
               <button type="button" className="step condition__remove" onClick={() => remove(id)} aria-label={`Remove ${CONDITION_INFO[id].name}`} title="Remove">
                 ×
               </button>

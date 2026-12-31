@@ -1,5 +1,4 @@
-import { initiativeModifier } from '@/domain/derived'
-import { modifiersOf, sum } from '@/domain/modifiers'
+import { initiativeTotal, modifiersOf } from '@/domain/modifiers'
 import { scoredCharacter } from '@/domain/scores'
 import { rollInitiative, rollInspiration, type D20Mode, type DiceRoll } from '@/domain/dice'
 import { selectScoreChanges } from './selectors'
@@ -39,7 +38,7 @@ export function startInitiativeRoll(mode: D20Mode = 'normal'): void {
   const state = usePlayStore.getState()
   if (!state.play) return
   const character = scoredCharacter(catalog.character, selectScoreChanges(state))
-  const modifier = initiativeModifier(character) + sum(modifiersOf(character, state.play).checks)
+  const modifier = initiativeTotal(character, modifiersOf(character, state.play))
   perform(rollInitiative(modifier, mode))
 }
 

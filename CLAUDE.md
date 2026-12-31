@@ -223,6 +223,18 @@ schema, vitest for tests. See README.md for scripts and layout.
   like dropping to 0 hit points (log, toast and `settleTimers`). Taking it off does not give concentration back. Nothing is blocked, and prone, frightened and the rest change no numbers. Casting while Incapacitated is deliberately not warned about or refused (the table's ruling wins); the rule only acts when the condition is set. A rest never clears one.
 - `ConditionsPanel` (right rail) toggles and reads; the vitals banner shows the active ones as one row of badges (whole badges drop off when it is narrow; the panel lists all).
 
+- Who caused it is optional free text: `PlayState.conditionSources` (only for conditions that are on; dropped with the condition and by `reconcile`), writer `setConditionSource` (`Call` `conditionSource`).
+  The name is in the log entry's `target` (not `label`, which is capped shorter), on `condition-source` (strict kind: rollback only) and on the line that ends the condition. The banner shows it in the badge's title only, so badges do not drop off.
+  `NameField` is the in-place editor, shared with `TargetField`.
+
+## Numbers set by hand (overrides)
+
+- `PlayState.overrides` (`OVERRIDE_STATS`: speed, AC, max HP, initiative modifier, spell DC, spell attack), each `{ value, sheetWas }`. The value is the number before effects and ability changes, applied as the OFFSET
+  `value - sheetWas` (`domain/overrides.ts`), so later curses, items, effects and conditions still move it. `reconcile` drops one whose sheet number changed on re-import.
+- `modifiersOf` adds the offset as a "Set by you" part (`initiative` is its own list: the offset plus `checks`); `settleVitals` adds it to AC and max HP. A new reader of these numbers must go through those (AC and max HP parts: `vitalParts`; spell DC: `spellDcParts`; initiative: `initiativeTotal`), never `buffParts` alone.
+- Writer: `setOverride` in `domain/overrideActions.ts` (`Call` `override`; log kind `override`, field `stat`: rollback only). The sheet's own number removes the override. UI: `OverridesSection` at the bottom of the Stats tab;
+  max HP commits on Enter only (`CountField` `commitOnBlur`), since a lower maximum caps current HP for good.
+
 ## Exhaustion and hand-marked concentration
 
 - `PlayState.exhaustion` (0 to 6, `.default()`), rules in `domain/exhaustion.ts`: −2 per level to d20 rolls, −5 ft Speed, 6 is death, a long rest takes one off. The penalty is in the shown d20 numbers

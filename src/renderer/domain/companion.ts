@@ -89,7 +89,7 @@ export interface CompanionView {
   concentration: { id: string; name: string; target: string; timer: Pick<TimerRow, 'text' | 'soon'> | null } | null
   /** Running timers other than the concentration spell's own. */
   effects: TimerRow[]
-  conditions: { id: ConditionId; name: string; summary: string }[]
+  conditions: { id: ConditionId; name: string; summary: string; source: string }[]
   /** Exhaustion level, 0 to 6. */
   exhaustion: number
   slots: SlotRow[]
@@ -196,7 +196,7 @@ export function buildCompanionView(play: PlayState, catalog: Catalog, turnSecond
         }
       : null,
     effects: play.timers.filter((t) => t.spellId !== play.concentration).map(timerRow),
-    conditions: play.conditions.map((id) => ({ id, name: CONDITION_INFO[id].name, summary: CONDITION_INFO[id].summary })),
+    conditions: play.conditions.map((id) => ({ id, name: CONDITION_INFO[id].name, summary: CONDITION_INFO[id].summary, source: play.conditionSources[id] ?? '' })),
     exhaustion: play.exhaustion,
     buffs: play.buffs.map((b) => ({ id: b.id, name: buffName(b), detail: modsText(b.mods) })),
     slots,

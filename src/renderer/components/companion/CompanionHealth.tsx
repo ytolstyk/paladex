@@ -79,6 +79,7 @@ export function ConditionsPanel({ conditions, exhaustion, buffs }: Pick<Companio
         {conditions.map((c) => (
           <li key={c.id} className="cp-condition" title={c.summary}>
             {c.name}
+            {c.source && <span className="cp-condition__source"> · {c.source}</span>}
           </li>
         ))}
         {buffs.map((b) => (

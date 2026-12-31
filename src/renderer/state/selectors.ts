@@ -1,4 +1,4 @@
-import { DEFAULT_BLESS_DIE, DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, type ConditionId, type ScoreChanges } from '@shared/constants'
+import { DEFAULT_BLESS_DIE, DEFAULT_INSPIRATION_DIE, emptyDeathSaves, emptyScoreChanges, type ConditionId, type Overrides, type ScoreChanges } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import { woundCount } from '@/domain/wounds'
 import type { PaladexStore } from './playStore'
@@ -26,6 +26,11 @@ export const selectHeroicInspiration = (s: PaladexStore): boolean => s.play?.her
 const NO_BUFFS: PlayState['buffs'] = []
 export const selectBuffs = (s: PaladexStore): PlayState['buffs'] => s.play?.buffs ?? NO_BUFFS
 export const selectExhaustion = (s: PaladexStore): number => s.play?.exhaustion ?? 0
+const NO_OVERRIDES: Overrides = Object.freeze({})
+const NO_SOURCES: Partial<Record<ConditionId, string>> = Object.freeze({})
+export const selectOverrides = (s: PaladexStore): Overrides => s.play?.overrides ?? NO_OVERRIDES
+export const selectConditionSources = (s: PaladexStore): Partial<Record<ConditionId, string>> => s.play?.conditionSources ?? NO_SOURCES
+
 /** The same array until conditions themselves change. */
 export const selectConditions = (s: PaladexStore): readonly ConditionId[] => s.play?.conditions ?? NO_CONDITIONS
 /** The same object until the tallies themselves change. */

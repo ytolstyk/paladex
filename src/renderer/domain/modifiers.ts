@@ -1,14 +1,15 @@
 // Relative: kept loadable without the Vite aliases, like the other rule files.
-import { ABILITIES, type BuffStat, type ConditionId } from '../../shared/constants'
+import { ABILITIES, type BuffStat, type ConditionId, type OverrideStat, type Overrides } from '../../shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { AbilityId, ScoredCharacter } from '@shared/types'
 import { CONDITION_INFO } from './conditions'
 import { buffName } from './buffs'
-import { abilityMod, signed, spellAttackBonus, spellSaveDc } from './derived'
+import { abilityMod, initiativeModifier, signed, spellAttackBonus, spellSaveDc } from './derived'
+import { overrideOffset, OVERRIDE_PART_LABEL } from './overrides'
 import { exhaustionPenalty, SPEED_FEET_PER_LEVEL } from './exhaustion'
 
 /**
- * Everything that moves a number away from the sheet's base one, as named parts: active effects, the Aura of Protection, exhaustion
+ * Everything that moves a number away from the sheet's base one, as named parts: the player's own numbers, active effects, the Aura of Protection, exhaustion
  * and the conditions that stop movement. The one source for all of them, so nothing is counted twice; a shown number is its base
  * plus `sum` of its parts. Ability scores are settled first (`scores.ts`), and AC and maximum hit points by `settleVitals`.
  */
@@ -25,6 +26,12 @@ export const partsText = (parts: readonly Part[]): string => parts.map((p) => `$
 
 type Buffs = PlayState['buffs']
 
+/** What the player's own number adds to one stat, as a part like any other. */
+export function overrideParts(overrides: Overrides, stat: OverrideStat): Part[] {
+  const value = overrideOffset(overrides, stat)
+  return value === 0 ? [] : [{ label: OVERRIDE_PART_LABEL, value }]
+}
+
 /** What the effects add to one number. */
 export function buffParts(buffs: Buffs, stat: BuffStat, weaponId?: string): Part[] {
   // A chosen weapon narrows only the weapon numbers: the same effect's AC or saves apply as usual.
@@ -32,6 +39,20 @@ export function buffParts(buffs: Buffs, stat: BuffStat, weaponId?: string): Part
   return buffs.flatMap((buff) =>
     weaponStat && buff.weaponId !== null && buff.weaponId !== weaponId ? [] : buff.mods.filter((m) => m.stat === stat).map((m) => ({ label: buffName(buff), value: m.value }))
   )
+}
+
+/** Everything added to the sheet's AC or maximum hit points, after the ability scores: what `settleVitals` sums and tooltips name. */
+export function vitalParts(overrides: Overrides, buffs: Buffs, stat: 'ac' | 'hpMax'): Part[] {
+  return [...overrideParts(overrides, stat), ...buffParts(buffs, stat)]
+}
+
+export function spellDcParts(overrides: Overrides, buffs: Buffs): Part[] {
+  return [...overrideParts(overrides, 'spellDc'), ...buffParts(buffs, 'spellDc')]
+}
+
+/** The initiative modifier as it stands: what the dice add, and what every place shows. */
+export function initiativeTotal(character: Pick<ScoredCharacter, 'abilities'>, mods: Pick<Modifiers, 'initiative'>): number {
+  return initiativeModifier(character) + sum(mods.initiative)
 }
 
 /** Paladin level at which the aura arrives. */
@@ -69,6 +90,8 @@ export interface Modifiers {
   deathSave: Part[]
   /** Ability checks: skills and initiative. Passive scores are not rolls and take none of it (our ruling). */
   checks: Part[]
+  /** The initiative roll: `checks` and the player's own modifier. */
+  initiative: Part[]
   spellAttack: Part[]
   spellDc: Part[]
   unarmed: Part[]
@@ -82,6 +105,7 @@ export interface ModifierPlay {
   buffs: Buffs
   conditions: readonly ConditionId[]
   exhaustion: number
+  overrides: Overrides
   vitals: { hp: number }
 }
 
@@ -98,6 +122,7 @@ export const NO_MODIFIERS: Modifiers = {
   saves: { str: [], dex: [], con: [], int: [], wis: [], cha: [] },
   deathSave: [],
   checks: [],
+  initiative: [],
   spellAttack: [],
   spellDc: [],
   unarmed: [],
@@ -107,21 +132,22 @@ export const NO_MODIFIERS: Modifiers = {
 }
 
 export function modifiersOf(character: Pick<ScoredCharacter, 'className' | 'level' | 'abilities' | 'speed'>, play: ModifierPlay): Modifiers {
-  const { buffs, conditions, exhaustion } = play
+  const { buffs, conditions, exhaustion, overrides } = play
   const tired: Part[] = exhaustion > 0 ? [{ label: 'Exhaustion', value: -exhaustionPenalty(exhaustion) }] : []
   const aura = auraBonus(character, play)
   const everySave: Part[] = [...(aura > 0 ? [{ label: 'Aura of Protection', value: aura }] : []), ...buffParts(buffs, 'saves'), ...tired]
   const saves = Object.fromEntries(ABILITIES.map((id) => [id, [...everySave, ...buffParts(buffs, `save-${id}`)]])) as Record<AbilityId, Part[]>
 
-  const speedParts: Part[] = [...buffParts(buffs, 'speed'), ...(exhaustion > 0 ? [{ label: 'Exhaustion', value: -SPEED_FEET_PER_LEVEL * exhaustion }] : [])]
+  const speedParts: Part[] = [...overrideParts(overrides, 'speed'), ...buffParts(buffs, 'speed'), ...(exhaustion > 0 ? [{ label: 'Exhaustion', value: -SPEED_FEET_PER_LEVEL * exhaustion }] : [])]
   const stopper = conditions.find((id) => CONDITION_INFO[id].stopsSpeed)
 
   return {
     saves,
     deathSave: everySave,
     checks: tired,
-    spellAttack: [...buffParts(buffs, 'spellAttack'), ...tired],
-    spellDc: buffParts(buffs, 'spellDc'),
+    initiative: [...overrideParts(overrides, 'initiative'), ...tired],
+    spellAttack: [...overrideParts(overrides, 'spellAttack'), ...buffParts(buffs, 'spellAttack'), ...tired],
+    spellDc: spellDcParts(overrides, buffs),
     unarmed: tired,
     weaponAttack: (weaponId) => [...buffParts(buffs, 'attack', weaponId), ...tired],
     weaponDamage: (weaponId) => buffParts(buffs, 'damage', weaponId),

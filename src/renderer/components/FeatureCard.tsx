@@ -6,9 +6,9 @@ import { withSaveDc } from '@/domain/derived'
 import { ROLE_LABEL } from '@/domain/labels'
 import { featureFoundBeyondCard, searchTokens } from '@/domain/search'
 import { NO_WARNINGS, turnActionOf, turnWarnings, warningText } from '@/domain/turn'
-import { buffParts, sum } from '@/domain/modifiers'
+import { spellDcParts, sum } from '@/domain/modifiers'
 import { useScoredCharacter } from '@/hooks/useScoredCharacter'
-import { selectBuffs } from '@/state/selectors'
+import { selectBuffs, selectOverrides } from '@/state/selectors'
 import { catalog, usePlayStore } from '@/state/session'
 import { useUiStore } from '@/state/uiStore'
 import { CastButton, CastRoundel } from './CardParts'
@@ -27,7 +27,7 @@ export const FeatureCard = memo(function FeatureCard({ feature }: { feature: Fea
   const foundInText = useUiStore((s) => featureFoundBeyondCard(feature, searchTokens(s.filters.query)))
   const [amount, setAmount] = useState('1')
 
-  const { tag } = withSaveDc(feature, useScoredCharacter(), usePlayStore((s) => sum(buffParts(selectBuffs(s), 'spellDc'))))
+  const { tag } = withSaveDc(feature, useScoredCharacter(), usePlayStore((s) => sum(spellDcParts(selectOverrides(s), selectBuffs(s)))))
   const isPool = feature.spend.kind === 'pool'
   const usable = cap > 0
 

@@ -7,6 +7,7 @@ import { buffName } from './buffs'
 import { buffEntry } from './buffState'
 import type { Call, CallOf, DropReason } from './calls'
 import type { Catalog } from './catalog'
+import { setOverride } from './overrideActions'
 import * as table from './tableActions'
 import { setTarget } from './targets'
 import { countAfterPip, tallyOf } from './deathSaves'
@@ -45,6 +46,8 @@ const RUNNERS: { [K in Call['type']]: Runner<K> } = {
   blessHeld: (state, _catalog, call, t) => table.setBlessHeld(state, call.held, t),
   blessDie: (state, _catalog, call, t) => table.setBlessDie(state, call.die, t),
   condition: (state, catalog, call, t) => table.setCondition(state, catalog, call.id, call.on, t),
+  conditionSource: (state, _catalog, call, t) => table.setConditionSource(state, call.id, call.source, t),
+  override: (state, catalog, call, t) => setOverride(state, catalog, call.stat, call.value, t),
   exhaustion: (state, catalog, call, t) => table.setExhaustion(state, catalog, call.delta, t),
   concentrate: (state, catalog, call, t) => actions.markConcentration(state, catalog, call.spellId, t),
   target: (state, _catalog, call, t) => setTarget(state, call.spellId, call.at, call.target, t),
@@ -116,6 +119,8 @@ const DROP_REASON: Record<Call['type'], DropReason> = {
   blessHeld: 'no-longer-needed',
   blessDie: 'no-longer-needed',
   condition: 'no-longer-needed',
+  conditionSource: 'no-longer-needed',
+  override: 'no-longer-needed',
   exhaustion: 'no-longer-needed',
   concentrate: 'no-longer-needed',
   target: 'no-longer-needed',

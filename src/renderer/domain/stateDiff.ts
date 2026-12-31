@@ -1,9 +1,10 @@
-import { ABILITIES, ABILITY_NAMES } from '@shared/constants'
+import { ABILITIES, ABILITY_NAMES, OVERRIDE_STATS } from '@shared/constants'
 import type { PlayState } from '@shared/schema'
 import type { Catalog } from './catalog'
 import { buffName } from './buffs'
 import { conditionName } from './conditions'
 import { sameValue } from './equal'
+import { OVERRIDE_LABEL } from './overrides'
 import { scoresOf, stackKeys } from './scores'
 import { effectText, overrideTexts } from './scoreText'
 
@@ -109,8 +110,21 @@ const DESCRIBERS: readonly { keys: readonly string[]; describe: Describer }[] = 
     describe: (from, to) => (from.heroicInspiration === to.heroicInspiration ? [] : [`Heroic Inspiration: ${heldText(from.heroicInspiration)} → ${heldText(to.heroicInspiration)}`])
   },
   {
-    keys: ['conditions'],
-    describe: (from, to) => describeSetChange('Conditions', from.conditions, to.conditions, conditionName)
+    keys: ['conditions', 'conditionSources'],
+    describe: (from, to) => [
+      ...describeSetChange('Conditions', from.conditions, to.conditions, conditionName),
+      // Only for a condition on both sides: one that starts or ends has said so above.
+      ...from.conditions
+        .filter((id) => to.conditions.includes(id) && from.conditionSources[id] !== to.conditionSources[id])
+        .map((id) => `${conditionName(id)} is from: ${orNone(from.conditionSources[id])} → ${orNone(to.conditionSources[id])}`)
+    ]
+  },
+  {
+    keys: ['overrides'],
+    describe: (from, to) =>
+      OVERRIDE_STATS.filter((stat) => from.overrides[stat]?.value !== to.overrides[stat]?.value).map(
+        (stat) => `${OVERRIDE_LABEL[stat]} set by you: ${orNone(from.overrides[stat]?.value)} → ${orNone(to.overrides[stat]?.value)}`
+      )
   },
   { keys: ['exhaustion'], describe: (from, to) => (from.exhaustion === to.exhaustion ? [] : [`Exhaustion: ${from.exhaustion} → ${to.exhaustion}`]) },
   {

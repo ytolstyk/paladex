@@ -18,8 +18,9 @@ import type { Catalog } from './catalog'
 import { CONDITION_INFO } from './conditions'
 import { afterMark, deathStatus, endingToast, tallyOf, toRemember, withTally } from './deathSaves'
 import { formatLog } from './log'
+import { cleanTarget } from './targets'
 import { settleTimers } from './timers'
-import { undoKey } from './undo'
+import { COALESCE_MS, undoKey } from './undo'
 
 /**
  * What a player carries from the table into their own turn: initiative, Bardic and Heroic Inspiration, conditions and death saves (the rolls marked by hand; hit points and rests move them too, in `actions.ts`). Same contract as `actions.ts`
@@ -116,12 +117,36 @@ export function setCondition(state: PlayState, catalog: Catalog, id: ConditionId
   // Filtering the full list (not pushing) keeps the saved list in CONDITIONS order.
   const conditions = CONDITIONS.filter((c) => (c === id ? on : state.conditions.includes(c)))
   const endedSpellId = on && info.incapacitating ? state.concentration : null
-  const entry: LogEntry = { t: now, kind: 'condition', condition: id, on, ...(endedSpellId ? { endedSpellId } : {}) }
+  // The name goes with the condition, and the line that ends it says whose it was.
+  const { [id]: source, ...conditionSources } = state.conditionSources
+  const entry: LogEntry = { t: now, kind: 'condition', condition: id, on, ...(endedSpellId ? { endedSpellId } : {}), ...(!on && source ? { target: source } : {}) }
   return {
-    state: appendLog(settleTimers({ ...state, conditions, concentration: endedSpellId ? null : state.concentration }, catalog), entry),
+    state: appendLog(settleTimers({ ...state, conditions, conditionSources, concentration: endedSpellId ? null : state.concentration }, catalog), entry),
     undo: { kind: 'edit', key: undoKey.condition(id) },
     entry,
     ...(endedSpellId ? { toast: `${info.name}: concentration on ${catalog.nameOf(endedSpellId)} ends` } : {})
+  }
+}
+
+/**
+ * Say who or what caused a condition that is on, or with '' take the name off. Never required. Null when the condition is not on
+ * (so a replay without it drops this too) or already says this.
+ */
+export function setConditionSource(state: PlayState, id: ConditionId, text: string, now: number): ActionResult | null {
+  const source = cleanTarget(text)
+  if (!state.conditions.includes(id) || (state.conditionSources[id] ?? '') === source) return null
+  const conditionSources = { ...state.conditionSources }
+  if (source) conditionSources[id] = source
+  else delete conditionSources[id]
+  const entry: LogEntry = { t: now, kind: 'condition-source', condition: id, ...(source ? { target: source } : {}) }
+  // Retyping the same condition's name straight away replaces the line, as the undo step does.
+  const last = state.log.at(-1)
+  const isRetype = last?.kind === 'condition-source' && last.condition === id && now - last.t <= COALESCE_MS
+  const log = isRetype ? state.log.slice(0, -1) : state.log
+  return {
+    state: appendLog({ ...state, log, conditionSources }, entry),
+    undo: { kind: 'edit', key: undoKey.conditionSource(id) },
+    entry
   }
 }
 

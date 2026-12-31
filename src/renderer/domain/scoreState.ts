@@ -2,19 +2,19 @@ import { ABILITIES, type ScoreChanges, type ScoreEffect } from '@shared/constant
 import type { PlayState } from '@shared/schema'
 import type { Character } from '@shared/types'
 import { endsAtRest, type RestKind } from './rests'
-import { buffParts, sum } from './modifiers'
+import { sum, vitalParts } from './modifiers'
 import { derivedAc, derivedHpMax, itemKey, placedKeys } from './scores'
 
 /** What the score changes mean for the play state. The arithmetic is `scores.ts`; the player's actions are `scoreActions.ts`. */
 
 /**
- * The one owner of "maximum hit points and armor class follow the scores and the active effects" (held to what a save can
+ * The one owner of "maximum hit points and armor class follow the scores, the player's overrides and the active effects" (held to what a save can
  * hold: AC at least 0, a maximum at least 1). Current hit points are held to the new maximum and
  * are never raised when it goes up: getting a maximum back is not healing. Returns the same state when nothing moves.
  */
 export function settleVitals(state: PlayState, character: Character): PlayState {
-  const hpMax = Math.max(1, derivedHpMax(character, state.scoreChanges) + sum(buffParts(state.buffs, 'hpMax')))
-  const ac = Math.max(0, derivedAc(character, state.scoreChanges) + sum(buffParts(state.buffs, 'ac')))
+  const hpMax = Math.max(1, derivedHpMax(character, state.scoreChanges) + sum(vitalParts(state.overrides, state.buffs, 'hpMax')))
+  const ac = Math.max(0, derivedAc(character, state.scoreChanges) + sum(vitalParts(state.overrides, state.buffs, 'ac')))
   const hp = Math.min(state.vitals.hp, hpMax)
   const { vitals } = state
   if (hpMax === vitals.hpMax && ac === vitals.ac && hp === vitals.hp) return state

@@ -1,5 +1,6 @@
 import { findKey } from '@/domain/findKeys'
 import { useCallback, useRef, useState } from 'react'
+import { partsText, vitalParts } from '@/domain/modifiers'
 import { hpPercent, LOW_HP_PERCENT } from '@/domain/vitals'
 import { useDismiss } from '@/hooks/useDismiss'
 import { usePlayStore } from '@/state/session'
@@ -22,6 +23,7 @@ export function HpControl(): React.JSX.Element | null {
     setAmount('')
     setOpen(false)
   }
+  const maxNote = usePlayStore((s) => (s.play ? partsText(vitalParts(s.play.overrides, s.play.buffs, 'hpMax')) : '')) || undefined
   const hpPct = hpPercent(vitals.hp, vitals.hpMax)
   const low = hpPct <= LOW_HP_PERCENT
   const parsed = Number.parseInt(amount, 10)
@@ -61,7 +63,7 @@ export function HpControl(): React.JSX.Element | null {
         </div>
         <span className="vital__value">
           {vitals.hp}
-          <span className="vital__of"> of {vitals.hpMax}</span>
+          <span className="vital__of" title={maxNote}> of {vitals.hpMax}</span>
           {vitals.tempHp > 0 && <span className="vital__temp"> +{vitals.tempHp}</span>}
         </span>
         <span className="vital__label">Hit points</span>

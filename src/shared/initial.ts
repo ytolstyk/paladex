@@ -30,6 +30,8 @@ export function createInitialPlayState(input: InitialStateInput, now: number): P
     bless: { held: false, die: DEFAULT_BLESS_DIE },
     heroicInspiration: false,
     conditions: [],
+    conditionSources: {},
+    overrides: {},
     exhaustion: 0,
     deathSaves: emptyDeathSaves(),
     carryDeathFailures: false,

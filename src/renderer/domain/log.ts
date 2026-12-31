@@ -2,6 +2,7 @@ import { ABILITY_NAMES, DEATH_SAVE_LIMIT, EXHAUSTION_MAX } from '@shared/constan
 import type { LogEntry } from '@shared/schema'
 import { buffName } from './buffs'
 import { CONDITION_INFO } from './conditions'
+import { OVERRIDE_LABEL } from './overrides'
 import { TURN_STEP_LABEL } from './labels'
 import { effectText } from './scoreText'
 
@@ -38,7 +39,22 @@ function conditionText(entry: LogEntry, nameOf: (id: string) => string): string 
   if (!entry.condition) return 'A condition changed'
   const info = CONDITION_INFO[entry.condition]
   const broken = brokenText(entry, nameOf)
-  return `${entry.on === false ? info.ended : info.began}${broken}`
+  const from = entry.target ? ` (${entry.target})` : ''
+  return `${entry.on === false ? info.ended : info.began}${from}${broken}`
+}
+
+/** "Frightened: from Strahd". Hand-edited entries may lack the condition. */
+function conditionSourceText(entry: LogEntry): string {
+  if (!entry.condition) return 'A condition changed'
+  const name = CONDITION_INFO[entry.condition].name
+  return entry.target ? `${name}: from ${entry.target}` : `${name}: name cleared`
+}
+
+/** "Speed (ft) set to 40", or back to the sheet's. */
+function overrideText(entry: LogEntry): string {
+  if (!entry.stat) return 'A number changed'
+  const name = OVERRIDE_LABEL[entry.stat]
+  return entry.amount === undefined ? `${name} back to the sheet's` : `${name} set to ${entry.amount}`
 }
 
 /** "Exhaustion level 2", or "Exhaustion gone". Hand-edited entries may lack the level. */
@@ -132,6 +148,10 @@ export function formatLog(entry: LogEntry, nameOf: (id: string) => string = (id)
       return `${name} has ended`
     case 'condition':
       return conditionText(entry, nameOf)
+    case 'condition-source':
+      return conditionSourceText(entry)
+    case 'override':
+      return overrideText(entry)
     case 'exhaustion':
       return exhaustionText(entry, nameOf)
     case 'concentrate': {
