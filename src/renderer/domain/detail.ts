@@ -12,7 +12,8 @@ import {
   describeSpellCost,
   describeSpellKind,
   describeWeaponKind,
-  paragraphsOf
+  textBlocks,
+  type TextBlock
 } from './describe'
 import { ATTUNEMENT_LABEL, TRAIT_KIND_LABEL, TRAIT_WHEN_LABEL } from './labels'
 
@@ -34,11 +35,8 @@ export function detailEntry(catalog: Catalog, id: string): DetailEntry | null {
   return trait ? { kind: 'trait', trait } : null
 }
 
-/** A paragraph of the drawer's text; `lead` is a bold run-in heading ("Heavy."). */
-export interface DetailParagraph {
-  lead?: string
-  text: string
-}
+/** A paragraph or table of the drawer's text; `lead` is a bold run-in heading ("Heavy."). */
+export type DetailBlock = TextBlock & { lead?: string }
 
 export interface DetailModel {
   title: string
@@ -46,7 +44,7 @@ export interface DetailModel {
   summary: string
   /** Label and value pairs; a fact with nothing to say is left out. */
   facts: { label: string; text: string }[]
-  paragraphs: DetailParagraph[]
+  blocks: DetailBlock[]
 }
 
 type Fact = [label: string, text: string | false | null | undefined]
@@ -87,7 +85,7 @@ function describeSpell(spell: Spell, catalog: Catalog): DetailParts {
       ['Save or attack', spell.tag],
       ['Costs', describeSpellCost(spell, catalog)]
     ],
-    paragraphs: paragraphsOf(spell.description).map((text) => ({ text }))
+    blocks: textBlocks(spell.description)
   }
 }
 
@@ -101,7 +99,7 @@ function describeFeature(feature: Feature, catalog: Catalog): DetailParts {
       ['Save or attack', feature.tag],
       ['Costs', describeFeatureCost(feature, catalog)]
     ],
-    paragraphs: paragraphsOf(feature.description).map((text) => ({ text }))
+    blocks: textBlocks(feature.description)
   }
 }
 
@@ -120,10 +118,10 @@ function describeWeapon(weapon: Weapon, character: ScoredCharacter, mods: Modifi
       ['Disadvantage', attack.disadvantage],
       ['Attunement', weapon.attunement && ATTUNEMENT_LABEL[weapon.attunement]]
     ],
-    paragraphs: [
+    blocks: [
       ...weapon.properties.map((p) => ({ lead: p.name, text: p.text })),
       ...(mastery ? [{ lead: `Mastery: ${mastery.name}${mastery.known ? '' : ' (not chosen)'}`, text: describeMastery(mastery).tooltip }] : []),
-      ...paragraphsOf(weapon.description).map((text) => ({ text }))
+      ...textBlocks(weapon.description)
     ]
   }
 }
@@ -138,6 +136,6 @@ function describeTrait(trait: Trait, catalog: Catalog): DetailParts {
       ['When', TRAIT_WHEN_LABEL[trait.when]],
       ['See also', trait.related?.map((id) => catalog.nameOf(id)).join(', ')]
     ],
-    paragraphs: paragraphsOf(trait.text).map((text) => ({ text }))
+    blocks: textBlocks(trait.text)
   }
 }

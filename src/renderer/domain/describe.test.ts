@@ -8,6 +8,7 @@ import {
   describeSpellKind,
   describeWeaponKind,
   paragraphsOf,
+  textBlocks,
   plural
 } from './describe'
 import { bless, cappedPool, guidance, layOnHands, protection, smite, testCatalog, vowOfEnmity, weapon } from './testing'
@@ -80,5 +81,34 @@ describe('paragraphsOf and plural', () => {
     expect(plural(1, 'attack', 'attacks')).toBe('1 attack')
     expect(plural(0, 'attack', 'attacks')).toBe('0 attacks')
     expect(plural(2, 'attack', 'attacks')).toBe('2 attacks')
+  })
+})
+
+describe('textBlocks', () => {
+  it('turns consecutive pipe lines into a table between the paragraphs', () => {
+    expect(textBlocks('Before\nLevel | Spells\r\n3 | Bane, Hunter’s Mark\nAfter')).toEqual([
+      { text: 'Before' },
+      { table: { head: ['Level', 'Spells'], rows: [['3', 'Bane, Hunter’s Mark']] } },
+      { text: 'After' }
+    ])
+  })
+
+  it('keeps empty header cells and drops a repeated header', () => {
+    expect(textBlocks(' | | Mod | Save\r\nSTR | 18 | +4 | +4\r\n | | Mod | Save\r\nINT | 6 | -2 | -2')).toEqual([
+      {
+        table: {
+          head: ['', '', 'Mod', 'Save'],
+          rows: [
+            ['STR', '18', '+4', '+4'],
+            ['INT', '6', '-2', '-2']
+          ]
+        }
+      }
+    ])
+  })
+
+  it('leaves a lone pipe line as text', () => {
+    expect(textBlocks('Either | or')).toEqual([{ text: 'Either | or' }])
+    expect(textBlocks(undefined)).toEqual([])
   })
 })

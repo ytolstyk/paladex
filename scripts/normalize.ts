@@ -140,7 +140,7 @@ export function resolvePlaceholders(text: string, ctx: PlaceholderContext): stri
   return text.replace(/\{\{([^{}]{0,200})\}\}/g, (_, inner: string) => resolvePlaceholder(inner, ctx) ?? '[see D&D Beyond]')
 }
 
-const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&rsquo;': '’', '&lsquo;': '‘', '&quot;': '"', '&ndash;': '–', '&mdash;': '—', '&times;': '×', '&lt;': '<', '&gt;': '>' }
+const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&rsquo;': '’', '&lsquo;': '‘', '&quot;': '"', '&minus;': '−', '&ldquo;': '“', '&rdquo;': '”', '&ndash;': '–', '&mdash;': '—', '&times;': '×', '&lt;': '<', '&gt;': '>' }
 
 /**
  * D&D Beyond marks cross-references in text as `[rules]Disadvantage[/rules]`, `[wprop]Thrown[/wprop]` or

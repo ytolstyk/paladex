@@ -3025,6 +3025,23 @@ button.vital:hover .vital__value {
   margin-bottom: var(--space-3);
   line-height: 1.45;
 }
+.drawer__table {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.drawer__table :is(th, td) {
+  padding: 3px var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.drawer__table th {
+  color: var(--second-lit);
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
 
 /* ───────── Stats (abilities, saving throws, passives, skills) ───────── */
 /* Two classes: `.spell-level__cards` is declared later and would win a tie. */

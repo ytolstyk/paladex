@@ -75,5 +75,38 @@ export function paragraphsOf(text: string | undefined): string[] {
   return text ? text.split('\n').filter((line) => line.trim() !== '') : []
 }
 
+export interface TextTable {
+  head: string[]
+  rows: string[][]
+}
+
+export type TextBlock = { text: string; table?: never } | { table: TextTable; text?: never }
+
+/**
+ * Paragraphs and tables, in order. The importer flattens a sheet table to one line per row with `|` between cells, so two or
+ * more such lines in a row are a table whose first line is its header. A repeated header (a stat block split in two) is dropped.
+ */
+export function textBlocks(text: string | undefined): TextBlock[] {
+  const blocks: TextBlock[] = []
+  let run: string[] = []
+  const flush = (): void => {
+    const [head, ...rows] = run.map((line) => line.split('|').map((cell) => cell.trim()))
+    if (head && rows.length > 0) {
+      const repeatsHead = (row: string[]): boolean => row.join('|') === head.join('|')
+      blocks.push({ table: { head, rows: rows.filter((row) => !repeatsHead(row)) } })
+    } else blocks.push(...run.map((line) => ({ text: line })))
+    run = []
+  }
+  for (const line of paragraphsOf(text)) {
+    if (line.includes('|')) run.push(line)
+    else {
+      flush()
+      blocks.push({ text: line })
+    }
+  }
+  flush()
+  return blocks
+}
+
 /** "1 spell" / "3 spells". */
 export const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`

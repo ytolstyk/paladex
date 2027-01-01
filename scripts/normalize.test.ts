@@ -507,6 +507,7 @@ describe('placeholder resolution', () => {
   })
 
   it('strips tags and entities from HTML', () => {
+    expect(htmlToText('<td>&minus;2</td>')).toBe('−2')
     expect(htmlToText('<p>You&nbsp;gain&rsquo;s <b>this</b>.</p>')).toBe('You gain’s this.')
   })
 

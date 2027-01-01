@@ -49,13 +49,13 @@ describe('describeDetail', () => {
       Damage: '1d8+3 bludgeoning, 1d10+3 with two hands',
       'Reach or range': 'Reach 5 ft'
     })
-    expect(detail.paragraphs.map((p) => p.lead)).toEqual(['Heavy', 'Mastery: Push (not chosen)'])
+    expect(detail.blocks.map((p) => p.lead)).toEqual(['Heavy', 'Mastery: Push (not chosen)'])
   })
 
   it('a magic weapon names its attunement and carries its own description, a paragraph per line', () => {
     const detail = model('weapon:ward')
     expect(detail.facts.find((f) => f.label === 'Attunement')?.text).toBe('Needs attunement (not attuned)')
-    expect(detail.paragraphs.map((p) => p.text)).toEqual(['Six charges.', 'It fades.'])
+    expect(detail.blocks.map((p) => p.text)).toEqual(['Six charges.', 'It fades.'])
   })
 
   it('a trait says where it is from and when it applies, with a paragraph per line of its text', () => {
@@ -63,7 +63,7 @@ describe('describeDetail', () => {
     expect(detail.title).toBe('Darkvision')
     expect(detail.kind).toBe('Species trait')
     expect(Object.fromEntries(detail.facts.map((f) => [f.label, f.text]))).toEqual({ From: 'Dragonborn', When: 'Always on' })
-    expect(detail.paragraphs.map((p) => p.text)).toEqual(['Sixty feet.', 'See in the dark.'])
+    expect(detail.blocks.map((p) => p.text)).toEqual(['Sixty feet.', 'See in the dark.'])
   })
 
   it('a trait names the spells and tiles it points at', () => {
