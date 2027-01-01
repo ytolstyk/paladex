@@ -32,7 +32,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   `cast` log line (`LogEntry.target`) each carry the name, and either may be missing. `setTarget` is the one writer (`Call` kind `target`; strict log kind `target`: rollback only; it raises no toast).
 - `affectsOthers` (targets include ally or enemy, smites and area spells too) decides the prompt, the timer row's control and the History line's.
 - `TargetPrompt` (after a cast, in the `.notices` stack with the toast) keeps typed text in `uiStore.namePrompt`; `SpellCard` calls `saveNameDraft` BEFORE `cast`, so the new cast's toast and Undo stay newest.
-  `useDismiss` ignores presses in `.notices`. `TargetField` is the in-place editor.
+  `useDismiss` ignores presses in `.notices`. `TargetField` is the in-place editor; in timer rows and History it has its own line (`.target-line`).
 
 ## Finding spells, and the table panel
 

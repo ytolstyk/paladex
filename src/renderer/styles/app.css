@@ -485,7 +485,7 @@ button {
 /* ───────── Spell timers ───────── */
 .timer-list {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1607,14 +1607,6 @@ button {
 .target-prompt__chips .chip {
   overflow-wrap: anywhere;
 }
-/* The name on a casting, inside a timer row or a history line: it takes the room left and is cut off, never wraps the row */
-.timer__name,
-.history__name {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-}
 .target-field {
   flex: 0 1 auto;
   min-width: 0;
@@ -1636,6 +1628,25 @@ button {
   flex: 1;
   min-width: 0;
   width: 100%;
+}
+/* Who a casting is on has a line of its own (timer rows and History), so the field never fights the rest of the row for room */
+.target-line {
+  grid-column: 1 / -1;
+  display: flex;
+  min-width: 0;
+  margin-bottom: 2px;
+}
+.history__use > .target-line {
+  grid-column: 2 / -1;
+}
+.target-line .target-field {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--second-lit);
 }
 .turn-line__target {
   display: -webkit-box;

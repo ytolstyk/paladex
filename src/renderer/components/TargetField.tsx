@@ -7,7 +7,7 @@ export function TargetField({ spellId, at, target }: { spellId: string; at: numb
   return (
     <NameField
       name={target}
-      text={target ? `on ${target}` : 'who?'}
+      text={target ? `on ${target}` : '+ who got it'}
       title={target ? `On ${target}: press to change` : 'Say who got it'}
       label="Who got it"
       onSave={(typed) => setTarget(spellId, at, typed)}

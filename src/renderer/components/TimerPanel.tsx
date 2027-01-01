@@ -29,12 +29,7 @@ export function TimerPanel(): React.JSX.Element | null {
           const { text, soon } = timerView(timer.remaining, turnSeconds)
           return (
             <li key={timer.spellId} className="timer" data-soon={soon || undefined}>
-              <span className="timer__name">
-                {name}
-                {spell && affectsOthers(spell) && (
-                  <TargetField key={`${timer.spellId}:${timer.at}`} spellId={timer.spellId} at={timer.at ?? null} target={timer.target ?? ''} />
-                )}
-              </span>
+              <span className="timer__name">{name}</span>
               <span className="timer__left" title={`${formatSpan(timer.remaining)} left of ${formatSpan(timer.total)}`}>
                 {text}
               </span>
@@ -42,6 +37,11 @@ export function TimerPanel(): React.JSX.Element | null {
                 End
               </button>
               {/* Drawn with scale, not width, so a tick never lays the rail out again. */}
+              {spell && affectsOthers(spell) && (
+                <div className="target-line">
+                  <TargetField key={`${timer.spellId}:${timer.at}`} spellId={timer.spellId} at={timer.at ?? null} target={timer.target ?? ''} />
+                </div>
+              )}
               <span className="timer__bar" aria-hidden="true">
                 <span className="timer__fill" style={{ transform: `scaleX(${Math.min(1, timer.remaining / timer.total)})` }} />
               </span>

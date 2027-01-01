@@ -38,11 +38,13 @@ const HistoryItem = memo(function HistoryItem({ row }: { row: HistoryRow }): Rea
       <time className="muted history__time" dateTime={when.toISOString()}>
         {clock.format(when)}
       </time>
-      <span className="history__name">
-        {catalog.nameOf(row.use.id)}
-        {spell && affectsOthers(spell) && <TargetField key={`${row.use.id}:${row.t}`} spellId={row.use.id} at={row.t} target={row.use.target ?? ''} />}
-      </span>
+      <span>{catalog.nameOf(row.use.id)}</span>
       {how && <span className="muted history__how">{how}</span>}
+      {spell && affectsOthers(spell) && (
+        <div className="target-line">
+          <TargetField key={`${row.use.id}:${row.t}`} spellId={row.use.id} at={row.t} target={row.use.target ?? ''} />
+        </div>
+      )}
     </li>
   )
 })
