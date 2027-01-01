@@ -16,7 +16,7 @@ import { placeWindow, WindowStateStore, type WindowDefaults } from './windowStat
 const WINDOW: WindowDefaults = { width: 1280, height: 760, minWidth: 960, minHeight: 560 }
 /** How long to wait after the last move/resize before writing the window's frame to disk. */
 const WINDOW_SAVE_DELAY_MS = 400
-const WINDOW_BACKGROUND = '#1b130d' // matches --oak in tokens.css so there is no white flash
+const WINDOW_BACKGROUND = '#1e1109' // matches --oak in tokens.css so there is no white flash
 const isProdProfile = app.isPackaged || process.env['PALADEX_PROFILE'] === 'prod'
 const isDevProfile = !isProdProfile
 

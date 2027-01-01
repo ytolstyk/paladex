@@ -864,3 +864,11 @@ html[data-ambient='off'] .cp-bar__fill {
     overflow: auto;
   }
 }
+
+/* The same corners as the sheet (surfaces.css), at zero specificity. */
+:where(.cp-chip, .cp-tile, .cp-res, .cp-status, .cp-bar, .cp-condition, .cp-pool__bar, .cp-hp__temp) {
+  border-radius: var(--radius-control);
+}
+:where(.cp-tag) {
+  border-radius: min(var(--radius-control), 0.3rem);
+}

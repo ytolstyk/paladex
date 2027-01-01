@@ -5,10 +5,10 @@
  */
 export const THEMES = [
   { id: 'oak', name: 'Candlelit Oak', blurb: 'Warm dark wood and gold leaf. The original look.' },
-  { id: 'moon', name: 'Moonlit Steel', blurb: 'Cool slate with a silver accent. Easy on the eyes at night.' },
+  { id: 'moon', name: 'Moonlit Steel', blurb: 'Deep night blue and silver under a scatter of stars.' },
   { id: 'glade', name: 'Elven Glade', blurb: 'Deep forest green with leaf-gold trim.' },
-  { id: 'ember', name: 'Ember Court', blurb: 'Burgundy and banked coals, with a copper accent.' },
-  { id: 'parchment', name: 'Parchment & Ink', blurb: 'Light aged paper and dark ink, for bright rooms.' },
+  { id: 'ember', name: 'Ember Court', blurb: 'Wine-dark red and banked coals, with a copper accent.' },
+  { id: 'parchment', name: 'Parchment & Ink', blurb: 'Ivory paper, dark ink and a garnet seal, for bright rooms.' },
   { id: 'contrast', name: 'High Contrast', blurb: 'Black and white with a bold yellow accent, for maximum legibility.' }
 ] as const
 

@@ -121,7 +121,9 @@ const TEXT_PAIRS: readonly [string, string][] = [
   ['on-gules', 'gules'],
   ['on-azure', 'azure'],
   ['on-second', 'second'],
-  ['on-third', 'third']
+  ['on-third', 'third'],
+  ['cta-on', 'cta-a'],
+  ['cta-on', 'cta-b']
 ]
 
 /** The disabled cast button: deliberately muted, still readable. Held to the large-text bar, not AA. */

@@ -5,6 +5,7 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/themes.css'
 import './styles/app.css'
+import './styles/surfaces.css' // tokens only
 import './styles/deathsaves.css'
 import './styles/backdrop.css'
 import './styles/companion.css'

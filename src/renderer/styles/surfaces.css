@@ -1,0 +1,78 @@
+/*
+ * Shape and depth tokens: how a surface is built, as opposed to what color it is (tokens.css, themes.css).
+ * ONLY custom property declarations belong here. Element and class rules stay in app.css and companion.css, so that
+ * state rules (hover, pressed, disabled, held) keep their order and specificity.
+ * Declared on [data-theme] as well as :root because these reference var() (see the note in tokens.css).
+ * Text sits on these fills, so a gradient only runs between --vellum and --vellum-deep, which the theme test measures.
+ */
+:root,
+[data-theme] {
+  --radius-panel: 9px;
+  --radius-card: 8px;
+  --radius-control: 6px;
+
+  --fill-panel: linear-gradient(var(--vellum), var(--vellum-deep) 70%);
+  --fill-card: linear-gradient(var(--vellum), var(--vellum-deep));
+  --fill-bar: linear-gradient(var(--oak), var(--oak-shadow));
+  --fill-control: linear-gradient(var(--vellum-raised), var(--vellum));
+
+  --edge: color-mix(in srgb, var(--gold) 26%, transparent);
+  --edge-control: color-mix(in srgb, var(--gold) 38%, transparent);
+  --edge-light: color-mix(in srgb, var(--bone) 11%, transparent);
+  --lift: 0 1px 2px var(--shadow-md), 0 6px 14px -4px var(--shadow-md);
+
+  /* Quiet secondary marks: filled, not outlined */
+  --chip-fill: color-mix(in srgb, var(--bone) 7%, transparent);
+  --chip-edge: color-mix(in srgb, var(--bone) 9%, transparent);
+
+  --wash: 30%;
+  --stud-size: 14px;
+  --stud-strength: 0.8;
+}
+
+/* Moonlit Steel: crisper, machined corners */
+[data-theme='moon'] {
+  --radius-panel: 5px;
+  --radius-card: 5px;
+  --radius-control: 3px;
+  --edge: color-mix(in srgb, var(--gold) 30%, transparent);
+  --edge-light: color-mix(in srgb, var(--gold-bright) 20%, transparent);
+}
+
+/* Elven Glade: soft, grown shapes */
+[data-theme='glade'] {
+  --radius-panel: 16px;
+  --radius-card: 14px;
+  --radius-control: 12px;
+  --stud-strength: 0.6;
+}
+
+/* Parchment & Ink: cut paper, fine ink rules, shallow shadows */
+[data-theme='parchment'] {
+  --radius-panel: 3px;
+  --radius-card: 3px;
+  --radius-control: 2px;
+  --edge: color-mix(in srgb, var(--bone) 24%, transparent);
+  --edge-control: color-mix(in srgb, var(--bone) 36%, transparent);
+  --edge-light: color-mix(in srgb, white 70%, transparent);
+  --lift: 0 1px 1px var(--shadow-sm), 0 5px 14px -6px var(--shadow-md);
+  --wash: 22%;
+}
+
+/* High Contrast: flat solid fills and full-strength borders. Legibility is its whole purpose. */
+[data-theme='contrast'] {
+  --radius-panel: 2px;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --fill-panel: linear-gradient(var(--vellum-deep), var(--vellum-deep));
+  --fill-card: linear-gradient(var(--vellum), var(--vellum));
+  --fill-bar: linear-gradient(var(--oak-shadow), var(--oak-shadow));
+  --fill-control: linear-gradient(var(--vellum-raised), var(--vellum-raised));
+  --edge: var(--gold-dim);
+  --edge-control: var(--gold-dim);
+  --edge-light: transparent;
+  --lift: 0 0 transparent;
+  --chip-fill: transparent;
+  --chip-edge: var(--gold-dim);
+  --wash: 0%;
+}

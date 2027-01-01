@@ -245,9 +245,9 @@ Each theme is previewed as a miniature of the sheet, and choosing one applies in
 | Theme | Character |
 | --- | --- |
 | Candlelit Oak | Warm dark wood and gold leaf (the default) |
-| Moonlit Steel | Cool slate with a silver accent |
+| Moonlit Steel | Deep night blue and silver, under stars |
 | Elven Glade | Deep forest green with leaf-gold trim |
-| Ember Court | Burgundy and banked coals, copper accent |
+| Ember Court | Wine-dark red and banked coals, copper accent |
 | Parchment & Ink | The one light theme, for bright rooms |
 | High Contrast | Black and white with a bold yellow accent |
 

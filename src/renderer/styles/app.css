@@ -68,6 +68,29 @@ button {
   transform: translateY(1px);
 }
 
+/* Corners, in one place. :where() keeps this at zero specificity, so any component rule can still say otherwise. */
+:where(.panel, .steps, .toast, .target-prompt, .filter-panel, .tray, .finder, .sheet-dialog, .viewer, .hp-popover, .theme-option, .history__list, .attack-strip) {
+  border-radius: var(--radius-panel);
+}
+:where(.spell-card, .stat-card, .painting-strip, .theme-preview) {
+  border-radius: var(--radius-card);
+}
+:where(.btn, .chip, .step, .field, .turn-step, .cast-button, .tag, .notice, .trait-link, .icon-button, .prep-toggle, .dial__roll, .inspiration__button, .weapon-prop, .banner__condition) {
+  border-radius: var(--radius-control);
+}
+:where(.range) {
+  border-radius: min(var(--radius-control), 5px);
+}
+:where(.components__mark) {
+  border-radius: min(var(--radius-control), 5px);
+}
+:where(.stage-tab) {
+  border-radius: min(var(--radius-control), 10px) min(var(--radius-control), 10px) 0 0;
+}
+:where(.panel::after, .spell-card[data-active]::after, .fx-layer::after) {
+  border-radius: inherit;
+}
+
 /* ───────── Layout ───────── */
 .app {
   position: relative;
@@ -115,13 +138,11 @@ button {
   align-items: center;
   gap: var(--space-5);
   padding: 0 var(--space-5) 0 92px; /* clears the macOS traffic lights */
-  background: var(--oak-shadow);
+  background: var(--fill-bar);
   border-bottom: 1px solid var(--gold-dim);
-  /* a second, finer gilt rule beneath the first */
   box-shadow:
-    0 2px 0 var(--oak-shadow),
-    0 3px 0 var(--rule),
-    0 6px 14px var(--shadow-sm);
+    0 1px 0 var(--rule-faint),
+    0 8px 20px var(--shadow-md);
   -webkit-app-region: drag;
 }
 .banner__id {
@@ -332,13 +353,11 @@ button {
 .panel {
   position: relative;
   padding: var(--space-3) var(--space-4);
-  background: var(--grain), var(--vellum-deep);
-  border: 1px solid var(--gold-dim);
-  /* double gilt rule */
+  background: var(--grain), var(--fill-panel);
+  border: 1px solid var(--edge);
   box-shadow:
-    inset 0 0 0 3px var(--vellum-deep),
-    inset 0 0 0 4px var(--rule-strong),
-    0 6px 16px var(--shadow-sm);
+    inset 0 1px 0 var(--edge-light),
+    var(--lift);
 }
 /* Gilt corner studs, painted through alpha masks so the active theme's gold shows */
 .panel::after {
@@ -347,10 +366,10 @@ button {
   inset: 0;
   pointer-events: none;
   background: var(--gold);
-  opacity: 0.75;
+  opacity: var(--stud-strength);
   mask-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br);
   mask-repeat: no-repeat;
-  mask-size: 18px 18px;
+  mask-size: var(--stud-size) var(--stud-size);
   mask-position:
     left 5px top 5px,
     right 5px top 5px,
@@ -370,7 +389,7 @@ button {
   gap: var(--space-2);
   margin-bottom: var(--space-2);
   padding-bottom: 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--second) 40%, transparent);
+  background: linear-gradient(90deg, var(--second), color-mix(in srgb, var(--second) 30%, transparent) 60%, transparent) left bottom / 100% 1px no-repeat;
 }
 .panel__title svg {
   flex: none;
@@ -782,10 +801,10 @@ button {
   color: var(--bone);
 }
 .stage-tab[aria-selected='true'] {
-  margin-bottom: -1px; /* sits on the strip's rule, so the chosen tab opens into the view below */
-  background: var(--vellum);
-  border-color: var(--rule-strong);
-  border-top: 2px solid var(--second-lit);
+  margin-bottom: -1px; /* sits on the strip's rule */
+  background: linear-gradient(transparent, color-mix(in srgb, var(--second) 20%, transparent));
+  border-top: 2px solid transparent;
+  box-shadow: inset 0 -3px 0 var(--second-lit);
   color: var(--second-lit);
   font-weight: 700;
 }
@@ -930,10 +949,16 @@ button {
   align-items: start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  background: var(--grain), var(--vellum);
-  border: 1px solid var(--rule);
+  /* The role wash stays in the badge column: no text sits on it. The card below it is opaque (cast effects start behind). */
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--tincture) var(--wash), transparent), transparent 46px),
+    var(--grain),
+    var(--fill-card);
+  border: 1px solid var(--edge);
   border-left: 6px solid var(--tincture);
-  box-shadow: 0 3px 10px var(--shadow-sm);
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    var(--lift);
   /* only compositor-friendly properties ease; the hover shadow snaps rather than repainting the card every frame */
   transition:
     transform var(--dur-base) var(--ease-out),
@@ -952,8 +977,9 @@ button {
 .spell-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 8px 18px var(--shadow-md),
-    -6px 0 14px -6px var(--tincture);
+    inset 0 1px 0 var(--edge-light),
+    0 10px 22px var(--shadow-md),
+    -6px 0 16px -6px var(--tincture);
 }
 :is(.spell-card, .fx-layer, .fx-row__card)[data-role='offense'] {
   --tincture: var(--role-offense);
@@ -1189,7 +1215,7 @@ button {
 }
 .components__mark[data-needed] {
   border-style: solid;
-  border-color: var(--rule-strong);
+  border-color: var(--chip-edge);
   background: var(--tint-dim);
   color: var(--bone);
   font-weight: 700;
@@ -1286,14 +1312,18 @@ button {
   /* the first layer is a sheen that sweeps across the gilt on hover */
   background:
     linear-gradient(105deg, transparent 30%, var(--specular) 50%, transparent 70%) no-repeat -130% 0 / 60% 100%,
-    linear-gradient(var(--gold-bright), var(--gold));
+    linear-gradient(var(--cta-a), var(--cta-b));
   transition: background-position 0.6s var(--ease-out);
-  border: 1px solid var(--gold-deep);
-  color: var(--on-gold);
+  border: 1px solid color-mix(in srgb, var(--cta-b) 70%, black);
+  color: var(--cta-on);
   font-family: var(--font-display);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--gold-deep);
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    inset 0 -2px 0 var(--shadow-sm),
+    0 2px 0 color-mix(in srgb, var(--cta-b) 55%, black),
+    0 5px 10px var(--shadow-sm);
 }
 .cast-button__level {
   font-family: var(--font-text);
@@ -1366,8 +1396,9 @@ button {
   justify-content: space-between;
   gap: var(--space-4);
   padding: 0 var(--space-5);
-  background: var(--oak-shadow);
-  border-top: 1px solid var(--gold-dim);
+  background: var(--fill-bar);
+  border-top: 1px solid var(--edge);
+  box-shadow: 0 -6px 16px var(--shadow-sm);
 }
 .footer__log {
   flex: 1 1 auto;
@@ -1391,8 +1422,9 @@ button {
 }
 .btn {
   padding: 5px 14px;
-  background: var(--vellum-raised);
-  border: 1px solid var(--gold-dim);
+  background: var(--fill-control);
+  border: 1px solid var(--edge-control);
+  box-shadow: inset 0 1px 0 var(--edge-light);
   cursor: pointer;
 }
 .btn:hover:not(:disabled, [aria-disabled='true']) {
@@ -1406,6 +1438,7 @@ button {
 .btn--quiet {
   background: none;
   border-color: transparent;
+  box-shadow: none;
   color: var(--bone-dim);
 }
 .btn--danger {
@@ -1672,8 +1705,8 @@ button {
 }
 .chip {
   padding: 1px 10px;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
+  background: var(--chip-fill);
+  border: 1px solid var(--chip-edge);
   color: var(--bone);
   cursor: pointer;
 }
@@ -1705,7 +1738,8 @@ button {
   min-width: 190px;
   padding: 4px 10px;
   background: var(--vellum-deep);
-  border: 1px solid var(--gold-dim);
+  border: 1px solid var(--edge-control);
+  box-shadow: inset 0 2px 5px var(--tint-dim);
   color: var(--bone);
   font: inherit;
   user-select: text;
@@ -1910,8 +1944,8 @@ button {
 .step {
   min-width: 24px;
   padding: 0 3px;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
+  background: var(--chip-fill);
+  border: 1px solid var(--edge-control);
   color: var(--bone-dim);
   font-size: 0.82rem;
   cursor: pointer;
@@ -2730,8 +2764,8 @@ button.vital:hover .vital__value {
   align-items: baseline;
   gap: 4px;
   padding: 4px var(--space-2);
-  background: transparent;
-  border: 1px solid var(--rule-strong);
+  background: var(--chip-fill);
+  border: 1px solid var(--chip-edge);
   color: var(--bone);
   text-align: left;
   cursor: pointer;
@@ -2791,7 +2825,7 @@ button.vital:hover .vital__value {
   grid-row: 2;
   overflow-y: auto;
   padding: var(--space-4);
-  background: var(--grain), var(--vellum-deep);
+  background: var(--grain), var(--fill-panel);
   border-left: 1px solid var(--gold-dim);
   outline: none; /* focus lands on the heading and the box for Esc; the heading shows it */
 }
@@ -3002,10 +3036,12 @@ button.vital:hover .vital__value {
   display: grid;
   gap: 2px;
   padding: var(--space-2) var(--space-3);
-  background: var(--grain), var(--vellum);
-  border: 1px solid var(--rule);
+  background: var(--grain), var(--fill-card);
+  border: 1px solid var(--edge);
   border-left: 6px solid var(--iron);
-  box-shadow: 0 3px 10px var(--shadow-sm);
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    var(--lift);
   animation: rise-in 0.3s var(--ease-out) backwards;
   animation-delay: calc(min(sibling-index(), 8) * 20ms);
 }
@@ -3586,7 +3622,7 @@ button.vital:hover .vital__value {
   align-self: flex-end;
   width: 28px;
   height: 9px;
-  background: linear-gradient(var(--gold-bright), var(--gold));
+  background: linear-gradient(var(--cta-a), var(--cta-b));
   border: 1px solid var(--gold-deep);
 }
 .theme-preview__roles {

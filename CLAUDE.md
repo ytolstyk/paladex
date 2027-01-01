@@ -352,13 +352,20 @@ schema, vitest for tests. See README.md for scripts and layout.
   missing a token, has an orphaned CSS block, or a text pair drops below WCAG AA (4.5:1). Candlelit Oak predates the
   check, so four of its specific pairs are allowlisted at 3:1 in `KNOWN_BELOW_AA`; do not add to that list. Palette
   values must be 3- or 6-digit hex literals (the test throws on anything else).
-- Adding a theme: palette CSS block, `THEMES` entry, backdrop rules in `backdrop.css` (or `display: none`), run tests. Steps are in README.md.
+- Shape and depth (radii, fills, edges, lift, chip fill, role wash, corner studs) are tokens in `styles/surfaces.css`, with each theme's character in its own block
+  there. That file holds only custom properties, so state rules in `app.css` keep their order; High Contrast flattens everything there. Palette blocks cannot
+  hold these (the theme test requires identical, hex-only sets). Text sits on the fills, so a fill only runs between `--vellum` and `--vellum-deep`, and a card's
+  role wash stops before the text column (role labels are already near the contrast limit). Rounded corners are one `:where()` list in `app.css` (and `companion.css`).
+- The Cast button's fill is its own palette trio, `--cta-a` / `--cta-b` / `--cta-on` (gold in dark themes, garnet on Parchment).
+- Adding a theme: palette CSS block, `THEMES` entry, backdrop rules in `backdrop.css` (or `display: none`), optionally a block in `surfaces.css`, run tests. Steps are in README.md.
 
 ## Backdrop texture
 
 - `components/Backdrop.tsx` is a static, `aria-hidden` layer behind the content, painted by `styles/backdrop.css`. It only shows
   through the gaps between panels (the stage, gutters, the rail's margins), so keep it quiet. The `color-mix()` percentages are
-  before each mask's own alpha, so judge by screenshot (rough ceilings: grain 45%, marks 85%, edges 65%).
+  before each mask's own alpha, so judge by screenshot. Each theme is one main light (a gradient written inline in `mask-image`; a
+  `--tx-*` variable must be a `url()`) plus a quiet texture. `.backdrop__tex` fades in below the top so no seam shows around the
+  sticky tabs and filter bar.
 - Each layer is an SVG alpha **mask** over a `color-mix()` of palette tokens, so the artwork has no colors of its own. Masks
   must be `data:` URIs (a `file:` URL fails Chromium's CORS check for `mask-image`). No hex or `rgba()` literals in that file
   (a test enforces it).

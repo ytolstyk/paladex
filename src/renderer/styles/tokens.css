@@ -40,21 +40,21 @@
   color-scheme: dark;
 
   /* Oak and iron: the chrome around the page */
-  --oak-shadow: #17110c;
-  --oak: #221911;
-  --iron: #3a3027;
+  --oak-shadow: #140b06;
+  --oak: #1e1109;
+  --iron: #46321f;
 
   /* Dark vellum: panels, lit by candle */
-  --vellum-deep: #261d15;
-  --vellum: #30261c;
-  --vellum-raised: #3b2f23;
+  --vellum-deep: #24150c;
+  --vellum: #321f11;
+  --vellum-raised: #422b18;
 
   /* Ink and leaf */
-  --bone: #eadfc6;
-  --bone-dim: #b8a98c;
-  --gold: #c9a24b;
-  --gold-bright: #e6c36a;
-  --gold-dim: #7d6630;
+  --bone: #f5e8cb;
+  --bone-dim: #c6ae88;
+  --gold: #dcab42;
+  --gold-bright: #f8d16c;
+  --gold-dim: #8d6727;
 
   /* Heraldic tinctures: spell roles. `-lit` is the variant used as text, so it must read on the panel surfaces. */
   --gules: #b3262d; /* offense */
@@ -67,23 +67,26 @@
   --azure-lit: #5b9bd2;
 
   /* Text drawn ON a filled accent */
-  --on-gold: #17110c;
+  --on-gold: #140b06;
   --on-vert: #17110c;
   --on-gules: #eadfc6;
   --on-azure: #eadfc6;
   /* Secondary and tertiary accents: their own hues, not shades of the primary */
-  --second: #3a9a8e;
-  --second-lit: #6cc7ba;
-  --on-second: #17110c;
-  --third: #c2607c;
-  --third-lit: #e68fa8;
-  --on-third: #17110c;
+  --second: #2fa595;
+  --second-lit: #6fd6c5;
+  --on-second: #140b06;
+  --third: #cc5a7d;
+  --third-lit: #f394ae;
+  --on-third: #140b06;
+  --cta-a: #f8d16c;
+  --cta-b: #dcab42;
+  --cta-on: #140b06;
 
   /* Shadows, wells and the spent-gem socket */
   --shadow: #000;
   --well: #000;
   --gem-spent-core: #050302;
-  --gem-spent-rim: #2a2118;
+  --gem-spent-rim: #33231a;
   --grain: var(--grain-light-ink);
 }
 

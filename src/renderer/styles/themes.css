@@ -8,17 +8,17 @@
 /* Moonlit Steel: cool slate with a silver accent */
 [data-theme='moon'] {
   color-scheme: dark;
-  --oak-shadow: #0e131a;
-  --oak: #141b25;
-  --iron: #2d3745;
-  --vellum-deep: #1a2330;
-  --vellum: #212c3b;
-  --vellum-raised: #2a3748;
-  --bone: #e0e8f2;
-  --bone-dim: #9eadbf;
-  --gold: #b4bfcf;
-  --gold-bright: #e6ecf5;
-  --gold-dim: #667690;
+  --oak-shadow: #070b18;
+  --oak: #0c1326;
+  --iron: #2b3b5c;
+  --vellum-deep: #111b34;
+  --vellum: #1a2746;
+  --vellum-raised: #24335a;
+  --bone: #e8effd;
+  --bone-dim: #a6b7d8;
+  --gold: #b7c8ea;
+  --gold-bright: #eef4ff;
+  --gold-dim: #5f769f;
   --gules: #b8353c;
   --gules-lit: #ea6b71;
   --purpure: #8157ad;
@@ -27,38 +27,41 @@
   --vert-lit: #7cc592;
   --azure: #3070ae;
   --azure-lit: #77b2ec;
-  --on-gold: #0e131a;
+  --on-gold: #070b18;
   --on-vert: #0e131a;
   --on-gules: #ffffff;
   --on-azure: #ffffff;
   /* Secondary and tertiary accents: their own hues, not shades of the primary */
-  --second: #c99441;
-  --second-lit: #e8b765;
-  --on-second: #0e131a;
-  --third: #a56bb0;
-  --third-lit: #cc9bd6;
-  --on-third: #0e131a;
+  --second: #d69b3d;
+  --second-lit: #f3bf6b;
+  --on-second: #070b18;
+  --third: #b269c6;
+  --third-lit: #dda0ea;
+  --on-third: #070b18;
+  --cta-a: #eef4ff;
+  --cta-b: #b7c8ea;
+  --cta-on: #070b18;
   --shadow: #000;
   --well: #05080c;
   --gem-spent-core: #04070b;
-  --gem-spent-rim: #26303e;
+  --gem-spent-rim: #223052;
   --grain: var(--grain-light-ink);
 }
 
 /* Elven Glade: deep forest green with a leaf-gold accent */
 [data-theme='glade'] {
   color-scheme: dark;
-  --oak-shadow: #0c150e;
-  --oak: #121f16;
-  --iron: #2b3b2f;
-  --vellum-deep: #16251b;
-  --vellum: #1d3024;
-  --vellum-raised: #26402f;
-  --bone: #e4ecd4;
-  --bone-dim: #a6b698;
-  --gold: #c7b65c;
-  --gold-bright: #ebd983;
-  --gold-dim: #7a7338;
+  --oak-shadow: #05120c;
+  --oak: #081e13;
+  --iron: #24483a;
+  --vellum-deep: #0c2618;
+  --vellum: #143421;
+  --vellum-raised: #1d452d;
+  --bone: #eaf4d8;
+  --bone-dim: #a9c29e;
+  --gold: #d5bf52;
+  --gold-bright: #f5e17e;
+  --gold-dim: #827630;
   --gules: #c2353b;
   --gules-lit: #f0707a;
   --purpure: #8a5eb5;
@@ -67,38 +70,41 @@
   --vert-lit: #93d89b;
   --azure: #2f72a8;
   --azure-lit: #7ab6e8;
-  --on-gold: #0c150e;
+  --on-gold: #05120c;
   --on-vert: #0c150e;
   --on-gules: #ffffff;
   --on-azure: #ffffff;
   /* Secondary and tertiary accents: their own hues, not shades of the primary */
-  --second: #c9675c;
-  --second-lit: #ee9a8e;
-  --on-second: #0c150e;
-  --third: #4f9fc2;
-  --third-lit: #82c6e6;
-  --on-third: #0c150e;
+  --second: #d4695b;
+  --second-lit: #fb9f91;
+  --on-second: #05120c;
+  --third: #43a4cc;
+  --third-lit: #80cdef;
+  --on-third: #05120c;
+  --cta-a: #f5e17e;
+  --cta-b: #d5bf52;
+  --cta-on: #05120c;
   --shadow: #000;
   --well: #050a06;
   --gem-spent-core: #040803;
-  --gem-spent-rim: #223326;
+  --gem-spent-rim: #1d3a29;
   --grain: var(--grain-light-ink);
 }
 
 /* Ember Court: burgundy and banked coals, with a copper accent */
 [data-theme='ember'] {
   color-scheme: dark;
-  --oak-shadow: #1a0d0e;
-  --oak: #251315;
-  --iron: #44272b;
-  --vellum-deep: #2b1618;
-  --vellum: #361c1f;
-  --vellum-raised: #452328;
-  --bone: #f2ddd3;
-  --bone-dim: #c4a49a;
-  --gold: #d28c4c;
-  --gold-bright: #f4b574;
-  --gold-dim: #8c5c33;
+  --oak-shadow: #150507;
+  --oak: #230a0f;
+  --iron: #55262f;
+  --vellum-deep: #2a0d13;
+  --vellum: #3a141c;
+  --vellum-raised: #4d1b26;
+  --bone: #fbe3d6;
+  --bone-dim: #d5a99e;
+  --gold: #e59246;
+  --gold-bright: #ffbf79;
+  --gold-dim: #9c592a;
   --gules: #d1393f;
   --gules-lit: #f27a7f;
   --purpure: #8f5ab8;
@@ -107,38 +113,41 @@
   --vert-lit: #86cb8f;
   --azure: #3270ad;
   --azure-lit: #7cb2e6;
-  --on-gold: #1a0d0e;
+  --on-gold: #150507;
   --on-vert: #1a0d0e;
   --on-gules: #ffffff;
   --on-azure: #ffffff;
   /* Secondary and tertiary accents: their own hues, not shades of the primary */
-  --second: #3aa898;
-  --second-lit: #6fd3c3;
-  --on-second: #1a0d0e;
-  --third: #8f7fd0;
-  --third-lit: #b9acf0;
-  --on-third: #1a0d0e;
+  --second: #2fae9c;
+  --second-lit: #6fdecc;
+  --on-second: #150507;
+  --third: #9583de;
+  --third-lit: #c1b3fa;
+  --on-third: #150507;
+  --cta-a: #ffbf79;
+  --cta-b: #e59246;
+  --cta-on: #150507;
   --shadow: #000;
   --well: #0a0405;
   --gem-spent-core: #080304;
-  --gem-spent-rim: #3a2024;
+  --gem-spent-rim: #44161d;
   --grain: var(--grain-light-ink);
 }
 
 /* Parchment & Ink: the one light theme. "Dark chrome" tokens are light here; accents are deepened so they read as text. */
 [data-theme='parchment'] {
   color-scheme: light;
-  --oak-shadow: #dccdaa;
-  --oak: #eadfc3;
-  --iron: #bfae86;
-  --vellum-deep: #f4ecd6;
-  --vellum: #f8f2e0;
-  --vellum-raised: #fffbee;
-  --bone: #2b2014;
-  --bone-dim: #5c4c36;
-  --gold: #86600f;
-  --gold-bright: #6b4a06;
-  --gold-dim: #a88a4e;
+  --oak-shadow: #e6d6ae;
+  --oak: #efe3c1;
+  --iron: #c7b187;
+  --vellum-deep: #f8f0da;
+  --vellum: #fdf7e6;
+  --vellum-raised: #fffcf2;
+  --bone: #261a10;
+  --bone-dim: #57452e;
+  --gold: #7f5807;
+  --gold-bright: #664200;
+  --gold-dim: #a8873f;
   --gules: #a8232a;
   --gules-lit: #8f1b21;
   --purpure: #6d3f96;
@@ -152,15 +161,18 @@
   --on-gules: #ffffff;
   --on-azure: #ffffff;
   /* Secondary and tertiary accents: their own hues, not shades of the primary */
-  --second: #2a7f79;
-  --second-lit: #14524d;
+  --second: #1f7872;
+  --second-lit: #0e514c;
   --on-second: #ffffff;
-  --third: #a8446a;
-  --third-lit: #7a2748;
+  --third: #a03a62;
+  --third-lit: #77213f;
   --on-third: #ffffff;
+  --cta-a: #8f2634;
+  --cta-b: #70161f;
+  --cta-on: #fff6e4;
   --shadow: #4a3a1c;
   --well: #cfbf96;
-  --gem-spent-core: #cdbb90;
+  --gem-spent-core: #ddcb9c;
   --gem-spent-rim: #a88a4e;
   --grain: var(--grain-dark-ink);
 }
@@ -198,6 +210,9 @@
   --third: #ff7ad9;
   --third-lit: #ffa8e8;
   --on-third: #000000;
+  --cta-a: #ffe784;
+  --cta-b: #ffd23f;
+  --cta-on: #000000;
   --shadow: #000;
   --well: #000;
   --gem-spent-core: #000000;
