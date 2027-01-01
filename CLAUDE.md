@@ -11,6 +11,9 @@ schema, vitest for tests. See README.md for scripts and layout.
   The hook (unpackaged only) loads the page, runs the eval script, waits 600 ms, captures a PNG and quits. A script
   that only schedules timers returns immediately, so its later steps may not have run at capture time. For
   multi-step interactions return a Promise that resolves after the last step (it is awaited).
+- `docs/screenshot.png` (tracked) is 1680x1050, so both rails show: capture with `PALADEX_SIZE=1680x1050` and `PALADEX_PROFILE=prod` (no
+  "dev profile" badge; `PALADEX_USER_DATA` still picks the folder), then `sips --resampleWidth 1680`. Build without the portraits (see Portrait).
+- Run the app as `./node_modules/.bin/electron .`: the RTK hook turns `npx electron` into `npm run electron`, which fails.
 - Always set `PALADEX_USER_DATA`. A launch without it touches the real `~/Library/Application Support/Paladex`.
   The theme persists in that profile's localStorage, so a reused tmpdir carries the previous run's theme.
 
@@ -97,7 +100,8 @@ schema, vitest for tests. See README.md for scripts and layout.
   matching. A listed id the sheet lacks makes the importer throw. Decide each new spell there.
 - `WeaponCard` keeps the `spell-card` class so `opensDetail` treats a press on it like a spell card press (the drawer switches instead of
   closing). Weapon ids (`weapon:<slug>`, repeats get `-2`) go through `detailId` like spells and features.
-- DDB's reference tags (`[rules]x[/rules]`, `[wprop]Thrown[/wprop]`, `[action]A;B[/action]`) are flattened by `htmlToText`.
+- DDB's reference tags (`[rules]x[/rules]`, `[wprop]Thrown[/wprop]`, `[action]A;B[/action]`) are flattened by `htmlToText`, which also decodes the
+  entities in `ENTITIES` (add a missing one there). Table rows arrive as `a | b` lines; `textBlocks` (`domain/describe.ts`) turns each run into the detail drawer's table.
 
 ## Feats and traits
 
@@ -422,7 +426,7 @@ footer stay. The gear button in `VitalsBanner` and Cmd/Ctrl+, (in `hooks/useShor
 
 ## Portrait
 
-- The paintings are **git-ignored** (`assets/portraits/`, the repo is public): never force-add them, and move the folder aside and
+- The paintings are **git-ignored** (`src/renderer/assets/portraits/`, the repo is public): never force-add them, and move the folder aside and
   rebuild before retaking `docs/screenshot.png`, which is tracked. Everything must work with the folder
   absent: `components/paintings.ts` `PAINTING_FILES` is null unless the whole set is there, and every user of it draws nothing
   (the medallion falls back to the shield). `portraits.test.ts` accepts an empty folder or the complete set.

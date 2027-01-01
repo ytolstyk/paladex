@@ -6,9 +6,20 @@ Inspiration and rests, with undo.
 
 ![Paladex showing spell slots, the current turn, class resources and a grid of spell cards, mid-combat](docs/screenshot.png)
 
-*Mid-turn: initiative is set to 17 on the dial, Bardic Inspiration (a d8) is held, Bless is being concentrated on and a
-level I slot is spent. Each spell card shows its range large, with a meter that fills with distance. Ideas for what comes
-next are in [ROADMAP.md](ROADMAP.md).*
+*Mid-turn: Bless was just cast on three people (with a countdown running in the left rail) and rolled for, a level I slot and
+the Action are spent, initiative is 17, a Bardic d8 and Heroic Inspiration are held, and 18 damage has left its marks on the
+sheet. Ideas for what comes next are in [ROADMAP.md](ROADMAP.md).*
+
+## The sheet at a glance
+
+The banner holds the portrait, Heroic Inspiration, hit points, Armor, spell save, spell attack and proficiency. Under it the
+tabs sit between two rails:
+
+- **Left, your turn:** death saves (at 0 hit points), Bless, this turn, spell slots, spell timers and resources.
+- **Right, on you:** initiative and Bardic Inspiration, conditions, effects, potions and items, and carried failures.
+
+The two rails show side by side from 1620 px wide. In a narrower window, or with the turn chart open, they stack into one
+column on the left.
 
 ## Finding spells
 
@@ -86,7 +97,7 @@ getting it back does not heal them. If you added something by mistake, **Undo** 
 
 ## At the table
 
-The top of the left rail holds two things you carry from the table into your own turn. Both are saved with the character.
+What you carry from the table into your own turn. All of it is saved with the character.
 
 - **Initiative dial.** Turn the brass knob to a number from 1 to 25: drag it, click the scale, use the arrow keys (Page
   Up/Down step by five, Home/End jump to the ends), press −1/+1, or just type the number. Backspace or "clear" resets it. A
@@ -96,16 +107,22 @@ The top of the left rail holds two things you carry from the table into your own
   Bard gives it to you, pick the size they gave, and press Use it when you spend it, or Roll it to throw the die in the dice tray and spend it in one go. Any rest ends it, since it only lasts
   an hour. The die size is remembered, and every step is logged and undoable.
 
-- **Conditions.** Fourteen chips (Blinded to Unconscious, the 2024 rules; exhaustion is separate) in the rail. Press one to put it on or take it off; the active ones show as badges in the
-  banner and, under the chips, with what they do one click open. "All conditions" lists every rule. A condition that makes you Incapacitated (Incapacitated, Paralyzed, Petrified, Stunned, Unconscious)
-  ends your concentration, as the rules say, and says so. Nothing else is enforced, a rest does not clear them, and every change is logged and undoable.
-
-- **Death saves.** At 0 hit points a panel opens at the top of the rail with three success pips and three failure pips. You roll at the table and tap the result in (a tap marks up to that pip; tapping the last
+- **Bless.** Press **Receive** when someone Blesses you (or you include yourself), choosing a d4, d6 or d8. **Roll** throws it in
+  place for each attack or saving throw; rolling spends and records nothing. **End** or a rest takes it off.
+- **Heroic Inspiration.** The star in the banner: tap to gain it, tap again to spend it on a reroll. You hold one at most, and a
+  rest leaves it alone.
+- **Conditions.** **Add condition** opens the fourteen 2024 conditions. The active ones are listed with what they do one click
+  open, show as badges in the banner, and can note who caused them ("from who?"). "All conditions" lists every rule. One that
+  makes you Incapacitated (Incapacitated, Paralyzed, Petrified, Stunned, Unconscious) ends your concentration, as the rules say.
+  Nothing else is enforced and a rest does not clear them.
+- **Exhaustion.** A level from 0 to 6, stepped with − and +. Each level takes 2 off every d20 roll and 5 ft off Speed, and the
+  shown numbers include it. Level 6 is death, and a long rest removes one level.
+- **Death saves.** At 0 hit points a panel opens at the top of the left rail with three success pips and three failure pips. You roll at the table and tap the result in (a tap marks up to that pip; tapping the last
   marked one takes it back). A natural 1 is two failures; a natural 20 has its own button, which brings you back with 1 hit point. Some of it happens on its own, as the rules say: damage at 0 hit points marks a
   failure (the toast reminds you a critical hit is two), damage past 0 that is at least your maximum hit points kills outright, and healing or a long rest ends the rolls. Three successes read Stable, three
   failures Dead. Every mark is logged and undoable, and the companion screen shows the tally.
   For tables where failures linger, tick **Failures carry over to the next fall**: the next time you go down you start with the last fall's failures (successes never carry).
-  After you get up, a small "Carried failures" panel in the rail lets you correct them or tick the box late. A long rest forgets them, and so does coming back from death.
+  After you get up, a small "Carried failures" panel in the right rail lets you correct them or tick the box late. A long rest forgets them, and so does coming back from death.
 
 ## Rests, damage and potions
 
@@ -131,13 +148,29 @@ The top of the left rail holds two things you carry from the table into your own
   and 10 minutes for exploring, or type your own. A running timer keeps its time when you change it. The countdown uses each
   spell's printed duration: a longer duration from a higher slot is not worked out, so End or recast it if your table says so.
 
-- **Temporary hit points.** Press the hit points, type the number and press **Temp HP**. It replaces what you have (they never
+- **Hit points.** Press them in the banner, type a number, then **Take damage**, **Heal** or **Set to** (an exact value, for
+  correcting a mistake). Lay On Hands and Hit Dice counts can be typed over too. As hit points drop, blood and scratches appear
+  on the sheet and the companion screen; healing takes them off.
+- **Temporary hit points.** In the same box, press **Temp HP**. It replaces what you have (they never
   add up), and 0 ends them.
 - **Effects.** The **Effects** panel holds what is on you: a spell, a curse, a blessing. **Add effect** takes a name, what it
   changes (AC, saves, weapon attack or damage, spell attack or DC, Speed, maximum hit points) and what ends it. Leave the amount
   empty to note something a number cannot say, such as Disadvantage. Shield of Faith, Warding Bond, Magic Weapon and Aid are
   ready made. When you cast one that can be on you, the panel offers "… is on me"; that one ends by itself with the spell. The
   numbers on the sheet include all of it, and a marked number says why when you hover it.
+
+## Concentration, targets and corrections
+
+- **Concentration** shows under This turn, with **Drop**. For something not cast from a card (an item charge, a spell cast at the
+  table), choose it under **Mark…**.
+- **Who got it.** After casting a spell on an ally or enemy, a small prompt asks who got it. It is optional: ignore it, type a
+  name or tap one used before. The name shows on the concentration line, the spell timer and in History, where you can change it.
+- **Edit steps** (footer, next to Undo). Lists this session's recent changes. **Undo from here** rolls back to before a step;
+  **Edit** and **Remove** change one step and keep the later ones, with a preview of what that does to the sheet. The list is
+  not saved, so it starts empty on each launch.
+- **Set your own numbers** (bottom of Stats & saves). For when the table's number is not the sheet's: Speed, Armor Class, maximum
+  hit points, initiative modifier, spell save DC and spell attack. Effects and ability changes still apply on top, and **Reset**
+  returns to the sheet's.
 
 ## Weapons and attacks
 
@@ -239,6 +272,8 @@ see your numbers at once; **Enter** or a click goes to that spot and flashes it.
 ## Settings and color themes
 
 Open settings with the gear button in the top bar, or **Cmd+,** (Ctrl+, elsewhere). **Esc** or "Back to sheet" returns.
+Besides the theme, it holds the portrait, the spell timers' turn length, and **Spell effects**: the short show that plays
+behind a card when you cast, with a default you pick and an override for any spell ("No effect" keeps it quiet).
 Each theme is previewed as a miniature of the sheet, and choosing one applies instantly and is remembered.
 
 | Theme | Character |
