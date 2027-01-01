@@ -78,6 +78,28 @@ export const SPELL_OVERLAY: Record<string, SpellOverlay> = {
     source: 'cantrip',
     costs: NONE
   },
+  mending: {
+    role: 'utility',
+    targets: ['self'],
+    summary: 'Repair a single small break or tear in an object you touch.',
+    source: 'cantrip',
+    costs: NONE
+  },
+  'divine-favor': {
+    role: 'offense',
+    targets: ['self'],
+    summary: 'Your weapon hits deal extra radiant damage for a minute.',
+    source: 'class',
+    costs: SLOT
+  },
+  'wrathful-smite': {
+    role: 'offense',
+    targets: ['enemy'],
+    summary: 'Your next hit adds necrotic damage; the target saves against the effect.',
+    source: 'class',
+    costs: SLOT,
+    tag: 'WIS save'
+  },
   'lesser-restoration': {
     role: 'support',
     targets: ['ally'],

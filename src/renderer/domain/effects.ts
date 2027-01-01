@@ -71,7 +71,7 @@ export const MATCHED_EFFECTS: Readonly<Record<string, EffectId>> = {
   'spell:prayer-of-healing': 'motes',
   'spell:aid': 'motes',
   'spell:lesser-restoration': 'motes',
-  'spell:spare-the-dying': 'motes',
+  'spell:mending': 'motes',
   'spell:bless': 'motes',
   'spell:purify-food-and-drink': 'motes',
   // Protection

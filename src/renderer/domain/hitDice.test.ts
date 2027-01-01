@@ -45,7 +45,7 @@ describe('Hit Dice on a short rest', () => {
   })
 
   it('ignores rolls there are no dice for, and still rests', () => {
-    const oneLeft = { ...hurt, counters: { ...hurt.counters, [HIT_DICE_COUNTER]: 4 } }
+    const oneLeft = { ...hurt, counters: { ...hurt.counters, [HIT_DICE_COUNTER]: 5 } }
     const { state, toast } = takeRest(oneLeft, catalog, 'short', 2, [5, 5])
     expect(state.vitals.hp).toBe(hurt.vitals.hp + 5 + con)
     expect(toast).toContain('1 Hit Die roll not used')

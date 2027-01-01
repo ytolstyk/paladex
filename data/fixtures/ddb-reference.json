@@ -1,12 +1,12 @@
 {
-  "_note": "Reference values. `rendered` were read from the rendered DDB sheet (2026-11-21); `derived` are computed from the payload (base scores + feat ASIs + Amulet of Health) and cross-checked against rendered initiative (+1 => DEX 12), HP max 52 (=> CON 19) and passive Perception 12 (=> WIS 14). Spell DC / attack were NOT visible on the rendered pages we could reach; confirm against the Spells tab. Contains no account identifiers.",
+  "_note": "Reference values. `rendered` were read from the rendered DDB sheet (2026-11-21); `derived` are computed from the payload (base scores + feat ASIs + Amulet of Health) and cross-checked against rendered initiative (+1 => DEX 12), HP max 52 at level 5 (=> CON 19) and passive Perception 12 (=> WIS 14). Spell DC / attack were NOT visible on the rendered pages we could reach; confirm against the Spells tab. At level 6 (2027-01-01) hpMax 65 and current HP are computed from the payload (41 rolled + 4 CON x 6, 22 lost), not read from the rendered sheet. Contains no account identifiers.",
   "character": "Havel Dandythought",
   "class": "Paladin",
-  "level": 5,
+  "level": 6,
   "subclass": "Oath of Vengeance",
   "rendered": {
-    "hpMax": 52,
-    "hpCurrentAtCapture": 12,
+    "hpMax": 65,
+    "hpCurrentAtCapture": 43,
     "armorClass": 16,
     "proficiencyBonus": 3,
     "walkingSpeedFt": 30,
@@ -20,9 +20,9 @@
       "1": 4,
       "2": 2
     },
-    "layOnHandsPool": 25,
+    "layOnHandsPool": 30,
     "channelDivinityUses": 2,
-    "hitDice": "5d10",
+    "hitDice": "6d10",
     "breathWeaponDc": 15
   },
   "itemCharges": {

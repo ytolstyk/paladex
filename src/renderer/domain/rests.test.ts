@@ -16,7 +16,7 @@ describe('restore policies on the real seed', () => {
   })
 
   it('Hit Dice: all back on a long rest (2024), nothing on a short rest', () => {
-    expect(restoredBy(def('hit-dice'), 'long')).toBe(5)
+    expect(restoredBy(def('hit-dice'), 'long')).toBe(6)
     expect(restoredBy(def('hit-dice'), 'short')).toBe(0)
   })
 

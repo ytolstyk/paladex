@@ -15,7 +15,7 @@ describe('createCatalog', () => {
     expect(catalog.slotCapacity).toEqual([4, 2])
     expect(catalog.nameOf('spell:bless')).toBe('Bless')
     expect(catalog.nameOf('spell:unknown')).toBe('spell:unknown')
-    expect(catalog.preparedSeed.sort()).toEqual(['spell:bless', 'spell:lesser-restoration'])
+    expect(catalog.preparedSeed.sort()).toEqual(['spell:bless', 'spell:divine-favor', 'spell:lesser-restoration', 'spell:wrathful-smite'])
   })
 
   it('every cost in the real seed points at a real counter (a typo would make a spell uncastable)', () => {

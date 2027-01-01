@@ -4,7 +4,7 @@
     "race": "Dragonborn",
     "className": "Paladin",
     "subclass": "Oath of Vengeance",
-    "level": 5,
+    "level": 6,
     "baseAbilities": {
       "str": 19,
       "dex": 12,
@@ -36,9 +36,40 @@
       }
     },
     "spellcastingAbility": "cha",
-    "hpMax": 52,
+    "hpMax": 65,
     "ac": 16,
     "spells": [
+      {
+        "id": "spell:mending",
+        "ddbId": 2619033,
+        "name": "Mending",
+        "level": 0,
+        "school": "Transmutation",
+        "castTime": "long",
+        "castingNote": "1 minute",
+        "concentration": false,
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialText": "two lodestones"
+        },
+        "range": "Touch",
+        "duration": "Instantaneous",
+        "role": "utility",
+        "targets": [
+          "self"
+        ],
+        "summary": "Repair a single small break or tear in an object you touch.",
+        "description": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.\nThis spell can physically repair a magic item, but it can’t restore magic to such an object.",
+        "source": "cantrip",
+        "costs": [
+          {
+            "kind": "none"
+          }
+        ],
+        "verified": true
+      },
       {
         "id": "spell:resistance",
         "ddbId": 2618947,
@@ -60,35 +91,6 @@
         ],
         "summary": "A willing creature adds a d4 to one saving throw.",
         "description": "You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn.",
-        "source": "cantrip",
-        "costs": [
-          {
-            "kind": "none"
-          }
-        ],
-        "verified": true
-      },
-      {
-        "id": "spell:spare-the-dying",
-        "ddbId": 2619067,
-        "name": "Spare the Dying",
-        "level": 0,
-        "school": "Necromancy",
-        "castTime": "action",
-        "concentration": false,
-        "components": {
-          "verbal": true,
-          "somatic": true,
-          "material": false
-        },
-        "range": "15 ft",
-        "duration": "Instantaneous",
-        "role": "support",
-        "targets": [
-          "ally"
-        ],
-        "summary": "Stabilize a creature that is at 0 hit points.",
-        "description": "Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.\nCantrip Upgrade. The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet).",
         "source": "cantrip",
         "costs": [
           {
@@ -357,6 +359,7 @@
       },
       {
         "id": "spell:divine-favor",
+        "ddbId": 2619142,
         "name": "Divine Favor",
         "level": 1,
         "school": "Transmutation",
@@ -374,6 +377,7 @@
           "self"
         ],
         "summary": "Your weapon hits deal extra radiant damage for a minute.",
+        "description": "Until the spell ends, your attacks with weapons deal an extra 1d4 Radiant damage on a hit.",
         "source": "class",
         "costs": [
           {
@@ -655,6 +659,7 @@
       },
       {
         "id": "spell:wrathful-smite",
+        "ddbId": 2619220,
         "name": "Wrathful Smite",
         "level": 1,
         "school": "Necromancy",
@@ -672,6 +677,7 @@
           "enemy"
         ],
         "summary": "Your next hit adds necrotic damage; the target saves against the effect.",
+        "description": "The target takes an extra 1d6 Necrotic damage from the attack, and it must succeed on a Wisdom saving throw or have the Frightened condition until the spell ends. At the end of each of its turns, the Frightened target repeats the save, ending the spell on itself on a success.\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
         "source": "class",
         "costs": [
           {
@@ -1177,7 +1183,7 @@
       {
         "id": "lay-on-hands",
         "label": "Lay On Hands",
-        "max": 25,
+        "max": 30,
         "kind": "pool",
         "restore": {
           "long": "full"
@@ -1234,7 +1240,7 @@
       {
         "id": "hit-dice",
         "label": "Hit Dice (d10)",
-        "max": 5,
+        "max": 6,
         "kind": "pool",
         "restore": {
           "long": "full"
@@ -1481,7 +1487,9 @@
   },
   "prepared": [
     "spell:lesser-restoration",
-    "spell:bless"
+    "spell:bless",
+    "spell:divine-favor",
+    "spell:wrathful-smite"
   ],
   "seededUsed": {
     "arbiters-ward": 5
@@ -1593,7 +1601,7 @@
       "text": "You learn two Cleric cantrips of your choice. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip.",
       "related": [
         "spell:resistance",
-        "spell:spare-the-dying"
+        "spell:mending"
       ]
     },
     {
@@ -1603,7 +1611,7 @@
       "origin": "Paladin level 1",
       "when": "passive",
       "summary": "Use the mastery property of two kinds of weapon you are proficient with. You can change the kinds after a long rest.",
-      "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency.\nWhenever you finish a Long Rest, you can change the kinds of weapons you chose.\nChosen on the sheet (as of the last import): Graze (Greatsword), Cleave (Halberd)."
+      "text": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency.\nWhenever you finish a Long Rest, you can change the kinds of weapons you chose.\nChosen on the sheet (as of the last import): Cleave (Halberd), Graze (Greatsword)."
     },
     {
       "id": "trait:dark-bargain",

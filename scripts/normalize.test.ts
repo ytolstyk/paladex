@@ -54,7 +54,7 @@ describe('seed matches the DDB reference sheet', () => {
   it('resource pools', () => {
     expect(counter('lay-on-hands')?.max).toBe(ref.derived.layOnHandsPool)
     expect(counter('channel-divinity')?.max).toBe(ref.derived.channelDivinityUses)
-    expect(counter('hit-dice')?.max).toBe(5)
+    expect(counter('hit-dice')?.max).toBe(6)
     expect(counter('breath-weapon')?.max).toBe(3)
   })
 
@@ -64,8 +64,13 @@ describe('seed matches the DDB reference sheet', () => {
     expect(seed.seededUsed['arbiters-ward']).toBe(5)
   })
 
+  it('leaves out a spell only a missing class feature grants (Rune Strike), and keeps one that also has a real grant', () => {
+    expect(spell('Rune Strike')).toBeUndefined()
+    expect(spell('Find Steed')?.alwaysPrepared).toBe(true)
+  })
+
   it('chosen prepared spells are exactly what the sheet has', () => {
-    expect([...seed.prepared].sort()).toEqual(['spell:bless', 'spell:lesser-restoration'])
+    expect([...seed.prepared].sort()).toEqual(['spell:bless', 'spell:divine-favor', 'spell:lesser-restoration', 'spell:wrathful-smite'])
   })
 
   it('always-prepared spells (oath, Smite, Steed) are flagged', () => {
@@ -141,7 +146,7 @@ describe('authored spells', () => {
   it('adds the rest of the 2024 Paladin level 1-2 list without duplicating sheet spells', () => {
     const ids = seed.character.spells.map((s) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(seed.character.spells.filter((s) => !s.ddbId)).toHaveLength(28)
+    expect(seed.character.spells.filter((s) => !s.ddbId)).toHaveLength(26)
     expect(seed.character.spells.every((s) => s.level <= 2)).toBe(true)
   })
 
@@ -205,7 +210,7 @@ describe('feats and traits', () => {
   const trait = (name: string) => seed.traits.find((t) => t.name === name)
   const names = (kind: string) => seed.traits.filter((t) => t.kind === kind).map((t) => t.name)
 
-  it('lists the Oath features reached so far (level 5), with the later ones left for a level-up re-seed', () => {
+  it('lists the Oath features reached so far (level 6), with the later ones left for a level-up re-seed', () => {
     expect(names('oath')).toEqual(['Oath of Vengeance Spells', 'Vow of Enmity'])
     expect(trait('Vow of Enmity')?.origin).toBe('Oath of Vengeance, level 3')
     expect(trait('Relentless Avenger')).toBeUndefined() // level 7
@@ -378,7 +383,7 @@ describe('weapons', () => {
     expect(weapon('Halberd')?.properties.map((p) => p.name)).toEqual(['Heavy', 'Reach', 'Two-Handed'])
   })
 
-  it('a level 5 Paladin knows at most two kinds of mastery', () => {
+  it('a level 6 Paladin knows at most two kinds of mastery', () => {
     const kinds = new Set(seed.character.weapons.filter((w) => w.mastery?.known).map((w) => weaponKindKey(w.baseType)))
     expect(kinds.size).toBeLessThanOrEqual(2)
   })

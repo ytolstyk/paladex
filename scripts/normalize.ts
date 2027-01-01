@@ -320,6 +320,10 @@ function castTimeOf(def: Json): { castTime: Spell['castTime']; castingNote?: str
       return { castTime: 'bonus' }
     case 4:
       return { castTime: 'reaction' }
+    case 6: {
+      const minutes: number = def.activation.activationTime
+      return { castTime: 'long', castingNote: `${minutes} minute${minutes > 1 ? 's' : ''}` }
+    }
     default:
       return { castTime: 'long', castingNote: def.castingTimeDescription || 'longer than an action' }
   }
@@ -349,6 +353,27 @@ interface SheetSpell {
   inClassSpells: boolean
 }
 
+/** DDB's `componentTypeId` for "a class feature granted this". */
+const CLASS_FEATURE_TYPE = 12168134
+
+/**
+ * A spell credited only to features outside the character's class and subclass (at any level) is left over in the
+ * export (D&D Beyond does not show it), so it is not one of the character's spells. A real spell can carry such a copy too (Find Steed does, with
+ * its always-prepared flag), so the test is for the spell, not for each copy.
+ */
+function grantedSpells(data: Json): (entry: Json) => boolean {
+  const features = new Set<number>(
+    (data.classes ?? []).flatMap((c: Json) =>
+      [...(c.definition?.classFeatures ?? []), ...(c.subclassDefinition?.classFeatures ?? [])].map((f: Json) => f.id)
+    )
+  )
+  const isLive = (entry: Json): boolean => entry.componentTypeId !== CLASS_FEATURE_TYPE || features.has(entry.componentId)
+  const entries: Json[] = [...Object.values<Json[]>(data.spells ?? {}).flatMap((group) => group ?? []), ...(data.classSpells ?? []).flatMap((c: Json) => c.spells ?? [])]
+  // classSpells entries carry no component, so they are live: the player picked them.
+  const live = new Set<string>(entries.filter(isLive).map((e) => slugify(e.definition.name)))
+  return (entry) => live.has(slugify(entry.definition.name))
+}
+
 function collectSheetSpells(data: Json): Map<string, SheetSpell> {
   const bySlug = new Map<string, SheetSpell>()
   const add = (entry: Json, inClassSpells: boolean): void => {
@@ -363,8 +388,9 @@ function collectSheetSpells(data: Json): Map<string, SheetSpell> {
       inClassSpells: Boolean(existing?.inClassSpells || inClassSpells)
     })
   }
+  const isGranted = grantedSpells(data)
   for (const group of ['class', 'race', 'background', 'feat', 'item'] as const) {
-    for (const entry of data.spells?.[group] ?? []) add(entry, false)
+    for (const entry of (data.spells?.[group] ?? []).filter(isGranted)) add(entry, false)
   }
   for (const cs of data.classSpells ?? []) for (const entry of cs.spells ?? []) add(entry, true)
   return bySlug

@@ -137,7 +137,7 @@ export const TRAIT_OVERLAYS: TraitOverlay[] = [
     origin: 'Fighting Style (Paladin level 2)',
     when: 'passive',
     summary: 'Two Cleric cantrips count as Paladin spells for you, cast with Charisma. You can swap one each time you gain a Paladin level.',
-    related: ['spell:resistance', 'spell:spare-the-dying']
+    related: ['spell:resistance', 'spell:mending']
   },
   {
     name: 'Weapon Mastery',
