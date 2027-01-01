@@ -195,14 +195,9 @@ describe('seed hygiene', () => {
     expect(seedText).not.toContain('see D&D Beyond') // the marker for a placeholder we could not resolve
   })
 
-  it('homebrew without a tile stays read-only, as traits of the homebrew kind', () => {
-    const homebrew = seed.traits.filter((t) => t.kind === 'homebrew').map((t) => t.name)
-    expect(homebrew.some((n) => n.startsWith('Circle Spell'))).toBe(true)
-    expect(homebrew).toContain('Undead Steed: Ghostly Stride')
-  })
-
-  it('Death Coil is on the DDB sheet but the table never used it, so it stays out of the app (the regeneration check below makes this hold for a re-import too)', () => {
+  it('Death Coil, Circle Spells and Ghostly Stride are on the DDB sheet but the table does not use them, so they stay out of the app (the regeneration check below makes this hold for a re-import too)', () => {
     expect(JSON.stringify(seed)).not.toMatch(/death.?coil/i)
+    expect(JSON.stringify(seed)).not.toMatch(/ghostly.?stride|circle.?spell/i)
   })
 })
 
@@ -261,7 +256,7 @@ describe('feats and traits', () => {
   it('ids are unique and made from the name', () => {
     const ids = seed.traits.map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(trait('Circle Spell: Augment')?.id).toBe('trait:circle-spell-augment')
+    expect(trait('Oath of Vengeance Spells')?.id).toBe('trait:oath-of-vengeance-spells')
   })
 })
 

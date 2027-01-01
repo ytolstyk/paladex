@@ -1,7 +1,7 @@
 import type { TraitKind, TraitWhen } from '../../src/shared/types'
 
 /**
- * Hand-written classification for the feats, Oath features, species traits and homebrew shown on the Feats & traits page.
+ * Hand-written classification for the feats, Oath features and species traits shown on the Feats & traits page.
  * The full text always comes from the sheet; this file owns which sheet entries are shown, when each one does anything, a
  * one-line paraphrase, and the spells and tiles each one points at. It is an allowlist: a sheet entry that is neither listed
  * here nor in `IGNORED_FEATS` / `IGNORED_RACIAL_TRAITS` makes the importer warn, so a new feat is never lost silently.
@@ -19,7 +19,7 @@ export interface TraitOverlay {
   keepLines?: number
   /** A line the importer adds under the sheet's text, from what the sheet chose elsewhere (see `TRAIT_EXTRAS` in normalize.ts). */
   extra?: 'chosen-masteries' | 'species-languages'
-  /** Shown for a feat or homebrew entry; an Oath feature or species trait derives its origin from the sheet. */
+  /** Shown for a feat; an Oath feature or species trait derives its origin from the sheet. */
   origin?: string
   when: TraitWhen
   summary: string
@@ -155,74 +155,8 @@ export const TRAIT_OVERLAYS: TraitOverlay[] = [
     origin: HOMEBREW,
     when: 'passive',
     summary: 'A bargain taken at the GM’s discretion; the GM decides what it does.'
-  },
-
-  // ── Table homebrew (the DM’s own rules, read-only). Death Coil is on the sheet too, but the table never used it: do not add it.
-  {
-    name: 'Initiate a Circle Spell',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'action',
-    summary: 'Start a Circle casting with secondary casters. You must keep Concentration on the spell until the casting is complete.'
-  },
-  {
-    name: 'Circle Spell: Augment',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'A spell with range of at least 5 ft. reaches 1,000 ft. further for each secondary caster, up to a mile.'
-  },
-  {
-    name: 'Circle Spell: Distribute',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'You and the secondary casters can all keep Concentration on one spell; it lasts while any one of you does.'
-  },
-  {
-    name: 'Circle Spell: Expand',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'One dimension of an area grows by 10 ft. per secondary caster, and each of them spends a spell slot.'
-  },
-  {
-    name: 'Circle Spell: Prolong',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'A spell lasting 1 minute or more runs longer for each secondary caster, and each of them spends a spell slot.'
-  },
-  {
-    name: 'Circle Spell: Safeguard',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'Carve a safe zone of 3 + the number of secondary casters 5-ft. Cubes out of an area spell.'
-  },
-  {
-    name: 'Circle Spell: Supplant',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'triggered',
-    summary: 'Cut the cost of a consumed Material component by 50 GP per secondary caster, who each spend a slot of the spell’s level or higher.'
-  },
-  {
-    name: 'Undead Steed: Ghostly Stride',
-    kind: 'homebrew',
-    sheet: 'action',
-    origin: HOMEBREW,
-    when: 'bonus',
-    summary: 'An Undead Find Steed moves you both through creatures and objects this turn. Recharges on a long rest.',
-    related: ['spell:find-steed']
   }
+  // No table homebrew: the sheet's Death Coil, Circle Spell and Undead Steed: Ghostly Stride actions are not used at this table. Do not add them.
 ]
 
 /** Feats on the sheet that carry nothing to look up: their scores are already in the ability numbers. */

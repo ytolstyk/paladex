@@ -162,12 +162,11 @@ filters belong to the spells tab only, and the tab you are on is not remembered 
 
 The **Feats & traits** tab is the reference for everything that has no tile of its own, as cards under a heading each: the Oath of Vengeance
 features you have reached (the Oath spells, Vow of Enmity), your Dragonborn traits (Draconic Ancestry, Breath Weapon, Damage Resistance,
-Darkvision, Draconic Flight, Languages), your feats (Savage Attacker, the Blessed Warrior Fighting Style, Weapon Mastery, Dark Bargain) and the DM's
-homebrew (the Circle spell options, Undead Steed). Nothing here is spent or saved.
+Darkvision, Draconic Flight, Languages) and your feats (Savage Attacker, the Blessed Warrior Fighting Style, Weapon Mastery, Dark Bargain). Nothing here is spent or saved.
 
 - Each card has a round badge for when it applies (**P** always on, **A** action, **B** bonus action, **R** reaction, **If** when something
   triggers it), a one-line summary and "See also" buttons that open the spells and tiles it grants (the Oath spells, Breath Weapon). Press the card for its full text.
-- **Search** (`/`) reads the name, summary and full text, and the chips narrow by where it comes from (Oath, Species, Feats, Homebrew) and when it applies.
+- **Search** (`/`) reads the name, summary and full text, and the chips narrow by where it comes from (Oath, Species, Feats) and when it applies.
   The chips offered are the ones you have. The search and chips are not remembered between launches.
 - While you search on the spells tab, the feats and traits that match appear under the spell cards.
 - Re-seeding after a level-up brings in the Oath features you have reached (Relentless Avenger at 7, Soul of Vengeance at 15, Avenging Angel at 20).

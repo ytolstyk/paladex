@@ -106,7 +106,7 @@ schema, vitest for tests. See README.md for scripts and layout.
 - `scripts/data/trait-overlay.ts` is an allowlist (which sheet entries, `when`, our own one-line summary, `related`); the text always comes from the sheet. `buildTraits` in
   `normalize.ts` skips an Oath feature above the character's level (a re-seed after level-up shows it), reads the chosen dragon's text (`textFromRaceOption`), appends what the sheet
   chose elsewhere (`TRAIT_EXTRAS`: languages, weapon masteries) and warns about a sheet feat or species trait that is neither listed nor in `IGNORED_FEATS` / `IGNORED_RACIAL_TRAITS`. Summaries must not
-  carry numbers a level-up changes. `related` ids are checked in `createCatalog`, so a rename fails at seed time. Death Coil stays out (see memory): do not add it as homebrew.
+  carry numbers a level-up changes. `related` ids are checked in `createCatalog`, so a rename fails at seed time. Death Coil, the Circle Spell actions and Ghostly Stride stay out (see memory): do not add them as homebrew.
 - `catalog.ts` is loaded by the seed script (tsx, no Vite aliases), so it imports `../../shared/constants` relatively. Keep runtime `@shared` imports out of anything `normalize.ts` reaches.
 - View state: `uiStore.traitFilters` (query, kinds, whens), in-session, separate from the spell `filters` and not remembered. Pure logic is `domain/traits.ts` (`filterTraits`, `groupTraits`);
   search is `traitMatches` in `search.ts`. `TraitsPage` owns the tab's search input and uses `SEARCH_INPUT_ID` (only one tab renders at a time, so `/` works on both). `TraitCard` keeps the
@@ -138,7 +138,7 @@ schema, vitest for tests. See README.md for scripts and layout.
   are capped when the maximum drops and never raised when it returns. Ending an effect keeps the loss; Undo or removing the step in "Edit steps" takes back a mistake.
 - Only `endsOn` ('short' | 'long', like `RestKind`) acts by itself; `until` is the player's note. A reduction defaults to a long rest (2024).
 - A feature that forces a save (`saveDcAbility`) has `SAVE_DC_SLOT` (`{dc}`) in its tag and description; fill it with `withSaveDc` wherever either is shown.
-- Sheet prose with a number worked out from a score at import time (Circle Spell: Safeguard's Charisma count) does not follow changes.
+- Sheet prose with a number worked out from a score at import time does not follow changes.
 - UI: `ScoreEditor` (Stats tab, "Adjust") is where changes are made and reordered. Moving a row only drafts an order (nothing is committed until "Apply order", so an arrangement passed through never costs hit points); `EffectsPanel` (rail) lists and ends them.
 
 ## The turn, and the turn chart
